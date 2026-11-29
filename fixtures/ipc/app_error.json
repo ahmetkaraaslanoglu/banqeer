@@ -1,0 +1,44 @@
+[
+  {
+    "code": "validation",
+    "message": "Name is required.",
+    "details": {
+      "field": "name"
+    }
+  },
+  {
+    "code": "not_found",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "conflict",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "database",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "network",
+    "message": "The request timed out.",
+    "details": {
+      "kind": "timeout"
+    }
+  },
+  {
+    "code": "cancelled",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "io",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "parse",
+    "message": "Something went wrong."
+  },
+  {
+    "code": "internal",
+    "message": "Something went wrong."
+  }
+]

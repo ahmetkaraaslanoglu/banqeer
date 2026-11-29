@@ -1,0 +1,80 @@
+//! SQLite access: open the database with the agreed pragmas and run the
+//! embedded migrations (ADR-0009).
+
+use std::path::Path;
+use std::time::Duration;
+
+use sqlx::SqlitePool;
+use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+
+use crate::error::AppError;
+
+/// Database file name inside the app data directory.
+pub const DB_FILE_NAME: &str = "banqeer.db";
+
+fn connect_options(path: &Path) -> SqliteConnectOptions {
+    SqliteConnectOptions::new()
+        .filename(path)
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .foreign_keys(true)
+        .busy_timeout(Duration::from_secs(5))
+}
+
+/// Opens (or creates) the database file and runs pending migrations.
+pub async fn open(path: &Path) -> Result<SqlitePool, AppError> {
+    let pool = SqlitePoolOptions::new()
+        .connect_with(connect_options(path))
+        .await?;
+    migrate(&pool).await?;
+    Ok(pool)
+}
+
+/// Runs the migrations embedded from `src-tauri/migrations/`.
+pub async fn migrate(pool: &SqlitePool) -> Result<(), AppError> {
+    sqlx::migrate!().run(pool).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn open_creates_file_with_wal_and_foreign_keys() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(DB_FILE_NAME);
+
+        let pool = open(&path).await.unwrap();
+        assert!(path.is_file());
+
+        let journal_mode: String = sqlx::query_scalar("PRAGMA journal_mode")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(journal_mode, "wal");
+
+        let foreign_keys: i64 = sqlx::query_scalar("PRAGMA foreign_keys")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(foreign_keys, 1);
+
+        let busy_timeout: i64 = sqlx::query_scalar("PRAGMA busy_timeout")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(busy_timeout, 5000);
+
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn open_is_idempotent() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(DB_FILE_NAME);
+
+        open(&path).await.unwrap().close().await;
+        open(&path).await.unwrap().close().await;
+    }
+}

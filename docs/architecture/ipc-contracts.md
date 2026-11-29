@@ -1,0 +1,292 @@
+# IPC Contracts
+
+Status: **Accepted** (ADR-0005). Once implementation starts, this document is
+the source of truth for the boundary between the webview and the Rust core;
+any change to a command must update it in the same change.
+
+## Conventions
+
+- Transport: Tauri 2 commands (`invoke`). No events are needed in the MVP
+  (send/cancel is request/response; there is no streaming progress).
+- Command names: `snake_case`, prefixed by domain (`http_`, `response_`,
+  `collection_`, ...).
+- Payload fields: `camelCase` in JSON (`#[serde(rename_all = "camelCase")]`).
+  Tagged unions use `#[serde(tag = "type")]` (or `"kind"` where noted).
+- Every command returns `Result<T, AppError>`.
+- Types are hand-written twice: serde structs in `src-tauri/src/models/` and Zod
+  schemas in `src/lib/ipc/schemas/` (TS types are `z.infer` of the schemas).
+  No code generation.
+- The frontend validates **every** success value and error with Zod in
+  `lib/ipc/client.ts`. Rust validates every input (serde shape + explicit
+  checks) and returns `validation` errors.
+- Only `src/lib/ipc/` calls `invoke`.
+- Error messages never contain header values, bodies, or variable values.
+
+### Contract tests
+
+Drift between the two hand-written copies is caught by fixtures:
+
+1. A Rust test builds representative values of each IPC type (every union
+   variant, every error code) and writes them as JSON to `fixtures/ipc/*.json`.
+2. A Vitest test parses each fixture with the matching Zod schema and fails on
+   any mismatch.
+3. Fixtures are committed. A Rust change that alters JSON output changes the
+   fixtures in the diff, which makes contract changes visible in review.
+
+## Error shape
+
+```ts
+type AppError = {
+  code:
+    | "validation"      // input rejected by Rust (details.field)
+    | "not_found"
+    | "conflict"        // e.g. duplicate environment name
+    | "database"
+    | "network"         // details.kind, see below
+    | "cancelled"
+    | "io"              // body file read, save, reveal, import/export files
+    | "parse"           // cURL or collection import parse failure
+    | "internal";
+  message: string;      // human readable, safe to display
+  details?: Record<string, unknown>;
+};
+
+// For code === "network":
+// details.kind: "dns" | "connect" | "tls" | "timeout"
+//             | "tooManyRedirects" | "bodyTooLarge" | "other"
+```
+
+HTTP 4xx and 5xx are successful `HttpResponse` values, not errors.
+
+## Shared types
+
+```ts
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
+
+type KeyValue = { key: string; value: string; enabled: boolean };
+
+type RequestBody =
+  | { type: "none" }
+  | { type: "json"; text: string }
+  | { type: "raw"; text: string; contentType: string }
+  | { type: "formUrlEncoded"; fields: KeyValue[] }
+  | { type: "multipart"; parts: MultipartPart[] }
+  | { type: "binary"; filePath: string | null };
+
+type MultipartPart =                         // tagged by "kind"
+  | { kind: "text"; key: string; value: string; enabled: boolean }
+  | { kind: "file"; key: string; filePath: string; enabled: boolean };
+
+type Auth =
+  | { type: "none" }
+  | { type: "basic"; username: string; password: string }
+  | { type: "bearer"; token: string }
+  | { type: "apiKey"; key: string; value: string; in: "header" | "query" };
+
+type RequestDraft = {
+  method: HttpMethod;
+  url: string;          // without query string; may contain {{variables}}
+  params: KeyValue[];   // query parameters, source of truth
+  headers: KeyValue[];
+  body: RequestBody;
+  auth: Auth;
+};
+
+type ResponseBody =
+  | { kind: "text"; text: string; truncated: boolean }   // preview ≤ 2 MB
+  | { kind: "binary" };                                   // no inline data
+
+type HttpResponse = {
+  executionId: string;
+  status: number;
+  statusText: string;
+  headers: { key: string; value: string }[];   // ordered, duplicates kept
+  contentType: string | null;
+  body: ResponseBody;
+  sizeBytes: number;                           // full decoded body size
+  durationMs: number;
+  unresolvedVariables: string[];               // names left as {{name}}
+  tlsVerificationDisabled: boolean;
+  historyEntryId: string | null;               // null if the history write failed
+};
+
+type HttpSettings = {
+  timeoutMs: number;          // 0 = no limit
+  followRedirects: boolean;
+  verifyTls: boolean;
+};
+```
+
+Entity types:
+
+```ts
+type Collection = { id: string; name: string; description: string | null;
+                    sortOrder: number; createdAt: string; updatedAt: string };
+type Folder = { id: string; collectionId: string; parentFolderId: string | null;
+                name: string; sortOrder: number; createdAt: string; updatedAt: string };
+type SavedRequest = { id: string; collectionId: string; folderId: string | null;
+                      name: string; sortOrder: number; draft: RequestDraft;
+                      createdAt: string; updatedAt: string };
+
+type RequestSummary = { id: string; name: string; method: HttpMethod; sortOrder: number };
+type FolderNode = Folder & { folders: FolderNode[]; requests: RequestSummary[] };
+type CollectionTree = Collection & { folders: FolderNode[]; requests: RequestSummary[] };
+
+type EnvironmentVariable = { id: string | null;   // null when new
+                             key: string; value: string; isSecret: boolean;
+                             enabled: boolean };
+type Environment = { id: string | null; name: string; isActive: boolean;
+                     variables: EnvironmentVariable[] };
+
+type HistoryEntrySummary = { id: string; method: HttpMethod; url: string;
+                             statusCode: number | null; durationMs: number | null;
+                             errorCode: string | null; createdAt: string };
+type HistoryEntry = HistoryEntrySummary & {
+  requestId: string | null; environmentId: string | null;
+  request: RequestDraft;
+  statusText: string | null; sizeBytes: number | null;
+  responseHeaders: { key: string; value: string }[] | null;
+  contentType: string | null;
+  responseBody: string | null; responseBodyTruncated: boolean;
+  errorMessage: string | null;
+};
+
+type TabState = { id: string; requestId: string | null; title: string;
+                  draft: RequestDraft | null; position: number; isActive: boolean };
+```
+
+## Commands
+
+### App
+| Command | Input | Output |
+| --- | --- | --- |
+| `app_info` | none | `AppInfo` |
+
+```ts
+type AppInfo = { name: string; version: string };   // product name and version
+```
+
+Added in task 0001 to prove the IPC pipeline end to end. Values come from the
+Tauri package info (`productName` and `version` in `tauri.conf.json`). Never
+fails in practice; any error is an `AppError` like every other command.
+Rust: `src-tauri/src/commands/app.rs`, `models/app.rs`. Frontend:
+`src/lib/ipc/commands/app.ts`, `schemas/app.ts`. Fixture:
+`fixtures/ipc/app_info.json`.
+
+### HTTP
+| Command | Input | Output |
+| --- | --- | --- |
+| `http_execute` | `{ executionId, request: RequestDraft, environmentId: string \| null, requestId: string \| null }` | `HttpResponse` |
+| `http_cancel` | `{ executionId }` | `void` (no-op if unknown or finished) |
+
+The frontend generates `executionId` (UUID v4) so it can cancel before the
+response returns. Cancelling makes `http_execute` reject with `cancelled`.
+
+### Response files
+| Command | Input | Output |
+| --- | --- | --- |
+| `response_save_body` | `{ executionId, filePath }` | `{ savedPath: string; bytesWritten: number }` |
+| `response_reveal_saved_file` | `{ executionId }` | `void` |
+
+Behavior:
+
+- `response_save_body`
+  - `filePath` comes from the native save dialog (`tauri-plugin-dialog`,
+    called by the frontend).
+  - Copies the **full** body from the execution's temporary file (disk-backed
+    body store, ADR-0006) to `filePath` with a streaming copy, not the
+    preview.
+  - Records `savedPath` for that `executionId` (a later save replaces it).
+  - Errors: `not_found` (temporary file already cleaned up or unknown
+    execution; the UI asks the user to send again), `io` (copy failed).
+- `response_reveal_saved_file`
+  - Takes no path: Rust uses the path it recorded for that execution, so the
+    webview cannot ask the OS to reveal arbitrary files.
+  - Checks the file exists, then calls
+    `tauri_plugin_opener::reveal_item_in_dir(path)`: Finder (macOS) and
+    Explorer (Windows) open the folder with the file selected; on Linux the
+    file manager is asked over the freedesktop `FileManager1` D-Bus interface,
+    falling back to opening the parent folder.
+  - Errors: `not_found` (nothing saved for this execution, or the file no
+    longer exists; the UI hides the action), `io` (the OS call failed).
+- UI rule: "Show in Folder / Klasörde Göster" appears only after
+  `response_save_body` succeeded for the response currently shown. The saved
+  path is kept in the tab store next to the response and cleared when a new
+  response replaces it. Saved-path records do not survive restarts.
+
+### Collections, folders, requests
+| Command | Input | Output |
+| --- | --- | --- |
+| `collection_list` | none | `CollectionTree[]` |
+| `collection_create` | `{ name, description? }` | `Collection` |
+| `collection_update` | `{ id, name, description? }` | `Collection` |
+| `collection_delete` | `{ id }` | `void` |
+| `folder_create` | `{ collectionId, parentFolderId?, name }` | `Folder` |
+| `folder_update` | `{ id, name }` | `Folder` |
+| `folder_delete` | `{ id }` | `void` |
+| `request_get` | `{ id }` | `SavedRequest` |
+| `request_save` | `{ id?, collectionId, folderId?, name, draft: RequestDraft }` | `SavedRequest` |
+| `request_delete` | `{ id }` | `void` |
+| `request_duplicate` | `{ id }` | `SavedRequest` |
+| `folder_duplicate` | `{ id }` | `FolderNode` (deep copy, placed after the original) |
+| `collection_duplicate` | `{ id }` | `CollectionTree` (deep copy) |
+| `item_move` | `{ kind: "folder" \| "request", id, targetCollectionId, targetFolderId?, index }` | `void` |
+
+Duplicates get new ids and a name suffix (" Copy"). Deep copies run in one
+transaction.
+
+### Environments
+| Command | Input | Output |
+| --- | --- | --- |
+| `environment_list` | none | `Environment[]` (with variables) |
+| `environment_save` | `Environment` | `Environment` |
+| `environment_delete` | `{ id }` | `void` |
+| `environment_set_active` | `{ id: string \| null }` | `void` |
+
+### History
+| Command | Input | Output |
+| --- | --- | --- |
+| `history_list` | `{ limit, before? }` (`before` = entry id, cursor paging) | `HistoryEntrySummary[]` |
+| `history_get` | `{ id }` | `HistoryEntry` |
+| `history_delete` | `{ id }` | `void` |
+| `history_clear` | none | `void` |
+
+Replay is a frontend action: load the snapshot via `history_get` into a tab and
+call `http_execute` with the currently active environment.
+
+### Tabs session
+| Command | Input | Output |
+| --- | --- | --- |
+| `tabs_load` | none | `TabState[]` |
+| `tabs_save` | `TabState[]` | `void` |
+
+### Settings
+| Command | Input | Output |
+| --- | --- | --- |
+| `settings_get` | none | `HttpSettings` |
+| `settings_update` | `HttpSettings` | `HttpSettings` |
+
+Changing `followRedirects` or `verifyTls` rebuilds the shared HTTP client.
+Executions already in flight finish with the old client.
+
+### Import and export
+| Command | Input | Output |
+| --- | --- | --- |
+| `curl_import` | `{ command: string }` | `{ draft: RequestDraft; warnings: string[] }` |
+| `curl_export` | `{ request: RequestDraft, environmentId: string \| null, resolveVariables: boolean }` | `string` |
+| `collection_export` | `{ collectionId, filePath }` | `void` |
+| `collection_import` | `{ filePath }` | `CollectionTree` |
+
+File paths come from the native file dialog. Collection files use the Banqeer
+JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
+
+## Tauri capabilities
+
+The webview's `capabilities/default.json` grants only:
+
+- `core:default`
+- Banqeer's own commands (listed above)
+- `dialog:allow-open`, `dialog:allow-save`
+
+`tauri-plugin-opener` is registered for Rust-side use only; no `opener:*`
+permission is granted to the webview.

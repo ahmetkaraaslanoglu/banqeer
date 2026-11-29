@@ -1,0 +1,3 @@
+//! Serde types shared by commands, db, and codecs (IPC contract types).
+
+pub mod app;

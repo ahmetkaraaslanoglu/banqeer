@@ -1,0 +1,12 @@
+# Generated or not owned by the frontend toolchain
+dist
+node_modules
+pnpm-lock.yaml
+src-tauri
+fixtures
+
+# Project documentation and agent configuration are edited by hand
+*.md
+docs
+.claude
+.idea

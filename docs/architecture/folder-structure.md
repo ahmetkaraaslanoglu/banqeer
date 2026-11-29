@@ -1,0 +1,151 @@
+# Folder Structure
+
+Status: **Accepted** (ADR-0004). The skeleton was created in task 0001
+(bootstrap); feature folders are still empty. Deviations from the layout below,
+including those caused by the official Tauri 2 scaffold, are listed in
+"Bootstrap notes" at the end.
+
+```
+banqeer/
+├── CLAUDE.md                     # Concise project rules for Claude Code
+├── README.md
+├── LICENSE                       # MIT (added when the repository is created)
+├── .claude/
+│   ├── settings.json             # Shared, safe permission defaults
+│   ├── agents/                   # Project subagents
+│   └── skills/                   # Project skills (placeholder for now)
+├── docs/
+│   ├── product/                  # Product scope
+│   ├── architecture/             # Architecture docs + dependencies.md
+│   │   └── decisions/            # ADRs (NNNN-title.md)
+│   ├── agents/                   # AI workflow documentation
+│   └── tasks/                    # Task specifications (NNNN-title.md)
+│
+├── fixtures/
+│   └── ipc/                      # JSON written by Rust contract tests, read by Vitest
+│
+├── src/                          # Frontend (React + TypeScript)
+│   ├── main.tsx
+│   ├── app/                      # App shell, layout, startup loading, error screen
+│   ├── features/                 # Feature modules (vertical slices)
+│   │   ├── tabs/                 # Tab bar, tab store (drafts, dirty, send/cancel)
+│   │   ├── request-editor/       # URL bar, params, headers, body, auth editors
+│   │   ├── response-viewer/      # Status line, headers, body views, save / show in folder
+│   │   ├── collections/          # Sidebar tree, collection store
+│   │   ├── environments/         # Environment manager, environment store
+│   │   ├── history/              # History list, history store
+│   │   ├── settings/             # HTTP settings, TLS warning banner
+│   │   └── import-export/        # cURL and collection import/export dialogs
+│   ├── components/
+│   │   ├── ui/                   # shadcn/ui generated components
+│   │   └── editor/               # Shared CodeMirror wrapper and extensions
+│   └── lib/
+│       ├── ipc/                  # The only place that calls invoke()
+│       │   ├── client.ts         # invoke wrapper: Zod-validate result and error
+│       │   ├── errors.ts         # AppError schema and type
+│       │   ├── schemas/          # Zod schemas of shared IPC types
+│       │   └── commands/         # One typed function per Rust command, by domain
+│       ├── variables/            # {{name}} tokenizer for highlighting only
+│       └── utils/
+│
+└── src-tauri/                    # Native core (Rust)
+    ├── Cargo.toml
+    ├── tauri.conf.json           # CSP, bundle targets
+    ├── capabilities/             # Tauri 2 permissions (default.json)
+    ├── migrations/               # SQLx migrations (NNNN_description.sql)
+    ├── tests/                    # Integration tests (HTTP engine with wiremock)
+    └── src/
+        ├── main.rs
+        ├── lib.rs                # Tauri builder, plugins, setup, command registration
+        ├── state.rs              # AppState { db, http }
+        ├── error.rs              # AppError, serialized to IPC
+        ├── models/               # Serde types shared by commands, db, codecs
+        │   ├── request.rs        # RequestDraft, KeyValue, RequestBody, Auth
+        │   ├── collection.rs     # Collection, Folder, SavedRequest, CollectionTree
+        │   ├── environment.rs
+        │   ├── history.rs
+        │   ├── response.rs       # HttpResponse, ResponseBody
+        │   └── settings.rs
+        ├── commands/             # Thin IPC handlers, one module per domain
+        │   ├── http.rs
+        │   ├── response.rs       # save body, reveal saved file
+        │   ├── collections.rs
+        │   ├── environments.rs
+        │   ├── history.rs
+        │   ├── tabs.rs
+        │   ├── settings.rs
+        │   └── import_export.rs
+        ├── http/
+        │   ├── mod.rs            # execute(): the request lifecycle
+        │   ├── build.rs          # draft → reqwest::Request (URL, query, headers, body)
+        │   ├── auth.rs           # apply Basic / Bearer / API Key
+        │   ├── client.rs         # build reqwest::Client from settings
+        │   ├── executions.rs     # executionId → AbortHandle registry
+        │   ├── response.rs       # read with limit, classify, preview
+        │   └── body_store.rs     # temp body files, cleanup budget, saved file paths
+        ├── variables.rs          # {{name}} resolution
+        ├── codecs/
+        │   ├── curl.rs           # import (parse) and export
+        │   └── collection.rs     # Banqeer collection JSON v1
+        └── db/
+            ├── mod.rs            # open, pragmas, migrate
+            ├── collections.rs    # collections, folders, requests
+            ├── environments.rs
+            ├── history.rs
+            ├── tabs.rs
+            └── settings.rs
+```
+
+## Conventions
+
+- **Feature-first frontend.** Each feature owns its components, hooks, and
+  store (`store.ts`). Shared UI goes in `components/`, shared logic in `lib/`.
+  A feature may import another feature's store, but not its internal
+  components; shared pieces move to `components/` when a second feature needs
+  them.
+- **IPC only through `lib/ipc`.** Components and stores import the typed
+  command functions; nothing else imports `@tauri-apps/api/core`.
+- **Thin commands.** Rust command handlers deserialize input, call a domain
+  function, and map errors. Domain functions take explicit arguments
+  (`&SqlitePool`, `&reqwest::Client`) so they can be unit-tested without Tauri.
+- **No trait abstractions by default.** Introduce a trait only when there are
+  two real implementations (for example in tests where a plain value is not
+  enough).
+- **Tests next to code.** Frontend: `*.test.ts(x)` beside the module. Rust:
+  `#[cfg(test)]` modules, plus `src-tauri/tests/` for integration tests.
+- **File names:** kebab-case for TS files and folders; snake_case for Rust.
+- **Migrations are append-only.** Never edit an applied migration; add a new
+  one.
+
+## Bootstrap notes (task 0001)
+
+Created by `create-tauri-app` 4.7.5 (template `react-ts`, pnpm) in a temporary
+folder and merged without overwriting existing files. Differences from the
+tree above:
+
+- Root files from the template and tooling: `package.json`,
+  `pnpm-lock.yaml`, `index.html`, `vite.config.ts` (also holds the Vitest
+  config), `tsconfig.json`, `tsconfig.node.json`, `components.json`,
+  `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`.
+- `src/index.css`: Tailwind v4 entry and shadcn/ui theme variables.
+  `src/vite-env.d.ts` is kept from the template.
+- `src/lib/utils/` is a folder with `index.ts` (the `cn` helper);
+  `components.json` points the shadcn `utils` alias to `@/lib/utils`.
+- `src/lib/ipc/zod-config.ts`: turns on Zod's `jitless` mode (CSP, Q16).
+- `src/app/app-shell.tsx`: the empty shell (sidebar placeholder, main area,
+  `app_info` line, an empty CodeMirror editor kept for CSP checks).
+- Empty folders (`src/features/*`, `src/lib/variables`,
+  `src-tauri/migrations`) contain a `.gitkeep` so they survive in git.
+  `sqlx::migrate!()` accepts the empty `migrations/` folder (no no-op
+  migration was needed) and ignores `.gitkeep`.
+- `src-tauri/src/http/` has only `mod.rs` and `body_store.rs` (startup
+  cleanup of `responses/`); `codecs/mod.rs` and `variables.rs` are empty
+  module stubs; `models/app.rs` and `commands/app.rs` hold `app_info`.
+- `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
+- Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
+  logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
+  `src-tauri/.gitignore` (merged into the root `.gitignore`).
+- `src-tauri/icons/` holds the template's placeholder icons.
+- App identifier: `dev.banqeer.desktop`; data and cache directories on macOS
+  are `~/Library/Application Support/dev.banqeer.desktop` and
+  `~/Library/Caches/dev.banqeer.desktop`.

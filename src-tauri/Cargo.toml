@@ -1,0 +1,47 @@
+[package]
+name = "banqeer"
+version = "0.1.0"
+description = "A lightweight, local-first desktop API client"
+authors = ["Ahmet Karaaslanoğlu"]
+license = "MIT"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix keeps the lib name distinct from the bin name
+# (see https://github.com/rust-lang/cargo/issues/8519).
+name = "banqeer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-log = "2"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "time", "fs", "io-util", "sync", "macros"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+# Q7: reqwest 0.13 default TLS is `rustls` (aws-lc-rs provider) verified through
+# `rustls-platform-verifier`, i.e. the OS certificate roots and verifier.
+reqwest = { version = "0.13", features = ["gzip", "brotli", "deflate", "multipart", "stream"] }
+sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runtime-tokio", "migrate", "macros"] }
+shell-words = "1"
+encoding_rs = "0.8"
+percent-encoding = "2"
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"
+
+# See https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
