@@ -1,0 +1,264 @@
+[
+  {
+    "method": "GET",
+    "url": "",
+    "params": [],
+    "headers": [],
+    "body": {
+      "type": "none"
+    },
+    "auth": {
+      "type": "none"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "json",
+      "text": "{\"id\": \"{{id}}\"}"
+    },
+    "auth": {
+      "type": "basic",
+      "username": "{{user}}",
+      "password": "{{password}}"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "raw",
+      "text": "hello",
+      "contentType": "text/plain"
+    },
+    "auth": {
+      "type": "bearer",
+      "token": "{{token}}"
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "formUrlEncoded",
+      "fields": [
+        {
+          "key": "name",
+          "value": "{{name}}",
+          "enabled": true
+        },
+        {
+          "key": "off",
+          "value": "x",
+          "enabled": false
+        }
+      ]
+    },
+    "auth": {
+      "type": "apiKey",
+      "key": "X-API-Key",
+      "value": "{{apiKey}}",
+      "in": "header"
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "multipart",
+      "parts": [
+        {
+          "kind": "text",
+          "key": "title",
+          "value": "Report",
+          "enabled": true
+        },
+        {
+          "kind": "file",
+          "key": "file",
+          "filePath": "/Users/me/report.pdf",
+          "enabled": false
+        }
+      ]
+    },
+    "auth": {
+      "type": "apiKey",
+      "key": "api_key",
+      "value": "{{apiKey}}",
+      "in": "query"
+    }
+  },
+  {
+    "method": "DELETE",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "binary",
+      "filePath": null
+    },
+    "auth": {
+      "type": "basic",
+      "username": "{{user}}",
+      "password": "{{password}}"
+    }
+  },
+  {
+    "method": "HEAD",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "binary",
+      "filePath": "/Users/me/image.png"
+    },
+    "auth": {
+      "type": "bearer",
+      "token": "{{token}}"
+    }
+  },
+  {
+    "method": "OPTIONS",
+    "url": "{{baseUrl}}/users",
+    "params": [
+      {
+        "key": "page",
+        "value": "1",
+        "enabled": true
+      },
+      {
+        "key": "debug",
+        "value": "true",
+        "enabled": false
+      }
+    ],
+    "headers": [
+      {
+        "key": "Accept",
+        "value": "application/json",
+        "enabled": true
+      }
+    ],
+    "body": {
+      "type": "json",
+      "text": "{\"id\": \"{{id}}\"}"
+    },
+    "auth": {
+      "type": "apiKey",
+      "key": "X-API-Key",
+      "value": "{{apiKey}}",
+      "in": "header"
+    }
+  }
+]

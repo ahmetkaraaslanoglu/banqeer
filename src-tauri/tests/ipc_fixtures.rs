@@ -5,6 +5,9 @@ use std::path::PathBuf;
 
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
+use banqeer_lib::models::request::{
+    ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
+};
 use banqeer_lib::models::settings::HttpSettings;
 use serde::Serialize;
 
@@ -57,4 +60,78 @@ fn write_http_settings_fixture() {
         },
     ];
     write_fixture("http_settings", &settings);
+}
+
+fn row(key: &str, value: &str, enabled: bool) -> KeyValue {
+    KeyValue {
+        key: key.to_owned(),
+        value: value.to_owned(),
+        enabled,
+    }
+}
+
+#[test]
+fn write_request_draft_fixture() {
+    let bodies = [
+        RequestBody::Json {
+            text: "{\"id\": \"{{id}}\"}".to_owned(),
+        },
+        RequestBody::Raw {
+            text: "hello".to_owned(),
+            content_type: "text/plain".to_owned(),
+        },
+        RequestBody::FormUrlEncoded {
+            fields: vec![row("name", "{{name}}", true), row("off", "x", false)],
+        },
+        RequestBody::Multipart {
+            parts: vec![
+                MultipartPart::Text {
+                    key: "title".to_owned(),
+                    value: "Report".to_owned(),
+                    enabled: true,
+                },
+                MultipartPart::File {
+                    key: "file".to_owned(),
+                    file_path: "/Users/me/report.pdf".to_owned(),
+                    enabled: false,
+                },
+            ],
+        },
+        RequestBody::Binary { file_path: None },
+        RequestBody::Binary {
+            file_path: Some("/Users/me/image.png".to_owned()),
+        },
+    ];
+    let auths = [
+        Auth::Basic {
+            username: "{{user}}".to_owned(),
+            password: "{{password}}".to_owned(),
+        },
+        Auth::Bearer {
+            token: "{{token}}".to_owned(),
+        },
+        Auth::ApiKey {
+            key: "X-API-Key".to_owned(),
+            value: "{{apiKey}}".to_owned(),
+            location: ApiKeyLocation::Header,
+        },
+        Auth::ApiKey {
+            key: "api_key".to_owned(),
+            value: "{{apiKey}}".to_owned(),
+            location: ApiKeyLocation::Query,
+        },
+    ];
+
+    let mut drafts = vec![RequestDraft::default()];
+    for (index, method) in HttpMethod::ALL.into_iter().enumerate() {
+        drafts.push(RequestDraft {
+            method,
+            url: "{{baseUrl}}/users".to_owned(),
+            params: vec![row("page", "1", true), row("debug", "true", false)],
+            headers: vec![row("Accept", "application/json", true)],
+            body: bodies[index % bodies.len()].clone(),
+            auth: auths[index % auths.len()].clone(),
+        });
+    }
+    write_fixture("request_draft", &drafts);
 }
