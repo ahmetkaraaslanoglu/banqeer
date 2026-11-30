@@ -134,10 +134,10 @@ tree above:
 - `src/lib/ipc/zod-config.ts`: turns on Zod's `jitless` mode (CSP, Q16).
 - `src/app/app-shell.tsx`: the empty shell (sidebar placeholder, main area,
   `app_info` line, an empty CodeMirror editor kept for CSP checks).
-- Empty folders (`src/features/*`, `src/lib/variables`,
-  `src-tauri/migrations`) contain a `.gitkeep` so they survive in git.
-  `sqlx::migrate!()` accepts the empty `migrations/` folder (no no-op
-  migration was needed) and ignores `.gitkeep`.
+- Empty folders (`src/features/*`, `src/lib/variables`) contain a `.gitkeep`
+  so they survive in git. `src-tauri/migrations` had one too until task 0002
+  added `0001_initial_schema.sql`; `sqlx::migrate!()` accepted the empty
+  folder (no no-op migration was needed) and ignores `.gitkeep`.
 - `src-tauri/src/http/` has only `mod.rs` and `body_store.rs` (startup
   cleanup of `responses/`); `codecs/mod.rs` and `variables.rs` are empty
   module stubs; `models/app.rs` and `commands/app.rs` hold `app_info`.
