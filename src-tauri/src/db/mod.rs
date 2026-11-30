@@ -9,6 +9,8 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 
 use crate::error::AppError;
 
+pub mod settings;
+
 /// Database file name inside the app data directory.
 pub const DB_FILE_NAME: &str = "banqeer.db";
 

@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
+use banqeer_lib::models::settings::HttpSettings;
 use serde::Serialize;
 
 fn write_fixture(name: &str, value: &impl Serialize) {
@@ -43,4 +44,17 @@ fn write_app_info_fixture() {
 fn write_app_error_fixture() {
     let errors: Vec<AppError> = ErrorCode::ALL.into_iter().map(sample_error).collect();
     write_fixture("app_error", &errors);
+}
+
+#[test]
+fn write_http_settings_fixture() {
+    let settings = [
+        HttpSettings::default(),
+        HttpSettings {
+            timeout_ms: 30_000,
+            follow_redirects: false,
+            verify_tls: false,
+        },
+    ];
+    write_fixture("http_settings", &settings);
 }

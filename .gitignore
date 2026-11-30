@@ -18,7 +18,7 @@ npm-debug.log*
 pnpm-debug.log*
 
 # Editors and OS
-.idea/workspace.xml
+.idea/
 .vscode/*
 .DS_Store
 *.sw?

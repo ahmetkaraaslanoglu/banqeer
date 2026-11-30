@@ -1,0 +1,12 @@
+[
+  {
+    "timeoutMs": 0,
+    "followRedirects": true,
+    "verifyTls": true
+  },
+  {
+    "timeoutMs": 30000,
+    "followRedirects": false,
+    "verifyTls": false
+  }
+]

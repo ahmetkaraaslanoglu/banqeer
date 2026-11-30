@@ -269,6 +269,17 @@ call `http_execute` with the currently active environment.
 Changing `followRedirects` or `verifyTls` rebuilds the shared HTTP client.
 Executions already in flight finish with the old client.
 
+Implemented in task 0003. `settings_update` takes its input under the
+argument name `settings` (`invoke("settings_update", { settings })`) and
+returns the stored value. Rust rejects unknown fields and a `timeoutMs` above
+`Number.MAX_SAFE_INTEGER` (`validation`, `details.field = "timeoutMs"`).
+Order: validate, build the new client if needed, persist, then swap; a failed
+write leaves the in-memory settings unchanged. Rust:
+`src-tauri/src/commands/settings.rs`, `models/settings.rs`, `db/settings.rs`,
+`http/client.rs`, `state.rs`. Frontend: `src/lib/ipc/commands/settings.ts`,
+`schemas/settings.ts`, `src/features/settings/store.ts`. Fixture:
+`fixtures/ipc/http_settings.json`.
+
 ### Import and export
 | Command | Input | Output |
 | --- | --- | --- |
