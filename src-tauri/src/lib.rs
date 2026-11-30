@@ -36,7 +36,11 @@ pub fn run() {
             log::info!("startup: complete");
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::app::app_info])
+        .invoke_handler(tauri::generate_handler![
+            commands::app::app_info,
+            commands::settings::settings_get,
+            commands::settings::settings_update,
+        ])
         .run(tauri::generate_context!());
 
     if let Err(error) = result {

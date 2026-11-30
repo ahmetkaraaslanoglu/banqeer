@@ -141,6 +141,8 @@ tree above:
 - `src-tauri/src/http/` has only `mod.rs` and `body_store.rs` (startup
   cleanup of `responses/`); `codecs/mod.rs` and `variables.rs` are empty
   module stubs; `models/app.rs` and `commands/app.rs` hold `app_info`.
+  Task 0003 added `http/client.rs` and the settings modules
+  (`models`, `db`, `commands`, `features/settings/store.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
