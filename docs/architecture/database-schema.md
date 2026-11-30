@@ -1,8 +1,10 @@
 # Database Schema
 
-Status: **Accepted** (ADR-0009). This is a design, not a migration.
-Migrations will be written in `src-tauri/migrations/` during implementation,
-following this document.
+Status: **Accepted** (ADR-0009). Implemented by
+`src-tauri/migrations/0001_initial_schema.sql` (task 0002), which follows this
+document table by table and adds `CHECK (col IN (0, 1))` to boolean columns.
+Schema tests: `src-tauri/src/db/schema_tests.rs`. Later changes need a new,
+appended migration and an update here.
 
 ## Storage
 

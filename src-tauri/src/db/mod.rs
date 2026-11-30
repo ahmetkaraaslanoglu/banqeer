@@ -36,6 +36,30 @@ pub async fn migrate(pool: &SqlitePool) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Opens a fresh in-memory database with the production pragmas that matter
+/// for behavior (foreign keys) and runs the real migrations. Shared by every
+/// DB test module.
+#[cfg(test)]
+pub(crate) async fn test_pool() -> SqlitePool {
+    let options = SqliteConnectOptions::new()
+        .in_memory(true)
+        .foreign_keys(true);
+    // Each in-memory connection is a separate database, so keep exactly one.
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .min_connections(1)
+        .idle_timeout(None)
+        .max_lifetime(None)
+        .connect_with(options)
+        .await
+        .expect("open in-memory database");
+    migrate(&pool).await.expect("run migrations");
+    pool
+}
+
+#[cfg(test)]
+mod schema_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
