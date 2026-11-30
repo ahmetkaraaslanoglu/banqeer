@@ -117,6 +117,15 @@ type HttpSettings = {
 };
 ```
 
+Request draft types (`HttpMethod`, `KeyValue`, `RequestBody`,
+`MultipartPart`, `Auth`, `RequestDraft`) were added in task 0004. Rust:
+`src-tauri/src/models/request.rs` (`Auth::ApiKey` names the field `location`
+and serializes it as `in`; the `none` variants are empty struct variants so
+unknown fields are rejected). Frontend: `src/lib/ipc/schemas/request.ts`
+(with `createEmptyDraft()`). Fixture: `fixtures/ipc/request_draft.json`
+(first entry is the empty draft; covers every method, body, part kind and
+auth variant).
+
 Entity types:
 
 ```ts

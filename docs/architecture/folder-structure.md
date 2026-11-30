@@ -143,6 +143,9 @@ tree above:
   module stubs; `models/app.rs` and `commands/app.rs` hold `app_info`.
   Task 0003 added `http/client.rs` and the settings modules
   (`models`, `db`, `commands`, `features/settings/store.ts`).
+  Task 0004 replaced the `variables.rs` stub with the resolver, added
+  `models/request.rs`, and added `src/lib/variables/tokenize.ts` (its
+  `.gitkeep` was removed).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
