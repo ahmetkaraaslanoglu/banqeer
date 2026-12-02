@@ -62,6 +62,8 @@ pub fn run() {
             commands::history::history_clear,
             commands::http::http_execute,
             commands::http::http_cancel,
+            commands::import_export::curl_import,
+            commands::import_export::curl_export,
             commands::response::response_save_body,
             commands::response::response_reveal_saved_file,
             commands::settings::settings_get,

@@ -2,6 +2,7 @@
 
 pub mod app;
 pub mod collection;
+pub mod curl;
 pub mod environment;
 pub mod history;
 pub mod http;

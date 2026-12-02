@@ -442,6 +442,24 @@ write leaves the in-memory settings unchanged. Rust:
 File paths come from the native file dialog. Collection files use the Banqeer
 JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
 
+cURL notes (task 0012):
+
+- `curl_import` argument `command`. A command that is not a cURL command
+  (empty, bad quoting, first word not `curl`, unsupported `-X` method) →
+  `parse`; over 1 MiB → `validation` (`field = "command"`). Warnings and
+  messages name options only, never values from the command; repeated
+  warnings are listed once. A single `Authorization: Bearer …` header is
+  imported as Bearer auth, not as a header row.
+- `curl_export` arguments `request`, `environmentId`, `resolveVariables`.
+  With `resolveVariables: false` the draft is exported as written (`{{var}}`
+  kept, environment not read). With `true` it is resolved with that
+  environment's variables first; an unknown `environmentId` → `not_found`.
+  The output is a single line with POSIX single-quote escaping; the query is
+  encoded like Send.
+- Rust: `models/curl.rs`, `codecs/curl.rs`, `commands/import_export.rs`.
+  Frontend: `src/lib/ipc/commands/curl.ts`, `schemas/curl.ts`, tab store
+  `openFromCurl` / `exportTabAsCurl`. Fixture: `fixtures/ipc/curl_import.json`.
+
 ## Tauri capabilities
 
 The webview's `capabilities/default.json` grants only:

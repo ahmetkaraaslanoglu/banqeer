@@ -1,6 +1,6 @@
 # 0011. Save response bodies and show them in the folder
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (file I/O in Rust, Tauri plugin,
   IPC, Zustand)
 - Related ADRs: 0004, 0005, 0006, 0011, 0012
