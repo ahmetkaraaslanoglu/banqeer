@@ -9,6 +9,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 
 use crate::error::AppError;
 
+pub mod collections;
 pub mod environments;
 pub mod history;
 pub mod settings;

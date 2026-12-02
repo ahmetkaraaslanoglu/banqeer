@@ -154,6 +154,9 @@ tree above:
   `models/http.rs`, and `commands/http.rs`.
   Task 0007 added the history modules (`models`, `db`, `commands`,
   `features/history/store.ts`).
+  Task 0008 added the collection modules (`models/collection.rs`,
+  `db/collections.rs` with its tests in `db/collections_tests.rs`,
+  `commands/collections.rs`, `features/collections/store.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

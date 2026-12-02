@@ -1,6 +1,6 @@
 # 0007. Request history
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (SQLx, `http::execute` integration,
   IPC, Zod, Zustand)
 - Related ADRs: 0005, 0006, 0008, 0009, 0011

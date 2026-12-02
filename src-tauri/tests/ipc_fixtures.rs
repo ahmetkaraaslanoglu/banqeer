@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
+use banqeer_lib::models::collection::{CollectionTree, FolderNode, RequestSummary, SavedRequest};
 use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
 use banqeer_lib::models::history::{HistoryEntry, HistoryEntrySummary};
 use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
@@ -378,4 +379,114 @@ fn write_history_entry_fixture() {
         ..base.clone()
     };
     write_fixture("history_entry", &[base, binary, failure]);
+}
+
+const STAMP: &str = "2026-12-02T10:00:00.000Z";
+
+fn summary(id: &str, name: &str, method: HttpMethod, sort_order: i64) -> RequestSummary {
+    RequestSummary {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        method,
+        sort_order,
+    }
+}
+
+fn folder_node(id: &str, parent: Option<&str>, name: &str, sort_order: i64) -> FolderNode {
+    FolderNode {
+        id: id.to_owned(),
+        collection_id: "0193a6f2-0000-7000-8000-00000000c001".to_owned(),
+        parent_folder_id: parent.map(str::to_owned),
+        name: name.to_owned(),
+        sort_order,
+        created_at: STAMP.to_owned(),
+        updated_at: STAMP.to_owned(),
+        folders: Vec::new(),
+        requests: Vec::new(),
+    }
+}
+
+#[test]
+fn write_collection_tree_fixture() {
+    let mut admin = folder_node(
+        "0193a6f2-0000-7000-8000-00000000f002",
+        Some("0193a6f2-0000-7000-8000-00000000f001"),
+        "Admin",
+        0,
+    );
+    admin.requests = vec![summary(
+        "0193a6f2-0000-7000-8000-00000000a003",
+        "Delete user",
+        HttpMethod::Delete,
+        0,
+    )];
+    let mut users = folder_node("0193a6f2-0000-7000-8000-00000000f001", None, "Users", 0);
+    users.folders = vec![admin];
+    users.requests = vec![
+        summary(
+            "0193a6f2-0000-7000-8000-00000000a001",
+            "List users",
+            HttpMethod::Get,
+            0,
+        ),
+        summary(
+            "0193a6f2-0000-7000-8000-00000000a002",
+            "Create user",
+            HttpMethod::Post,
+            1,
+        ),
+    ];
+    let api = CollectionTree {
+        id: "0193a6f2-0000-7000-8000-00000000c001".to_owned(),
+        name: "Demo API".to_owned(),
+        description: Some("Sample requests".to_owned()),
+        sort_order: 0,
+        created_at: STAMP.to_owned(),
+        updated_at: STAMP.to_owned(),
+        folders: vec![users],
+        requests: vec![summary(
+            "0193a6f2-0000-7000-8000-00000000a004",
+            "Health",
+            HttpMethod::Head,
+            0,
+        )],
+    };
+    let empty = CollectionTree {
+        id: "0193a6f2-0000-7000-8000-00000000c002".to_owned(),
+        name: "Empty".to_owned(),
+        description: None,
+        sort_order: 1,
+        created_at: STAMP.to_owned(),
+        updated_at: STAMP.to_owned(),
+        folders: Vec::new(),
+        requests: Vec::new(),
+    };
+    write_fixture("collection_tree", &[api, empty]);
+}
+
+#[test]
+fn write_saved_request_fixture() {
+    let root = SavedRequest {
+        id: "0193a6f2-0000-7000-8000-00000000a004".to_owned(),
+        collection_id: "0193a6f2-0000-7000-8000-00000000c001".to_owned(),
+        folder_id: None,
+        name: "Health".to_owned(),
+        sort_order: 0,
+        draft: RequestDraft {
+            method: HttpMethod::Head,
+            url: "{{baseUrl}}/health".to_owned(),
+            ..RequestDraft::default()
+        },
+        created_at: STAMP.to_owned(),
+        updated_at: STAMP.to_owned(),
+    };
+    let in_folder = SavedRequest {
+        id: "0193a6f2-0000-7000-8000-00000000a002".to_owned(),
+        folder_id: Some("0193a6f2-0000-7000-8000-00000000f001".to_owned()),
+        name: "Create user".to_owned(),
+        sort_order: 1,
+        draft: history_draft(),
+        ..root.clone()
+    };
+    write_fixture("saved_request", &[root, in_folder]);
 }
