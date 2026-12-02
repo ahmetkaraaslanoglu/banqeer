@@ -18,9 +18,9 @@ use crate::models::collection::{
 use crate::models::request::{HttpMethod, RequestDraft};
 
 type CollectionRow = (String, String, Option<String>, i64, String, String);
-type FolderRow = (String, String, Option<String>, String, i64, String, String);
+pub(super) type FolderRow = (String, String, Option<String>, String, i64, String, String);
 type SummaryRow = (String, String, Option<String>, String, String, i64);
-type RequestRow = (
+pub(super) type RequestRow = (
     String,
     String,
     Option<String>,
@@ -39,7 +39,7 @@ type RequestRow = (
 /// Suffix appended to the name of a duplicated item.
 pub const COPY_SUFFIX: &str = " Copy";
 
-fn collection_not_found() -> AppError {
+pub(super) fn collection_not_found() -> AppError {
     AppError::new(ErrorCode::NotFound, "The collection was not found.")
 }
 
@@ -55,7 +55,7 @@ fn unreadable() -> AppError {
     AppError::new(ErrorCode::Database, "A saved request could not be read.")
 }
 
-fn encode<T: serde::Serialize>(value: &T) -> Result<String, AppError> {
+pub(super) fn encode<T: serde::Serialize>(value: &T) -> Result<String, AppError> {
     serde_json::to_string(value).map_err(|_| AppError::internal("Could not encode a request."))
 }
 
@@ -67,7 +67,7 @@ fn parse_method(text: String) -> Result<HttpMethod, AppError> {
     serde_json::from_value(serde_json::Value::String(text)).map_err(|_| unreadable())
 }
 
-fn new_id() -> String {
+pub(super) fn new_id() -> String {
     Uuid::now_v7().to_string()
 }
 
@@ -83,7 +83,7 @@ fn collection_from_row(row: CollectionRow) -> Collection {
     }
 }
 
-fn folder_from_row(row: FolderRow) -> Folder {
+pub(super) fn folder_from_row(row: FolderRow) -> Folder {
     let (id, collection_id, parent_folder_id, name, sort_order, created_at, updated_at) = row;
     Folder {
         id,
@@ -96,7 +96,7 @@ fn folder_from_row(row: FolderRow) -> Folder {
     }
 }
 
-fn request_from_row(row: RequestRow) -> Result<SavedRequest, AppError> {
+pub(super) fn request_from_row(row: RequestRow) -> Result<SavedRequest, AppError> {
     let (
         id,
         collection_id,
@@ -135,7 +135,10 @@ fn request_from_row(row: RequestRow) -> Result<SavedRequest, AppError> {
 // Single-row reads
 // ---------------------------------------------------------------------------
 
-async fn collection_in(conn: &mut SqliteConnection, id: &str) -> Result<Collection, AppError> {
+pub(super) async fn collection_in(
+    conn: &mut SqliteConnection,
+    id: &str,
+) -> Result<Collection, AppError> {
     let row: Option<CollectionRow> = sqlx::query_as(concat!(
         "SELECT id, name, description, sort_order, created_at, updated_at ",
         "FROM collections WHERE id = ?"
@@ -203,7 +206,7 @@ pub async fn list(pool: &SqlitePool) -> Result<Vec<CollectionTree>, AppError> {
 }
 
 /// The trees of all collections, or of the one collection `only`.
-async fn trees_in(
+pub(super) async fn trees_in(
     conn: &mut SqliteConnection,
     only: Option<&str>,
 ) -> Result<Vec<CollectionTree>, AppError> {

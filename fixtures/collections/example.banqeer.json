@@ -1,0 +1,197 @@
+{
+  "format": "banqeer.collection",
+  "version": 1,
+  "collection": {
+    "name": "Example API",
+    "description": "Every body and auth type, with a nested folder.",
+    "folders": [
+      {
+        "name": "Users",
+        "folders": [
+          {
+            "name": "Admin",
+            "folders": [],
+            "requests": [
+              {
+                "name": "Upload avatar",
+                "request": {
+                  "method": "PUT",
+                  "url": "{{baseUrl}}/admin/users/1/avatar",
+                  "params": [],
+                  "headers": [],
+                  "body": {
+                    "type": "multipart",
+                    "parts": [
+                      {
+                        "kind": "text",
+                        "key": "note",
+                        "value": "profile",
+                        "enabled": true
+                      },
+                      {
+                        "kind": "file",
+                        "key": "avatar",
+                        "filePath": "/Users/me/avatar.png",
+                        "enabled": false
+                      }
+                    ]
+                  },
+                  "auth": {
+                    "type": "apiKey",
+                    "key": "X-Api-Key",
+                    "value": "{{apiKey}}",
+                    "in": "header"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "requests": [
+          {
+            "name": "Create user",
+            "request": {
+              "method": "POST",
+              "url": "{{baseUrl}}/users",
+              "params": [],
+              "headers": [
+                {
+                  "key": "Accept",
+                  "value": "application/json",
+                  "enabled": true
+                }
+              ],
+              "body": {
+                "type": "json",
+                "text": "{\"name\": \"{{name}}\"}"
+              },
+              "auth": {
+                "type": "bearer",
+                "token": "{{token}}"
+              }
+            }
+          },
+          {
+            "name": "List users",
+            "request": {
+              "method": "GET",
+              "url": "{{baseUrl}}/users",
+              "params": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "enabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "enabled": false
+                }
+              ],
+              "headers": [],
+              "body": {
+                "type": "none"
+              },
+              "auth": {
+                "type": "basic",
+                "username": "{{user}}",
+                "password": "{{password}}"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "name": "Health",
+        "request": {
+          "method": "HEAD",
+          "url": "{{baseUrl}}/health",
+          "params": [],
+          "headers": [],
+          "body": {
+            "type": "none"
+          },
+          "auth": {
+            "type": "none"
+          }
+        }
+      },
+      {
+        "name": "Login",
+        "request": {
+          "method": "POST",
+          "url": "{{baseUrl}}/login",
+          "params": [],
+          "headers": [],
+          "body": {
+            "type": "formUrlEncoded",
+            "fields": [
+              {
+                "key": "user",
+                "value": "{{user}}",
+                "enabled": true
+              }
+            ]
+          },
+          "auth": {
+            "type": "apiKey",
+            "key": "api_key",
+            "value": "{{apiKey}}",
+            "in": "query"
+          }
+        }
+      },
+      {
+        "name": "Echo text",
+        "request": {
+          "method": "PATCH",
+          "url": "{{baseUrl}}/echo",
+          "params": [],
+          "headers": [],
+          "body": {
+            "type": "raw",
+            "text": "hello",
+            "contentType": "text/plain"
+          },
+          "auth": {
+            "type": "none"
+          }
+        }
+      },
+      {
+        "name": "Upload file",
+        "request": {
+          "method": "POST",
+          "url": "{{baseUrl}}/files",
+          "params": [],
+          "headers": [],
+          "body": {
+            "type": "binary",
+            "filePath": null
+          },
+          "auth": {
+            "type": "none"
+          }
+        }
+      },
+      {
+        "name": "Options",
+        "request": {
+          "method": "OPTIONS",
+          "url": "{{baseUrl}}/",
+          "params": [],
+          "headers": [],
+          "body": {
+            "type": "binary",
+            "filePath": "/Users/me/data.bin"
+          },
+          "auth": {
+            "type": "none"
+          }
+        }
+      }
+    ]
+  }
+}

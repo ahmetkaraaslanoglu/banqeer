@@ -97,3 +97,13 @@ export function duplicateRequest(id: string): Promise<SavedRequest> {
 export async function moveItem(input: MoveItemInput): Promise<void> {
   await invokeCommand("item_move", { input }, z.null());
 }
+
+/** `collection_export`: write a collection to a Banqeer collection file. */
+export async function exportCollection(collectionId: string, filePath: string): Promise<void> {
+  await invokeCommand("collection_export", { collectionId, filePath }, z.null());
+}
+
+/** `collection_import`: read a Banqeer collection file into a new collection. */
+export function importCollection(filePath: string): Promise<CollectionTree> {
+  return invokeCommand("collection_import", { filePath }, CollectionTreeSchema);
+}

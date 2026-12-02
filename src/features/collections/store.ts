@@ -1,3 +1,4 @@
+import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 
 import * as ipc from "@/lib/ipc/commands/collections";
@@ -43,7 +44,32 @@ export type CollectionsState = {
   deleteRequest: (id: string) => Promise<boolean>;
   duplicateRequest: (id: string) => Promise<SavedRequest | null>;
   moveItem: (input: MoveItemInput) => Promise<boolean>;
+  /**
+   * Asks where to save collection `id` and writes it as a Banqeer collection
+   * file; returns the path, or `null` when cancelled or failed (`error` set).
+   * The UI warns that auth values are included before calling it.
+   */
+  exportCollection: (id: string) => Promise<string | null>;
+  /**
+   * Asks for a Banqeer collection file and imports it as a new collection;
+   * `null` when cancelled or failed (`error` set).
+   */
+  importCollection: () => Promise<CollectionTree | null>;
 };
+
+const COLLECTION_FILE_FILTERS = [{ name: "Banqeer collection", extensions: ["json"] }];
+const MAX_FILE_STEM = 100;
+
+/**
+ * A file name for an exported collection: characters not allowed in file
+ * names replaced by `-`, at most 100 characters, plus `.banqeer.json`.
+ */
+export function collectionFileName(name: string): string {
+  // eslint-disable-next-line no-control-regex
+  const cleaned = name.replace(/[/\\:*?"<>|\u0000-\u001f\u007f]/g, "-").trim();
+  const stem = Array.from(cleaned).slice(0, MAX_FILE_STEM).join("").trim();
+  return `${stem || "collection"}.banqeer.json`;
+}
 
 function toAppError(error: unknown): AppError {
   return error instanceof IpcError
@@ -54,7 +80,7 @@ function toAppError(error: unknown): AppError {
 // Failures keep the current tree and record the error; a change that was
 // stored still returns its result even if the reload after it fails. Trees are small, so
 // reloading after each change is simple and always consistent.
-export const useCollectionsStore = create<CollectionsState>()((set) => {
+export const useCollectionsStore = create<CollectionsState>()((set, get) => {
   async function mutate<T>(run: () => Promise<T>): Promise<T | null> {
     set({ saving: true, error: null });
     let result: T;
@@ -114,5 +140,45 @@ export const useCollectionsStore = create<CollectionsState>()((set) => {
     deleteRequest: (id) => succeeds(() => ipc.deleteSavedRequest(id)),
     duplicateRequest: (id) => mutate(() => ipc.duplicateRequest(id)),
     moveItem: (input) => succeeds(() => ipc.moveItem(input)),
+
+    exportCollection: async (id) => {
+      const name = get().collections.find((collection) => collection.id === id)?.name ?? "";
+      let path: string | null;
+      try {
+        path = await saveDialog({
+          defaultPath: collectionFileName(name),
+          filters: COLLECTION_FILE_FILTERS,
+        });
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+      if (path === null) return null;
+      set({ error: null });
+      try {
+        await ipc.exportCollection(id, path);
+        return path;
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+    },
+
+    importCollection: async () => {
+      let path: string | null;
+      try {
+        path = await openDialog({
+          multiple: false,
+          directory: false,
+          filters: COLLECTION_FILE_FILTERS,
+        });
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+      if (path === null) return null;
+      const selected = path;
+      return mutate(() => ipc.importCollection(selected));
+    },
   };
 });
