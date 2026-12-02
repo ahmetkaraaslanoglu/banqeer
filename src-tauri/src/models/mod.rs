@@ -1,6 +1,7 @@
 //! Serde types shared by commands, db, and codecs (IPC contract types).
 
 pub mod app;
+pub mod collection;
 pub mod environment;
 pub mod history;
 pub mod http;

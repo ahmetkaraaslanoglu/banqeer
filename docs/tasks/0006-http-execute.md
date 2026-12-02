@@ -1,6 +1,6 @@
 # 0006. Send and cancel requests (`http_execute`, `http_cancel`)
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (reqwest engine, tokio tasks, body
   store, IPC, Zod)
 - Related ADRs: 0005, 0006, 0007, 0008, 0011

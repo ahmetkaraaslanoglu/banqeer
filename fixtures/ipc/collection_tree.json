@@ -1,0 +1,73 @@
+[
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000c001",
+    "name": "Demo API",
+    "description": "Sample requests",
+    "sortOrder": 0,
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "updatedAt": "2026-12-02T10:00:00.000Z",
+    "folders": [
+      {
+        "id": "0193a6f2-0000-7000-8000-00000000f001",
+        "collectionId": "0193a6f2-0000-7000-8000-00000000c001",
+        "parentFolderId": null,
+        "name": "Users",
+        "sortOrder": 0,
+        "createdAt": "2026-12-02T10:00:00.000Z",
+        "updatedAt": "2026-12-02T10:00:00.000Z",
+        "folders": [
+          {
+            "id": "0193a6f2-0000-7000-8000-00000000f002",
+            "collectionId": "0193a6f2-0000-7000-8000-00000000c001",
+            "parentFolderId": "0193a6f2-0000-7000-8000-00000000f001",
+            "name": "Admin",
+            "sortOrder": 0,
+            "createdAt": "2026-12-02T10:00:00.000Z",
+            "updatedAt": "2026-12-02T10:00:00.000Z",
+            "folders": [],
+            "requests": [
+              {
+                "id": "0193a6f2-0000-7000-8000-00000000a003",
+                "name": "Delete user",
+                "method": "DELETE",
+                "sortOrder": 0
+              }
+            ]
+          }
+        ],
+        "requests": [
+          {
+            "id": "0193a6f2-0000-7000-8000-00000000a001",
+            "name": "List users",
+            "method": "GET",
+            "sortOrder": 0
+          },
+          {
+            "id": "0193a6f2-0000-7000-8000-00000000a002",
+            "name": "Create user",
+            "method": "POST",
+            "sortOrder": 1
+          }
+        ]
+      }
+    ],
+    "requests": [
+      {
+        "id": "0193a6f2-0000-7000-8000-00000000a004",
+        "name": "Health",
+        "method": "HEAD",
+        "sortOrder": 0
+      }
+    ]
+  },
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000c002",
+    "name": "Empty",
+    "description": null,
+    "sortOrder": 1,
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "updatedAt": "2026-12-02T10:00:00.000Z",
+    "folders": [],
+    "requests": []
+  }
+]

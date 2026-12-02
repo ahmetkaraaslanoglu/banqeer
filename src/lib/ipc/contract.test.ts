@@ -5,14 +5,17 @@ import { z } from "zod";
 
 import appErrorFixture from "../../../fixtures/ipc/app_error.json";
 import appInfoFixture from "../../../fixtures/ipc/app_info.json";
+import collectionTreeFixture from "../../../fixtures/ipc/collection_tree.json";
 import environmentFixture from "../../../fixtures/ipc/environment.json";
 import historyEntryFixture from "../../../fixtures/ipc/history_entry.json";
 import historySummaryFixture from "../../../fixtures/ipc/history_summary.json";
 import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
+import savedRequestFixture from "../../../fixtures/ipc/saved_request.json";
 import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
+import { CollectionTreeListSchema, SavedRequestSchema } from "./schemas/collection";
 import { EnvironmentSchema } from "./schemas/environment";
 import { HistoryEntrySchema, HistoryEntrySummarySchema } from "./schemas/history";
 import { HttpResponseSchema } from "./schemas/http";
@@ -100,5 +103,18 @@ describe("IPC contract fixtures", () => {
     expect(
       entries.some((entry) => entry.errorCode !== null && entry.responseHeaders === null),
     ).toBe(true);
+  });
+
+  it("collection_tree.json matches CollectionTreeSchema with nested folders", () => {
+    const trees = CollectionTreeListSchema.parse(collectionTreeFixture);
+    expect(trees).toHaveLength(2);
+    expect(trees[0]?.folders[0]?.folders[0]?.requests).toHaveLength(1);
+    expect(trees[1]?.folders).toEqual([]);
+    expect(trees.some((tree) => tree.description === null)).toBe(true);
+  });
+
+  it("saved_request.json matches SavedRequestSchema at root and in a folder", () => {
+    const requests = z.array(SavedRequestSchema).parse(savedRequestFixture);
+    expect(requests.map((request) => request.folderId === null)).toEqual([true, false]);
   });
 });

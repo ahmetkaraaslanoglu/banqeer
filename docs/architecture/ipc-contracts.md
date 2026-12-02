@@ -266,6 +266,40 @@ Behavior:
 Duplicates get new ids and a name suffix (" Copy"). Deep copies run in one
 transaction.
 
+Added in task 0008. Arguments: `request_save { input }` and
+`item_move { input }` take the object from the table wrapped in `input`
+(so unknown fields are rejected, as with `http_execute`); the other
+commands take their fields as top-level arguments. Optional fields may be
+`null` or missing. Behavior:
+
+- Names are stored trimmed; an empty name is `validation` with
+  `field = "name"`. Siblings may share a name. An empty `description` is
+  stored as `null`.
+- Within one parent, folders and requests are two separate lists, each
+  ordered by `sortOrder`. New items go last in their list; duplicates go
+  right after the original. Only the top copied item gets " Copy".
+- `item_move`: `index` is a position in the target list of the moved kind
+  (a larger index places the item last); both affected lists are
+  renumbered 0, 1, 2, …. A folder moved to another collection takes its
+  whole subtree with it. Errors: `not_found` (item or target collection),
+  `validation` with `field = "targetFolderId"` (target folder not in the
+  target collection, or a folder moved into itself or a descendant).
+- `request_save` with an `id` updates name and draft only; a
+  `collectionId` / `folderId` different from the stored one is
+  `validation` (moving is `item_move`). Without an `id`, an unknown
+  collection is `not_found` and a folder from another collection is
+  `validation` with `field = "folderId"`. `folder_create` reports the same
+  as `field = "parentFolderId"`.
+- Deletes cascade to the contents; history entries keep existing with
+  `requestId: null`. A saved draft that cannot be read is a `database`
+  error.
+
+Rust: `src-tauri/src/models/collection.rs`, `db/collections.rs`,
+`commands/collections.rs`. Frontend: `src/lib/ipc/schemas/collection.ts`,
+`src/lib/ipc/commands/collections.ts`, `src/features/collections/store.ts`.
+Fixtures: `fixtures/ipc/collection_tree.json`,
+`fixtures/ipc/saved_request.json`.
+
 ### Environments
 | Command | Input | Output |
 | --- | --- | --- |
