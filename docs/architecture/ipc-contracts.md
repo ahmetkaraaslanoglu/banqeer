@@ -204,7 +204,8 @@ Added in task 0006. Notes:
   (file missing or unreadable).
 - Errors while sending: `network` with `details.kind`, `cancelled`, `io`
   (temporary file write).
-- `historyEntryId` is always `null` until history lands (task 0007).
+- `historyEntryId` is the entry written by task 0007's history insert;
+  `null` only when that write failed.
 
 Rust: `src-tauri/src/models/http.rs`, `http/` (`build.rs`, `auth.rs`,
 `executions.rs`, `response.rs`, `body_store.rs`, `mod.rs`),
@@ -306,6 +307,27 @@ Fixture: `fixtures/ipc/environment.json`.
 
 Replay is a frontend action: load the snapshot via `history_get` into a tab and
 call `http_execute` with the currently active environment.
+
+Added in task 0007. Notes:
+
+- Recorded by `http_execute`: every execution that reached the send step
+  (any HTTP status, or a `network` / `io` failure while sending or reading).
+  Not recorded: `cancelled`, and failures before sending (validation,
+  unknown environment, unreadable body files).
+- `request` is the draft before variable resolution. `requestId` /
+  `environmentId` are `null` when the request or environment no longer
+  exists. `responseBody` holds at most 1 MiB of decoded text (`null` for
+  binary bodies and failures). The newest 500 entries are kept.
+- `history_list { limit, before }`: newest first; `limit` 1–200
+  (`validation`, `field = "limit"`); `before` = id of the last entry of the
+  previous page. `history_get` / `history_delete`: `not_found` for an
+  unknown id; a stored entry that cannot be read → `database`.
+
+Rust: `src-tauri/src/models/history.rs`, `db/history.rs`,
+`commands/history.rs`; the insert is called from `http/mod.rs`. Frontend:
+`src/lib/ipc/schemas/history.ts`, `src/lib/ipc/commands/history.ts`,
+`src/features/history/store.ts`. Fixtures: `fixtures/ipc/history_summary.json`,
+`fixtures/ipc/history_entry.json`.
 
 ### Tabs session
 | Command | Input | Output |

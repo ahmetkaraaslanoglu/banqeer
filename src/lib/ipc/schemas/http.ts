@@ -34,7 +34,7 @@ export const HttpResponseSchema = z.strictObject({
   /** Names left as `{{name}}`, each once. */
   unresolvedVariables: z.array(z.string()),
   tlsVerificationDisabled: z.boolean(),
-  /** `null` until history is written (task 0007) or when that write fails. */
+  /** The history entry of this execution; `null` when writing it failed. */
   historyEntryId: z.string().nullable(),
 });
 export type HttpResponse = z.infer<typeof HttpResponseSchema>;

@@ -62,7 +62,8 @@ pub struct HttpResponse {
     /// Names left as `{{name}}`, each once, in order of first occurrence.
     pub unresolved_variables: Vec<String>,
     pub tls_verification_disabled: bool,
-    /// `None` until history is written (task 0007) or when that write fails.
+    /// The history entry written for this execution; `None` when that write
+    /// failed (the response is still returned).
     pub history_entry_id: Option<String>,
 }
 
