@@ -13,6 +13,7 @@ use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
 use banqeer_lib::models::settings::HttpSettings;
+use banqeer_lib::models::tab::TabState;
 use serde::Serialize;
 
 fn write_fixture(name: &str, value: &impl Serialize) {
@@ -489,4 +490,33 @@ fn write_saved_request_fixture() {
         ..root.clone()
     };
     write_fixture("saved_request", &[root, in_folder]);
+}
+
+#[test]
+fn write_tab_state_fixture() {
+    let clean = TabState {
+        id: "0193a6f2-0000-7000-8000-00000000b001".to_owned(),
+        request_id: Some("0193a6f2-0000-7000-8000-00000000a004".to_owned()),
+        title: "Health".to_owned(),
+        draft: None,
+        position: 0,
+        is_active: false,
+    };
+    let dirty = TabState {
+        id: "0193a6f2-0000-7000-8000-00000000b002".to_owned(),
+        request_id: Some("0193a6f2-0000-7000-8000-00000000a002".to_owned()),
+        title: "Create user".to_owned(),
+        draft: Some(history_draft()),
+        position: 1,
+        is_active: true,
+    };
+    let scratch = TabState {
+        id: "0193a6f2-0000-7000-8000-00000000b003".to_owned(),
+        request_id: None,
+        title: "Untitled request".to_owned(),
+        draft: Some(RequestDraft::default()),
+        position: 2,
+        is_active: false,
+    };
+    write_fixture("tab_state", &[clean, dirty, scratch]);
 }

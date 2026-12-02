@@ -13,6 +13,7 @@ pub mod collections;
 pub mod environments;
 pub mod history;
 pub mod settings;
+pub mod tabs;
 
 /// SQL expression for the current UTC time as ISO-8601 text with
 /// milliseconds (`2026-11-27T16:38:21.123Z`, `database-schema.md`).

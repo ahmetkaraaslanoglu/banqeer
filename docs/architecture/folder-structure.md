@@ -157,6 +157,8 @@ tree above:
   Task 0008 added the collection modules (`models/collection.rs`,
   `db/collections.rs` with its tests in `db/collections_tests.rs`,
   `commands/collections.rs`, `features/collections/store.ts`).
+  Task 0009 added the tab session modules (`models/tab.rs`, `db/tabs.rs`,
+  `commands/tabs.rs`, `features/tabs/store.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
