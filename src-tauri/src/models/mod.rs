@@ -7,3 +7,4 @@ pub mod history;
 pub mod http;
 pub mod request;
 pub mod settings;
+pub mod tab;

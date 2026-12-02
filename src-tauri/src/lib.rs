@@ -64,6 +64,8 @@ pub fn run() {
             commands::http::http_cancel,
             commands::settings::settings_get,
             commands::settings::settings_update,
+            commands::tabs::tabs_load,
+            commands::tabs::tabs_save,
         ])
         .build(tauri::generate_context!());
 

@@ -13,6 +13,7 @@ import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
 import savedRequestFixture from "../../../fixtures/ipc/saved_request.json";
+import tabStateFixture from "../../../fixtures/ipc/tab_state.json";
 import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
 import { CollectionTreeListSchema, SavedRequestSchema } from "./schemas/collection";
@@ -21,6 +22,7 @@ import { HistoryEntrySchema, HistoryEntrySummarySchema } from "./schemas/history
 import { HttpResponseSchema } from "./schemas/http";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
 import { HttpSettingsSchema } from "./schemas/settings";
+import { TabStateListSchema } from "./schemas/tab";
 
 describe("IPC contract fixtures", () => {
   it("app_info.json matches AppInfoSchema", () => {
@@ -116,5 +118,13 @@ describe("IPC contract fixtures", () => {
   it("saved_request.json matches SavedRequestSchema at root and in a folder", () => {
     const requests = z.array(SavedRequestSchema).parse(savedRequestFixture);
     expect(requests.map((request) => request.folderId === null)).toEqual([true, false]);
+  });
+
+  it("tab_state.json matches TabStateSchema: clean, dirty and scratch tabs", () => {
+    const tabs = TabStateListSchema.parse(tabStateFixture);
+    expect(tabs.filter((tab) => tab.isActive)).toHaveLength(1);
+    expect(tabs.some((tab) => tab.requestId !== null && tab.draft === null)).toBe(true);
+    expect(tabs.some((tab) => tab.requestId !== null && tab.draft !== null)).toBe(true);
+    expect(tabs.some((tab) => tab.requestId === null)).toBe(true);
   });
 });

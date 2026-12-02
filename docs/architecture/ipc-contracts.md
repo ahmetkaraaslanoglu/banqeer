@@ -369,6 +369,22 @@ Rust: `src-tauri/src/models/history.rs`, `db/history.rs`,
 | `tabs_load` | none | `TabState[]` |
 | `tabs_save` | `TabState[]` | `void` |
 
+Added in task 0009. `tabs_save` takes the session under the argument name
+`tabs` and replaces all rows in one transaction; the array order is the
+position (the input `position` is ignored). An unknown `requestId` is stored
+as `null`. Errors: `validation` with `details.field` = `tabs` (more than 100
+tabs, or more than one active), `tabs.<index>.id` (empty or duplicate), or
+`tabs.<index>.title` (empty). `tabs_load` returns the tabs by position; a
+stored draft that cannot be read comes back as `draft: null` (logged without
+values) and only the first active row stays active.
+
+The frontend sends `draft: null` for a clean linked tab and the current
+draft for scratch and dirty tabs; a clean linked tab is restored from
+`request_get`. Rust: `src-tauri/src/models/tab.rs`, `db/tabs.rs`,
+`commands/tabs.rs`. Frontend: `src/lib/ipc/schemas/tab.ts`,
+`src/lib/ipc/commands/tabs.ts`, `src/features/tabs/store.ts`. Fixture:
+`fixtures/ipc/tab_state.json`.
+
 ### Settings
 | Command | Input | Output |
 | --- | --- | --- |

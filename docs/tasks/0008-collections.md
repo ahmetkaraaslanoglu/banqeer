@@ -1,6 +1,6 @@
 # 0008. Collections, folders, and saved requests
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (SQLx transactions, tree building,
   IPC, Zod, Zustand)
 - Related ADRs: 0004, 0005, 0008, 0009, 0011
