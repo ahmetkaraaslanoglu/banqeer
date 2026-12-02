@@ -1,0 +1,34 @@
+[
+  {
+    "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [
+        {
+          "key": "page",
+          "value": "1",
+          "enabled": true
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "enabled": true
+        }
+      ],
+      "body": {
+        "type": "json",
+        "text": "{\"name\": \"{{name}}\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "{{token}}"
+      }
+    },
+    "warnings": [
+      "Ignored option --max-time.",
+      "Ignored unsupported option --http2."
+    ]
+  }
+]

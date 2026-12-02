@@ -164,6 +164,10 @@ tree above:
   `models/http.rs` from task 0006), `commands/response.rs`, the save and
   reveal parts of `http/body_store.rs`, and the tab store's response file
   actions (`features/tabs/response-files.test.ts`).
+  Task 0012 added `models/curl.rs`, `codecs/curl.rs` (tests in
+  `codecs/curl_tests.rs`), `commands/import_export.rs` (cURL commands; the
+  collection commands follow in the next task), and the tab store's cURL
+  actions (`features/tabs/curl.test.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

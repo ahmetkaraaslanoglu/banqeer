@@ -172,6 +172,18 @@ pub fn resolve_str(input: &str, vars: &Variables) -> Resolution<String> {
     }
 }
 
+/// Applies `transform` to the text around `{{name}}` references and keeps
+/// each reference exactly as written (used by cURL export to encode URLs
+/// without encoding the references).
+pub fn map_text(input: &str, mut transform: impl FnMut(&str) -> String) -> String {
+    let mut out = String::with_capacity(input.len());
+    scan(input, |piece| match piece {
+        Piece::Text(text) => out.push_str(&transform(text)),
+        Piece::Reference { raw, .. } => out.push_str(raw),
+    });
+    out
+}
+
 /// Names referenced in `input`, each once, in order of first occurrence.
 pub fn references(input: &str) -> Vec<String> {
     let mut names = NameList::default();
@@ -268,6 +280,14 @@ pub fn resolve_draft(draft: &RequestDraft, vars: &Variables) -> Resolution<Reque
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn map_text_keeps_references() {
+        let upper = |text: &str| text.to_uppercase();
+        assert_eq!(map_text("a{{x}}b{{ y }}c", upper), "A{{x}}B{{ y }}C");
+        assert_eq!(map_text("{{bad name}}", upper), "{{BAD NAME}}");
+        assert_eq!(map_text("", upper), "");
+    }
+
     use super::*;
     use crate::models::request::{ApiKeyLocation, HttpMethod};
 

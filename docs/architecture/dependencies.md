@@ -100,7 +100,7 @@ Toolchain used: rustc/cargo 1.100.0 (stable), Node 22.21.0, pnpm 10.23.0
 | `uuid` | 1.29.3 | `v7`, `serde` |
 | `reqwest` | 0.13.5 | default features (`default-tls` = `rustls`, `charset`, `http2`, `system-proxy`) + `gzip`, `brotli`, `deflate`, `multipart`, `stream` (Q7) |
 | `sqlx` | 0.9.1 | `default-features = false`; `sqlite`, `runtime-tokio`, `migrate`, `macros` |
-| `shell-words` | 1.1.1 | not used yet |
+| `shell-words` | 1.1.1 | cURL import tokenizer (task 0012) |
 | `encoding_rs` | 0.8.44 | |
 | `percent-encoding` | 2.3.2 | not used: the query encoder must keep valid `%XX` sequences, so it is hand-written (task 0006) |
 | `wiremock` (dev) | 0.6.5 | |
@@ -109,10 +109,8 @@ Toolchain used: rustc/cargo 1.100.0 (stable), Node 22.21.0, pnpm 10.23.0
 TLS stack resolved by `reqwest` 0.13: `rustls` 0.23.46 with the `aws-lc-rs`
 provider and `rustls-platform-verifier` 0.7.1.
 
-Since task 0006 every crate is in use except `shell-words` (cURL task) and
-`percent-encoding` (see the table). Cargo prints an `unused dependency`
-manifest warning for `shell-words`; it is not a compiler warning and
-`cargo clippy -- -D warnings` passes.
+Since task 0012 every crate is in use except `percent-encoding` (see the
+table).
 
 ### Frontend
 

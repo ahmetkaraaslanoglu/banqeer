@@ -5,6 +5,7 @@ import { useCollectionsStore } from "@/features/collections/store";
 import { selectActiveEnvironmentId, useEnvironmentsStore } from "@/features/environments/store";
 import { useHistoryStore } from "@/features/history/store";
 import { getSavedRequest, saveRequest } from "@/lib/ipc/commands/collections";
+import { exportCurl, importCurl } from "@/lib/ipc/commands/curl";
 import { cancelRequest, executeRequest, newExecutionId } from "@/lib/ipc/commands/http";
 import { revealSavedFile, saveResponseBody } from "@/lib/ipc/commands/response";
 import { loadTabs, saveTabs } from "@/lib/ipc/commands/tabs";
@@ -17,6 +18,8 @@ import type { TabState } from "@/lib/ipc/schemas/tab";
 
 /** Title of a new scratch tab. */
 export const UNTITLED = "Untitled request";
+/** Title of a tab opened from a pasted cURL command. */
+export const IMPORTED = "Imported request";
 /** Delay between the last change and `tabs_save`. */
 export const PERSIST_DELAY_MS = 500;
 
@@ -118,6 +121,14 @@ export type TabsState = {
   saveResponseBody: (id: string) => Promise<SavedBody | null>;
   /** Shows the saved copy in the file manager; returns whether it worked. */
   revealSavedResponse: (id: string) => Promise<boolean>;
+  /** Imports a cURL command into a new scratch tab; `null` on failure (`error` set). */
+  openFromCurl: (command: string) => Promise<{ tabId: string; warnings: string[] } | null>;
+  /**
+   * The tab's current draft as a cURL command, with the active environment.
+   * The UI warns about secrets before passing `resolveVariables: true`
+   * (ADR-0008). `null` on failure (`error` set).
+   */
+  exportTabAsCurl: (id: string, resolveVariables: boolean) => Promise<string | null>;
 };
 
 /** The tab's send state, or an idle default. */
@@ -498,6 +509,32 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           setExecution(id, { ...latest, savedPath: null });
         }
         return false;
+      }
+    },
+
+    openFromCurl: async (command) => {
+      try {
+        const { draft, warnings } = await importCurl(command);
+        const tabId = open(scratchTab(crypto.randomUUID(), IMPORTED, draft));
+        return { tabId, warnings };
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+    },
+
+    exportTabAsCurl: async (id, resolveVariables) => {
+      const tab = get().tabs.find((entry) => entry.id === id);
+      if (!tab) return null;
+      try {
+        return await exportCurl({
+          request: tab.draft,
+          environmentId: selectActiveEnvironmentId(useEnvironmentsStore.getState()),
+          resolveVariables,
+        });
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
       }
     },
   };

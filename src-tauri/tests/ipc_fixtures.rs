@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
 use banqeer_lib::models::collection::{CollectionTree, FolderNode, RequestSummary, SavedRequest};
+use banqeer_lib::models::curl::CurlImport;
 use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
 use banqeer_lib::models::history::{HistoryEntry, HistoryEntrySummary};
 use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
@@ -529,6 +530,20 @@ fn write_saved_body_fixture() {
         &[SavedBody {
             saved_path: "/Users/example/Downloads/response.json".to_owned(),
             bytes_written: 5_242_880,
+        }],
+    );
+}
+
+#[test]
+fn write_curl_import_fixture() {
+    write_fixture(
+        "curl_import",
+        &[CurlImport {
+            draft: history_draft(),
+            warnings: vec![
+                "Ignored option --max-time.".to_owned(),
+                "Ignored unsupported option --http2.".to_owned(),
+            ],
         }],
     );
 }
