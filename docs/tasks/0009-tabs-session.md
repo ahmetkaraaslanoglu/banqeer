@@ -1,6 +1,6 @@
 # 0009. Tab session and tab store
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (SQLx, IPC, Zod, Zustand across
   stores)
 - Related ADRs: 0004, 0005, 0008, 0009, 0011

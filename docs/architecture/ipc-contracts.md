@@ -213,6 +213,12 @@ Rust: `src-tauri/src/models/http.rs`, `http/` (`build.rs`, `auth.rs`,
 `src/lib/ipc/commands/http.ts` (`newExecutionId`, `executeRequest`,
 `cancelRequest`). Fixture: `fixtures/ipc/http_response.json`.
 
+Used by the tab store since task 0010 (`src/features/tabs/store.ts`,
+`send` / `cancel`): one execution per tab, a new send cancels the running
+one, and a result is applied only while its `executionId` is still the
+tab's current one. The send state lives in `executions` next to the tabs
+and is never persisted.
+
 ### Response files
 | Command | Input | Output |
 | --- | --- | --- |
