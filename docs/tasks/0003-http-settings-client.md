@@ -1,6 +1,6 @@
 # 0003. HTTP settings and shared HTTP client
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (cross-layer: SQLx, reqwest, Tauri state, IPC, Zod, Zustand)
 - Related ADRs: 0004, 0005, 0006, 0009, 0011
 - Related docs: `docs/architecture/system-overview.md` (sections 2, 10, "Startup"),

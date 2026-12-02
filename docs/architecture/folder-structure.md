@@ -149,6 +149,9 @@ tree above:
   Task 0005 added the environment modules (`models`, `db`, `commands`,
   `features/environments/store.ts`) and `db::NOW_SQL` / `now_sql!` for
   timestamps.
+  Task 0006 added the rest of `http/` as planned, plus
+  `http/execute_tests.rs` (end-to-end tests of `execute` against `wiremock`),
+  `models/http.rs`, and `commands/http.rs`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

@@ -1,19 +1,24 @@
 //! Shared application state managed by Tauri.
 
-use std::path::Path;
-use std::sync::RwLock;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, RwLock};
 
 use sqlx::SqlitePool;
 
 use crate::db;
 use crate::error::AppError;
-use crate::http::body_store;
+use crate::http::body_store::{self, BodyStore};
 use crate::http::client::{build_client, needs_rebuild};
+use crate::http::executions::Executions;
 use crate::models::settings::HttpSettings;
 
 pub struct AppState {
     pub db: SqlitePool,
     pub http: HttpState,
+    /// In-flight `http_execute` tasks by execution id.
+    pub executions: Executions,
+    /// Temporary response body files of this session.
+    pub body_store: Arc<BodyStore>,
     /// Serializes `update_http_settings` so concurrent updates cannot
     /// interleave between persisting and swapping.
     settings_update: tokio::sync::Mutex<()>,
@@ -42,6 +47,13 @@ impl HttpState {
         Ok(Self {
             inner: RwLock::new(HttpInner { settings, client }),
         })
+    }
+
+    /// Settings and client from one lock read, so an execution uses a
+    /// matching pair (e.g. for `tlsVerificationDisabled`).
+    pub fn snapshot(&self) -> Result<(HttpSettings, reqwest::Client), AppError> {
+        let inner = self.inner.read().map_err(|_| poisoned())?;
+        Ok((inner.settings, inner.client.clone()))
     }
 
     pub fn settings(&self) -> Result<HttpSettings, AppError> {
@@ -90,23 +102,26 @@ impl AppState {
         let db = db::open(&db_path).await?;
         log::info!("startup: database opened and migrations applied");
 
-        let state = Self::from_pool(db).await?;
-        log::info!("startup: settings loaded and HTTP client built");
-
-        body_store::reset_responses_dir(cache_dir)?;
+        let responses_dir = body_store::reset_responses_dir(cache_dir)?;
         log::info!("startup: temporary response directory reset");
+
+        let state = Self::from_pool(db, responses_dir).await?;
+        log::info!("startup: settings loaded and HTTP client built");
 
         Ok(state)
     }
 
-    /// Loads the HTTP settings from `db` and builds the shared client.
-    pub async fn from_pool(db: SqlitePool) -> Result<Self, AppError> {
+    /// Loads the HTTP settings from `db` and builds the shared client; body
+    /// files go to `responses_dir` (created by `reset_responses_dir`).
+    pub async fn from_pool(db: SqlitePool, responses_dir: PathBuf) -> Result<Self, AppError> {
         let settings = db::settings::get_http(&db).await?;
         warn_if_tls_disabled(&settings);
         let http = HttpState::new(settings)?;
         Ok(Self {
             db,
             http,
+            executions: Executions::new(),
+            body_store: Arc::new(BodyStore::new(responses_dir)),
             settings_update: tokio::sync::Mutex::new(()),
         })
     }
@@ -203,7 +218,9 @@ mod tests {
             .mount(&server)
             .await;
 
-        let state = AppState::from_pool(db::test_pool().await).await.unwrap();
+        let state = AppState::from_pool(db::test_pool().await, PathBuf::from("unused-responses"))
+            .await
+            .unwrap();
         assert_eq!(redirect_status(&state, &server).await, 200);
 
         let new = HttpSettings {
@@ -218,7 +235,9 @@ mod tests {
 
     #[tokio::test]
     async fn timeout_only_change_keeps_the_client() {
-        let state = AppState::from_pool(db::test_pool().await).await.unwrap();
+        let state = AppState::from_pool(db::test_pool().await, PathBuf::from("unused-responses"))
+            .await
+            .unwrap();
         let new = HttpSettings {
             timeout_ms: 9_000,
             ..HttpSettings::default()
@@ -237,7 +256,9 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_update_changes_nothing() {
-        let state = AppState::from_pool(db::test_pool().await).await.unwrap();
+        let state = AppState::from_pool(db::test_pool().await, PathBuf::from("unused-responses"))
+            .await
+            .unwrap();
         let invalid = HttpSettings {
             timeout_ms: MAX_TIMEOUT_MS + 1,
             follow_redirects: false,
@@ -255,7 +276,9 @@ mod tests {
 
     #[tokio::test]
     async fn database_failure_leaves_memory_unchanged() {
-        let state = AppState::from_pool(db::test_pool().await).await.unwrap();
+        let state = AppState::from_pool(db::test_pool().await, PathBuf::from("unused-responses"))
+            .await
+            .unwrap();
         sqlx::query("DROP TABLE app_settings")
             .execute(&state.db)
             .await

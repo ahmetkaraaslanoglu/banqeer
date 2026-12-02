@@ -9,7 +9,7 @@ pub mod models;
 pub mod state;
 pub mod variables;
 
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 use crate::state::AppState;
 
@@ -42,15 +42,34 @@ pub fn run() {
             commands::environments::environment_save,
             commands::environments::environment_delete,
             commands::environments::environment_set_active,
+            commands::http::http_execute,
+            commands::http::http_cancel,
             commands::settings::settings_get,
             commands::settings::settings_update,
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
 
-    if let Err(error) = result {
-        log::error!("Banqeer failed to start: {error}");
-        log::logger().flush();
-        eprintln!("Banqeer failed to start: {error}");
-        std::process::exit(1);
+    match result {
+        Ok(app) => app.run(|handle, event| {
+            if let RunEvent::Exit = event {
+                remove_response_files(handle);
+            }
+        }),
+        Err(error) => {
+            log::error!("Banqeer failed to start: {error}");
+            log::logger().flush();
+            eprintln!("Banqeer failed to start: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// Deletes the temporary response directory on normal exit (best effort;
+/// the next startup resets it anyway, ADR-0006).
+fn remove_response_files(handle: &tauri::AppHandle) {
+    if let Some(state) = handle.try_state::<AppState>()
+        && http::body_store::remove_responses_dir(state.body_store.dir()).is_err()
+    {
+        log::warn!("exit: could not delete the temporary response directory");
     }
 }
