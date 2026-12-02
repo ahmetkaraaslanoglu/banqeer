@@ -1,10 +1,14 @@
 import { create } from "zustand";
 
 import { useCollectionsStore } from "@/features/collections/store";
+import { selectActiveEnvironmentId, useEnvironmentsStore } from "@/features/environments/store";
+import { useHistoryStore } from "@/features/history/store";
 import { getSavedRequest, saveRequest } from "@/lib/ipc/commands/collections";
+import { cancelRequest, executeRequest, newExecutionId } from "@/lib/ipc/commands/http";
 import { loadTabs, saveTabs } from "@/lib/ipc/commands/tabs";
 import { IpcError, type AppError } from "@/lib/ipc/errors";
 import type { CollectionTree, FolderNode, SavedRequest } from "@/lib/ipc/schemas/collection";
+import type { HttpResponse } from "@/lib/ipc/schemas/http";
 import { createEmptyDraft, type RequestDraft } from "@/lib/ipc/schemas/request";
 import type { TabState } from "@/lib/ipc/schemas/tab";
 
@@ -32,9 +36,30 @@ export type SaveTarget = { collectionId: string; folderId: string | null; name: 
 
 export type TabsStatus = "idle" | "loading" | "ready" | "error";
 
+export type ExecutionStatus = "idle" | "sending" | "done" | "error" | "cancelled";
+
+/** The send state of one tab (kept outside `Tab`, so it is never persisted). */
+export type TabExecution = {
+  status: ExecutionStatus;
+  /** The id a result is accepted for; set only while `sending`. */
+  executionId: string | null;
+  /** Last response; kept while sending again, cleared by an error. */
+  response: HttpResponse | null;
+  error: AppError | null;
+};
+
+export const IDLE_EXECUTION: TabExecution = {
+  status: "idle",
+  executionId: null,
+  response: null,
+  error: null,
+};
+
 export type TabsState = {
   tabs: Tab[];
   activeTabId: string | null;
+  /** Send state per tab id. */
+  executions: Record<string, TabExecution>;
   status: TabsStatus;
   error: AppError | null;
   /** Restores the saved session; persistence starts once this succeeds. */
@@ -56,7 +81,21 @@ export type TabsState = {
   syncWithCollections: (collections: CollectionTree[]) => void;
   /** Writes the session now instead of waiting for the debounce. */
   flushSession: () => Promise<void>;
+  /** Sends the tab's current draft; a running send of the tab is cancelled. */
+  send: (id: string) => Promise<void>;
+  /** Cancels the tab's running send. */
+  cancel: (id: string) => Promise<void>;
 };
+
+/** The tab's send state, or an idle default. */
+export function selectTabExecution(state: TabsState, tabId: string): TabExecution {
+  return state.executions[tabId] ?? IDLE_EXECUTION;
+}
+
+/** Cancels without waiting; the result of that execution is ignored anyway. */
+function cancelInBackground(executionId: string) {
+  cancelRequest(executionId).catch(() => undefined);
+}
 
 function toAppError(error: unknown): AppError {
   return error instanceof IpcError
@@ -163,6 +202,23 @@ export const useTabsStore = create<TabsState>()((set, get) => {
     return tab.id;
   }
 
+  function setExecution(id: string, execution: TabExecution) {
+    set((state) => ({ executions: { ...state.executions, [id]: execution } }));
+  }
+
+  /** Applies a result only if `executionId` is still current for the tab. */
+  function isCurrent(id: string, executionId: string): boolean {
+    const state = get();
+    return (
+      state.tabs.some((tab) => tab.id === id) && state.executions[id]?.executionId === executionId
+    );
+  }
+
+  function refreshHistory() {
+    const history = useHistoryStore.getState();
+    if (history.status !== "idle") void history.load();
+  }
+
   async function persistSaved(
     tabId: string,
     input: Parameters<typeof saveRequest>[0],
@@ -184,6 +240,7 @@ export const useTabsStore = create<TabsState>()((set, get) => {
   return {
     tabs: [],
     activeTabId: null,
+    executions: {},
     status: "idle",
     error: null,
 
@@ -223,6 +280,10 @@ export const useTabsStore = create<TabsState>()((set, get) => {
     },
 
     closeTab: (id) => {
+      const running = get().executions[id];
+      if (running?.status === "sending" && running.executionId !== null) {
+        cancelInBackground(running.executionId);
+      }
       set((state) => {
         const index = state.tabs.findIndex((tab) => tab.id === id);
         if (index === -1) return state;
@@ -231,7 +292,10 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           state.activeTabId === id
             ? (tabs[index]?.id ?? tabs[index - 1]?.id ?? null)
             : state.activeTabId;
-        return { tabs, activeTabId };
+        const executions = Object.fromEntries(
+          Object.entries(state.executions).filter(([tabId]) => tabId !== id),
+        );
+        return { tabs, activeTabId, executions };
       });
     },
 
@@ -299,6 +363,52 @@ export const useTabsStore = create<TabsState>()((set, get) => {
       if (get().status !== "ready") return;
       try {
         await saveTabs(toSession(get()));
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+      }
+    },
+
+    send: async (id) => {
+      const tab = get().tabs.find((entry) => entry.id === id);
+      if (!tab) return;
+      const previous = selectTabExecution(get(), id);
+      if (previous.status === "sending" && previous.executionId !== null) {
+        cancelInBackground(previous.executionId);
+      }
+      const executionId = newExecutionId();
+      setExecution(id, { ...previous, status: "sending", executionId, error: null });
+
+      try {
+        const response = await executeRequest({
+          executionId,
+          request: tab.draft,
+          environmentId: selectActiveEnvironmentId(useEnvironmentsStore.getState()),
+          requestId: tab.requestId,
+        });
+        if (!isCurrent(id, executionId)) return;
+        setExecution(id, { status: "done", executionId: null, response, error: null });
+      } catch (error: unknown) {
+        if (!isCurrent(id, executionId)) return;
+        const appError = toAppError(error);
+        if (appError.code === "cancelled") {
+          setExecution(id, {
+            ...selectTabExecution(get(), id),
+            status: "cancelled",
+            executionId: null,
+          });
+          return;
+        }
+        setExecution(id, { status: "error", executionId: null, response: null, error: appError });
+      }
+      refreshHistory();
+    },
+
+    cancel: async (id) => {
+      const current = selectTabExecution(get(), id);
+      if (current.status !== "sending" || current.executionId === null) return;
+      setExecution(id, { ...current, status: "cancelled", executionId: null });
+      try {
+        await cancelRequest(current.executionId);
       } catch (error: unknown) {
         set({ error: toAppError(error) });
       }
