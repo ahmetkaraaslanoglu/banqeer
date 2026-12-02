@@ -251,6 +251,26 @@ Behavior:
   path is kept in the tab store next to the response and cleared when a new
   response replaces it. Saved-path records do not survive restarts.
 
+Added in task 0011. Arguments: `response_save_body { executionId, filePath }`,
+`response_reveal_saved_file { executionId }`. Notes:
+
+- `executionId` must be a UUID (`validation`, `field = "executionId"`).
+- `filePath` must be absolute and outside the temporary responses directory
+  (`validation`, `field = "filePath"`). The copy is written to
+  `<filePath>.banqeer-part` and renamed over `filePath`, so a failed copy
+  (`io`) leaves nothing at the chosen path. The copy runs on a blocking
+  thread.
+- `not_found` from `response_save_body` means the temporary body is gone
+  (unknown, failed, or evicted by the 50 files / 1 GB budget); saved copies
+  and their records are never touched by that cleanup.
+- Rust: `src-tauri/src/models/response.rs` (`SavedBody`),
+  `http/body_store.rs` (`save_body`, `saved_file`), `commands/response.rs`.
+  Frontend: `src/lib/ipc/schemas/response.ts`,
+  `src/lib/ipc/commands/response.ts`, tab store actions `saveResponseBody`
+  (opens the save dialog with `suggestedFileName`) and
+  `revealSavedResponse`; the tab's `savedPath` lives in its execution
+  state. Fixture: `fixtures/ipc/saved_body.json`.
+
 ### Collections, folders, requests
 | Command | Input | Output |
 | --- | --- | --- |

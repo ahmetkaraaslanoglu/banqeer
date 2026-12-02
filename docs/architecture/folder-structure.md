@@ -159,6 +159,11 @@ tree above:
   `commands/collections.rs`, `features/collections/store.ts`).
   Task 0009 added the tab session modules (`models/tab.rs`, `db/tabs.rs`,
   `commands/tabs.rs`, `features/tabs/store.ts`).
+  Task 0010 added sending to the tab store (`features/tabs/execution.test.ts`).
+  Task 0011 added `models/response.rs` (`SavedBody`; `HttpResponse` stays in
+  `models/http.rs` from task 0006), `commands/response.rs`, the save and
+  reveal parts of `http/body_store.rs`, and the tab store's response file
+  actions (`features/tabs/response-files.test.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

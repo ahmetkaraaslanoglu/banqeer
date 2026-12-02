@@ -12,6 +12,7 @@ use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
 use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
+use banqeer_lib::models::response::SavedBody;
 use banqeer_lib::models::settings::HttpSettings;
 use banqeer_lib::models::tab::TabState;
 use serde::Serialize;
@@ -519,4 +520,15 @@ fn write_tab_state_fixture() {
         is_active: false,
     };
     write_fixture("tab_state", &[clean, dirty, scratch]);
+}
+
+#[test]
+fn write_saved_body_fixture() {
+    write_fixture(
+        "saved_body",
+        &[SavedBody {
+            saved_path: "/Users/example/Downloads/response.json".to_owned(),
+            bytes_written: 5_242_880,
+        }],
+    );
 }

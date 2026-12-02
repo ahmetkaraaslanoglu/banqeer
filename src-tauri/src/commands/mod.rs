@@ -5,5 +5,6 @@ pub mod collections;
 pub mod environments;
 pub mod history;
 pub mod http;
+pub mod response;
 pub mod settings;
 pub mod tabs;

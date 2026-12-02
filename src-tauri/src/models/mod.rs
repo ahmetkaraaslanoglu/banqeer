@@ -6,5 +6,6 @@ pub mod environment;
 pub mod history;
 pub mod http;
 pub mod request;
+pub mod response;
 pub mod settings;
 pub mod tab;

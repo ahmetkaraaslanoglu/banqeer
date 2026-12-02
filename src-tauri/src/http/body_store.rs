@@ -3,12 +3,16 @@
 //! at startup and exit. File names come from the parsed execution UUID only.
 //! Nothing here logs paths.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
+use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use uuid::Uuid;
+
+use crate::error::{AppError, ErrorCode};
+use crate::models::response::SavedBody;
 
 /// Name of the temporary body directory inside the app cache directory.
 pub const RESPONSES_DIR_NAME: &str = "responses";
@@ -47,13 +51,26 @@ fn remove_file_quietly(path: &Path) {
     }
 }
 
-/// Temporary body files of this session, oldest first.
+/// Suffix of the temporary file a save writes next to its target.
+pub const PART_SUFFIX: &str = ".banqeer-part";
+
+fn body_gone() -> AppError {
+    AppError::new(
+        ErrorCode::NotFound,
+        "The response body is no longer available. Send the request again.",
+    )
+}
+
+/// Temporary body files of this session, oldest first, plus the paths the
+/// user saved bodies to (never cleaned up, ADR-0006).
 pub struct BodyStore {
     dir: PathBuf,
     max_files: usize,
     max_total_bytes: u64,
     /// `(execution id, size in bytes)` of every completed body, oldest first.
     entries: Mutex<VecDeque<(Uuid, u64)>>,
+    /// Last saved copy per execution (this session only).
+    saved: Mutex<HashMap<Uuid, PathBuf>>,
 }
 
 impl BodyStore {
@@ -70,6 +87,7 @@ impl BodyStore {
             max_files,
             max_total_bytes,
             entries: Mutex::new(VecDeque::new()),
+            saved: Mutex::new(HashMap::new()),
         }
     }
 
@@ -118,6 +136,75 @@ impl BodyStore {
             .any(|(existing, _)| existing == id);
         let path = self.path_for(id);
         (known && path.is_file()).then_some(path)
+    }
+
+    /// Whether `target` lies inside the temporary responses directory.
+    fn is_inside_store(&self, target: &Path) -> bool {
+        if target.starts_with(&self.dir) {
+            return true;
+        }
+        let (Some(parent), Ok(dir)) = (target.parent(), self.dir.canonicalize()) else {
+            return false;
+        };
+        parent
+            .canonicalize()
+            .is_ok_and(|parent| parent.starts_with(dir))
+    }
+
+    /// Copies the full body of `id` to `target` (through a part file and a
+    /// rename) and records `target` as its saved copy.
+    pub fn save_body(&self, id: &Uuid, target: &Path) -> Result<SavedBody, AppError> {
+        let source = self.get(id).ok_or_else(body_gone)?;
+        let invalid =
+            || AppError::validation("filePath", "Choose a different place to save the file.");
+        let Some(file_name) = target.file_name() else {
+            return Err(invalid());
+        };
+        if !target.is_absolute() || self.is_inside_store(target) {
+            return Err(invalid());
+        }
+
+        let mut part_name = OsString::from(file_name);
+        part_name.push(PART_SUFFIX);
+        let part = target.with_file_name(part_name);
+        let copied = std::fs::copy(&source, &part).and_then(|bytes| {
+            std::fs::rename(&part, target)?;
+            Ok(bytes)
+        });
+        let bytes_written = match copied {
+            Ok(bytes) => bytes,
+            Err(_) => {
+                remove_file_quietly(&part);
+                return Err(AppError::new(
+                    ErrorCode::Io,
+                    "The response body could not be saved.",
+                ));
+            }
+        };
+
+        if let Ok(mut saved) = self.saved.lock() {
+            saved.insert(*id, target.to_path_buf());
+        }
+        Ok(SavedBody {
+            saved_path: target.to_string_lossy().into_owned(),
+            bytes_written,
+        })
+    }
+
+    /// The saved copy of `id`, if one was recorded and still exists.
+    pub fn saved_file(&self, id: &Uuid) -> Result<PathBuf, AppError> {
+        let path = self
+            .saved
+            .lock()
+            .ok()
+            .and_then(|saved| saved.get(id).cloned());
+        match path {
+            Some(path) if path.is_file() => Ok(path),
+            _ => Err(AppError::new(
+                ErrorCode::NotFound,
+                "The saved file was not found.",
+            )),
+        }
     }
 }
 
@@ -211,6 +298,87 @@ mod tests {
         assert!(store.get(&known).is_none());
         assert!(!store.path_for(&known).exists());
         store.discard(&Uuid::now_v7());
+    }
+
+    fn expect_code(result: Result<impl Sized, AppError>, code: ErrorCode) {
+        let Err(error) = result else {
+            panic!("expected an error");
+        };
+        assert_eq!(error.code, code);
+    }
+
+    #[test]
+    fn save_copies_the_full_body_and_records_the_path() {
+        let (_cache, store) = store_with(5, u64::MAX);
+        let size = 3 * 1024 * 1024 + 7;
+        let id = Uuid::now_v7();
+        let body: Vec<u8> = (0..size).map(|i| (i % 251) as u8).collect();
+        std::fs::write(store.path_for(&id), &body).unwrap();
+        store.register(id, size as u64);
+        let out = tempfile::tempdir().unwrap();
+        let target = out.path().join("body.bin");
+        std::fs::write(&target, b"old").unwrap();
+
+        let saved = store.save_body(&id, &target).unwrap();
+        assert_eq!(saved.bytes_written, size as u64);
+        assert_eq!(saved.saved_path, target.to_string_lossy());
+        assert_eq!(std::fs::read(&target).unwrap(), body);
+        assert_eq!(store.saved_file(&id).unwrap(), target);
+        assert_eq!(
+            std::fs::read_dir(out.path()).unwrap().count(),
+            1,
+            "no part file"
+        );
+
+        // A later save replaces the record.
+        let second = out.path().join("again.bin");
+        store.save_body(&id, &second).unwrap();
+        assert_eq!(store.saved_file(&id).unwrap(), second);
+
+        // The saved file disappearing hides it.
+        std::fs::remove_file(&second).unwrap();
+        expect_code(store.saved_file(&id), ErrorCode::NotFound);
+        expect_code(store.saved_file(&Uuid::now_v7()), ErrorCode::NotFound);
+    }
+
+    #[test]
+    fn save_needs_a_live_body() {
+        let (_cache, store) = store_with(1, 1_000);
+        let out = tempfile::tempdir().unwrap();
+        let target = out.path().join("a.txt");
+        expect_code(
+            store.save_body(&Uuid::now_v7(), &target),
+            ErrorCode::NotFound,
+        );
+
+        let discarded = write_body(&store, 2);
+        store.discard(&discarded);
+        expect_code(store.save_body(&discarded, &target), ErrorCode::NotFound);
+
+        let evicted = write_body(&store, 2);
+        store.save_body(&evicted, &target).unwrap();
+        write_body(&store, 2);
+        expect_code(store.save_body(&evicted, &target), ErrorCode::NotFound);
+        // Eviction keeps the saved copy and its record.
+        assert_eq!(store.saved_file(&evicted).unwrap(), target);
+    }
+
+    #[test]
+    fn save_rejects_bad_targets() {
+        let (_cache, store) = store_with(5, 1_000);
+        let id = write_body(&store, 4);
+        let check = |target: &Path, code: ErrorCode| {
+            expect_code(store.save_body(&id, target), code);
+        };
+        check(Path::new("relative.txt"), ErrorCode::Validation);
+        check(&store.dir().join("inside.txt"), ErrorCode::Validation);
+        check(Path::new("/"), ErrorCode::Validation);
+
+        let out = tempfile::tempdir().unwrap();
+        let missing = out.path().join("missing").join("a.txt");
+        check(&missing, ErrorCode::Io);
+        assert!(!out.path().join("missing").exists());
+        expect_code(store.saved_file(&id), ErrorCode::NotFound);
     }
 
     #[test]

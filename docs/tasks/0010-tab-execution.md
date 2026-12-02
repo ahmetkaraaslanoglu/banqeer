@@ -1,6 +1,6 @@
 # 0010. Sending requests from tabs
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Zustand, cross-store flow,
   concurrency)
 - Related ADRs: 0004, 0005, 0006, 0011
