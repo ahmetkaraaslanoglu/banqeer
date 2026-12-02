@@ -1,6 +1,6 @@
 # 0005. Environments
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (cross-layer: SQLx, IPC commands, Zod,
   Zustand)
 - Related ADRs: 0004, 0005, 0007, 0008, 0009, 0011

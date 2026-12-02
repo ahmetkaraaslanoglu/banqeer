@@ -1,0 +1,95 @@
+[
+  {
+    "executionId": "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b01",
+    "status": 200,
+    "statusText": "OK",
+    "headers": [
+      {
+        "key": "content-type",
+        "value": "application/json"
+      }
+    ],
+    "contentType": "application/json",
+    "body": {
+      "kind": "text",
+      "text": "{\"ok\":true}",
+      "truncated": false
+    },
+    "sizeBytes": 11,
+    "durationMs": 42,
+    "unresolvedVariables": [],
+    "tlsVerificationDisabled": false,
+    "historyEntryId": null
+  },
+  {
+    "executionId": "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b02",
+    "status": 404,
+    "statusText": "Not Found",
+    "headers": [
+      {
+        "key": "content-type",
+        "value": "text/html; charset=utf-8"
+      }
+    ],
+    "contentType": "text/html; charset=utf-8",
+    "body": {
+      "kind": "text",
+      "text": "<html>",
+      "truncated": true
+    },
+    "sizeBytes": 3145728,
+    "durationMs": 910,
+    "unresolvedVariables": [
+      "baseUrl",
+      "token"
+    ],
+    "tlsVerificationDisabled": true,
+    "historyEntryId": null
+  },
+  {
+    "executionId": "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b03",
+    "status": 200,
+    "statusText": "OK",
+    "headers": [
+      {
+        "key": "content-type",
+        "value": "image/png"
+      }
+    ],
+    "contentType": "image/png",
+    "body": {
+      "kind": "binary"
+    },
+    "sizeBytes": 5000,
+    "durationMs": 7,
+    "unresolvedVariables": [],
+    "tlsVerificationDisabled": false,
+    "historyEntryId": null
+  },
+  {
+    "executionId": "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b04",
+    "status": 599,
+    "statusText": "",
+    "headers": [
+      {
+        "key": "set-cookie",
+        "value": "a=1"
+      },
+      {
+        "key": "set-cookie",
+        "value": "b=2"
+      }
+    ],
+    "contentType": null,
+    "body": {
+      "kind": "text",
+      "text": "",
+      "truncated": false
+    },
+    "sizeBytes": 0,
+    "durationMs": 0,
+    "unresolvedVariables": [],
+    "tlsVerificationDisabled": false,
+    "historyEntryId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b05"
+  }
+]

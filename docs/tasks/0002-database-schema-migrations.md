@@ -1,6 +1,6 @@
 # 0002. Database schema and migrations
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (SQLx, migrations, Rust DB tests)
 - Related ADRs: 0002, 0008, 0009, 0011
 - Related docs: `docs/architecture/database-schema.md`,

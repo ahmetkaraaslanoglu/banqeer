@@ -191,6 +191,27 @@ Rust: `src-tauri/src/commands/app.rs`, `models/app.rs`. Frontend:
 The frontend generates `executionId` (UUID v4) so it can cancel before the
 response returns. Cancelling makes `http_execute` reject with `cancelled`.
 
+Added in task 0006. Notes:
+
+- `executionId` must be a UUID (`validation`, `field = "executionId"`); an
+  id already in flight is rejected the same way. Ids are compared in their
+  lower-case hyphenated form.
+- Errors before sending: `not_found` (unknown `environmentId`),
+  `validation` with `field` = `url` (must start with `http://` or
+  `https://`), `headers.<index>.key` / `.value`, `auth.key` / `auth.value`
+  / `auth.token` / `auth.password`, `body.contentType`, `body.filePath`;
+  `io` with `field` = `body.filePath` or `body.parts.<index>.filePath`
+  (file missing or unreadable).
+- Errors while sending: `network` with `details.kind`, `cancelled`, `io`
+  (temporary file write).
+- `historyEntryId` is always `null` until history lands (task 0007).
+
+Rust: `src-tauri/src/models/http.rs`, `http/` (`build.rs`, `auth.rs`,
+`executions.rs`, `response.rs`, `body_store.rs`, `mod.rs`),
+`commands/http.rs`. Frontend: `src/lib/ipc/schemas/http.ts`,
+`src/lib/ipc/commands/http.ts` (`newExecutionId`, `executeRequest`,
+`cancelRequest`). Fixture: `fixtures/ipc/http_response.json`.
+
 ### Response files
 | Command | Input | Output |
 | --- | --- | --- |

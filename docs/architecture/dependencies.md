@@ -96,26 +96,23 @@ Toolchain used: rustc/cargo 1.100.0 (stable), Node 22.21.0, pnpm 10.23.0
 | `serde` | 1.0.229 | `derive` |
 | `serde_json` | 1.0.154 | |
 | `thiserror` | 2.0.21 | |
-| `tokio` | 1.54.1 | `rt`, `time`, `fs`, `io-util`, `sync`, `macros`; only `#[tokio::test]` so far |
-| `uuid` | 1.29.3 | `v7`, `serde`; not used yet |
-| `reqwest` | 0.13.5 | not used yet; default features (`default-tls` = `rustls`, `charset`, `http2`, `system-proxy`) + `gzip`, `brotli`, `deflate`, `multipart`, `stream` (Q7) |
+| `tokio` | 1.54.1 | `rt`, `time`, `fs`, `io-util`, `sync`, `macros` |
+| `uuid` | 1.29.3 | `v7`, `serde` |
+| `reqwest` | 0.13.5 | default features (`default-tls` = `rustls`, `charset`, `http2`, `system-proxy`) + `gzip`, `brotli`, `deflate`, `multipart`, `stream` (Q7) |
 | `sqlx` | 0.9.1 | `default-features = false`; `sqlite`, `runtime-tokio`, `migrate`, `macros` |
 | `shell-words` | 1.1.1 | not used yet |
-| `encoding_rs` | 0.8.44 | not used yet |
-| `percent-encoding` | 2.3.2 | not used yet |
-| `wiremock` (dev) | 0.6.5 | not used yet |
+| `encoding_rs` | 0.8.44 | |
+| `percent-encoding` | 2.3.2 | not used: the query encoder must keep valid `%XX` sequences, so it is hand-written (task 0006) |
+| `wiremock` (dev) | 0.6.5 | |
 | `tempfile` (dev) | 3.27.0 | |
 
 TLS stack resolved by `reqwest` 0.13: `rustls` 0.23.46 with the `aws-lc-rs`
 provider and `rustls-platform-verifier` 0.7.1.
 
-Not used by application code yet (installed now so versions are fixed at
-bootstrap): `reqwest`, `uuid`, `shell-words`, `encoding_rs`,
-`percent-encoding`, `wiremock`; `tokio` is used only by `#[tokio::test]` so far.
-Cargo 1.100 prints `unused dependency` warnings for `reqwest` and
-`shell-words` only (its lint does not flag every unused crate). These are
-manifest warnings, not compiler warnings; `cargo clippy -- -D warnings`
-passes. They disappear when the tasks that use the crates land.
+Since task 0006 every crate is in use except `shell-words` (cURL task) and
+`percent-encoding` (see the table). Cargo prints an `unused dependency`
+manifest warning for `shell-words`; it is not a compiler warning and
+`cargo clippy -- -D warnings` passes.
 
 ### Frontend
 

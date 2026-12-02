@@ -6,11 +6,13 @@ import { z } from "zod";
 import appErrorFixture from "../../../fixtures/ipc/app_error.json";
 import appInfoFixture from "../../../fixtures/ipc/app_info.json";
 import environmentFixture from "../../../fixtures/ipc/environment.json";
+import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
 import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
 import { EnvironmentSchema } from "./schemas/environment";
+import { HttpResponseSchema } from "./schemas/http";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
 import { HttpSettingsSchema } from "./schemas/settings";
 
@@ -68,5 +70,15 @@ describe("IPC contract fixtures", () => {
     expect(variables.some((variable) => variable.isSecret)).toBe(true);
     expect(variables.some((variable) => !variable.enabled)).toBe(true);
     expect(variables.some((variable) => variable.id === null)).toBe(true);
+  });
+
+  it("http_response.json matches HttpResponseSchema and covers both body kinds", () => {
+    const responses = z.array(HttpResponseSchema).parse(httpResponseFixture);
+    expect(new Set(responses.map((response) => response.body.kind))).toEqual(
+      new Set(["text", "binary"]),
+    );
+    expect(responses.some((response) => response.contentType === null)).toBe(true);
+    expect(responses.some((response) => response.tlsVerificationDisabled)).toBe(true);
+    expect(responses.some((response) => response.unresolvedVariables.length > 0)).toBe(true);
   });
 });

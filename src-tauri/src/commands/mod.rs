@@ -2,4 +2,5 @@
 
 pub mod app;
 pub mod environments;
+pub mod http;
 pub mod settings;

@@ -1,6 +1,6 @@
 # 0004. Request draft model and variable resolution
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (cross-layer: Rust serde models, resolver,
   Zod schemas, contract fixtures)
 - Related ADRs: 0004, 0005, 0006, 0007, 0008, 0011

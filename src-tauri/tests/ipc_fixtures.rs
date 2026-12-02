@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
 use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
+use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
 use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
@@ -198,4 +199,82 @@ fn write_environment_fixture() {
         },
     ];
     write_fixture("environment", &environments);
+}
+
+fn response_header(key: &str, value: &str) -> ResponseHeader {
+    ResponseHeader {
+        key: key.to_owned(),
+        value: value.to_owned(),
+    }
+}
+
+#[test]
+fn write_http_response_fixture() {
+    let responses = [
+        HttpResponse {
+            execution_id: "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b01".to_owned(),
+            status: 200,
+            status_text: "OK".to_owned(),
+            headers: vec![response_header("content-type", "application/json")],
+            content_type: Some("application/json".to_owned()),
+            body: ResponseBody::Text {
+                text: "{\"ok\":true}".to_owned(),
+                truncated: false,
+            },
+            size_bytes: 11,
+            duration_ms: 42,
+            unresolved_variables: vec![],
+            tls_verification_disabled: false,
+            history_entry_id: None,
+        },
+        HttpResponse {
+            execution_id: "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b02".to_owned(),
+            status: 404,
+            status_text: "Not Found".to_owned(),
+            headers: vec![response_header("content-type", "text/html; charset=utf-8")],
+            content_type: Some("text/html; charset=utf-8".to_owned()),
+            body: ResponseBody::Text {
+                text: "<html>".to_owned(),
+                truncated: true,
+            },
+            size_bytes: 3_145_728,
+            duration_ms: 910,
+            unresolved_variables: vec!["baseUrl".to_owned(), "token".to_owned()],
+            tls_verification_disabled: true,
+            history_entry_id: None,
+        },
+        HttpResponse {
+            execution_id: "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b03".to_owned(),
+            status: 200,
+            status_text: "OK".to_owned(),
+            headers: vec![response_header("content-type", "image/png")],
+            content_type: Some("image/png".to_owned()),
+            body: ResponseBody::Binary {},
+            size_bytes: 5000,
+            duration_ms: 7,
+            unresolved_variables: vec![],
+            tls_verification_disabled: false,
+            history_entry_id: None,
+        },
+        HttpResponse {
+            execution_id: "0193a6f2-6b1e-4c3a-9d41-5f2e8b7c1b04".to_owned(),
+            status: 599,
+            status_text: String::new(),
+            headers: vec![
+                response_header("set-cookie", "a=1"),
+                response_header("set-cookie", "b=2"),
+            ],
+            content_type: None,
+            body: ResponseBody::Text {
+                text: String::new(),
+                truncated: false,
+            },
+            size_bytes: 0,
+            duration_ms: 0,
+            unresolved_variables: vec![],
+            tls_verification_disabled: false,
+            history_entry_id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b05".to_owned()),
+        },
+    ];
+    write_fixture("http_response", &responses);
 }
