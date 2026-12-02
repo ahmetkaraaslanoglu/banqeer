@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
+use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
 use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
@@ -134,4 +135,67 @@ fn write_request_draft_fixture() {
         });
     }
     write_fixture("request_draft", &drafts);
+}
+
+fn env_var(
+    id: Option<&str>,
+    key: &str,
+    value: &str,
+    is_secret: bool,
+    enabled: bool,
+) -> EnvironmentVariable {
+    EnvironmentVariable {
+        id: id.map(str::to_owned),
+        key: key.to_owned(),
+        value: value.to_owned(),
+        is_secret,
+        enabled,
+    }
+}
+
+#[test]
+fn write_environment_fixture() {
+    let environments = [
+        Environment {
+            id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a01".to_owned()),
+            name: "Development".to_owned(),
+            is_active: true,
+            variables: vec![
+                env_var(
+                    Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a02"),
+                    "baseUrl",
+                    "http://localhost:3000",
+                    false,
+                    true,
+                ),
+                env_var(
+                    Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a03"),
+                    "token",
+                    "dev-token",
+                    true,
+                    true,
+                ),
+                env_var(
+                    Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a04"),
+                    "debug",
+                    "",
+                    false,
+                    false,
+                ),
+            ],
+        },
+        Environment {
+            id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a05".to_owned()),
+            name: "Production".to_owned(),
+            is_active: false,
+            variables: vec![],
+        },
+        Environment {
+            id: None,
+            name: "New environment".to_owned(),
+            is_active: false,
+            variables: vec![env_var(None, "host", "example.com", false, true)],
+        },
+    ];
+    write_fixture("environment", &environments);
 }

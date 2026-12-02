@@ -64,6 +64,13 @@ fn is_name_byte(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.')
 }
 
+/// True when `name` can be referenced as `{{name}}`: one or more
+/// `[A-Za-z0-9_.-]` characters and nothing else. Environment variable keys
+/// are checked with this function so every stored key is resolvable.
+pub fn is_valid_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(is_name_byte)
+}
+
 /// If `s` starts with a reference, returns its name and byte length.
 fn parse_reference(s: &str) -> Option<(&str, usize)> {
     let bytes = s.as_bytes();
@@ -399,6 +406,18 @@ mod tests {
     #[test]
     fn duplicate_keys_keep_the_last_value() {
         assert_eq!(resolve("{{a}}", &[("a", "1"), ("a", "2")]).0, "2");
+    }
+
+    #[test]
+    fn is_valid_name_matches_the_resolver() {
+        for name in ["a", "api_key-2.prod", "A1", "-", "."] {
+            assert!(is_valid_name(name), "{name}");
+            let input = format!("{{{{{name}}}}}");
+            assert_eq!(resolve(&input, &[(name, "x")]).0, "x", "{name}");
+        }
+        for name in ["", " a", "a ", "a b", "{a}", "a!", "ç", "a\n"] {
+            assert!(!is_valid_name(name), "{name:?}");
+        }
     }
 
     #[test]
