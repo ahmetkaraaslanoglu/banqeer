@@ -9,7 +9,22 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 
 use crate::error::AppError;
 
+pub mod environments;
 pub mod settings;
+
+/// SQL expression for the current UTC time as ISO-8601 text with
+/// milliseconds (`2026-11-27T16:38:21.123Z`, `database-schema.md`).
+/// A macro so it can be joined into static query strings with `concat!`
+/// (SQLx only takes `&'static str` queries without an audit wrapper).
+macro_rules! now_sql {
+    () => {
+        "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+    };
+}
+pub(crate) use now_sql;
+
+/// [`now_sql!`] as a constant.
+pub const NOW_SQL: &str = now_sql!();
 
 /// Database file name inside the app data directory.
 pub const DB_FILE_NAME: &str = "banqeer.db";

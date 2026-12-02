@@ -1,0 +1,50 @@
+[
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a01",
+    "name": "Development",
+    "isActive": true,
+    "variables": [
+      {
+        "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a02",
+        "key": "baseUrl",
+        "value": "http://localhost:3000",
+        "isSecret": false,
+        "enabled": true
+      },
+      {
+        "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a03",
+        "key": "token",
+        "value": "dev-token",
+        "isSecret": true,
+        "enabled": true
+      },
+      {
+        "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a04",
+        "key": "debug",
+        "value": "",
+        "isSecret": false,
+        "enabled": false
+      }
+    ]
+  },
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a05",
+    "name": "Production",
+    "isActive": false,
+    "variables": []
+  },
+  {
+    "id": null,
+    "name": "New environment",
+    "isActive": false,
+    "variables": [
+      {
+        "id": null,
+        "key": "host",
+        "value": "example.com",
+        "isSecret": false,
+        "enabled": true
+      }
+    ]
+  }
+]

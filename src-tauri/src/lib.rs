@@ -38,6 +38,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::environments::environment_list,
+            commands::environments::environment_save,
+            commands::environments::environment_delete,
+            commands::environments::environment_set_active,
             commands::settings::settings_get,
             commands::settings::settings_update,
         ])

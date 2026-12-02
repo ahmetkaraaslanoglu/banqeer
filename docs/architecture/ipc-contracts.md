@@ -252,6 +252,29 @@ transaction.
 | `environment_delete` | `{ id }` | `void` |
 | `environment_set_active` | `{ id: string \| null }` | `void` |
 
+Added in task 0005. Arguments: `environment_save { environment }`,
+`environment_delete { id }`, `environment_set_active { id }` (`id` may be
+`null` to clear). Behavior:
+
+- `environment_save`: `id: null` creates (placed last, inactive), otherwise
+  updates; the variable set is replaced in one transaction, existing variable
+  ids are kept and `null` ids get new ones. The input `isActive` is ignored.
+  Names are stored trimmed. Errors: `validation` with `details.field` =
+  `name`, `variables.<index>.key` (empty, not `[A-Za-z0-9_.-]+`, or
+  duplicate), or `variables.<index>.id` (duplicate, or not a variable of this
+  environment); `conflict` with `field = "name"` (case-sensitive duplicate);
+  `not_found` (unknown `id`).
+- `environment_delete`, `environment_set_active`: `not_found` for an unknown
+  id; a failed `set_active` changes nothing.
+- Outputs always carry ids (the frontend parses them with
+  `StoredEnvironmentSchema`).
+
+Rust: `src-tauri/src/models/environment.rs`, `db/environments.rs`
+(`load_variables` feeds `http_execute`), `commands/environments.rs`.
+Frontend: `src/lib/ipc/schemas/environment.ts`,
+`src/lib/ipc/commands/environments.ts`, `src/features/environments/store.ts`.
+Fixture: `fixtures/ipc/environment.json`.
+
 ### History
 | Command | Input | Output |
 | --- | --- | --- |

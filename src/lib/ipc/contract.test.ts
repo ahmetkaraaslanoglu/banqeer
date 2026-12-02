@@ -5,10 +5,12 @@ import { z } from "zod";
 
 import appErrorFixture from "../../../fixtures/ipc/app_error.json";
 import appInfoFixture from "../../../fixtures/ipc/app_info.json";
+import environmentFixture from "../../../fixtures/ipc/environment.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
 import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
+import { EnvironmentSchema } from "./schemas/environment";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
 import { HttpSettingsSchema } from "./schemas/settings";
 
@@ -55,5 +57,16 @@ describe("IPC contract fixtures", () => {
       draft.auth.type === "apiKey" ? [draft.auth.in] : [],
     );
     expect(set(apiKeyLocations)).toEqual(["header", "query"]);
+  });
+
+  it("environment.json matches EnvironmentSchema and covers new and stored values", () => {
+    const environments = z.array(EnvironmentSchema).parse(environmentFixture);
+    expect(environments.some((environment) => environment.id === null)).toBe(true);
+    expect(environments.filter((environment) => environment.isActive)).toHaveLength(1);
+
+    const variables = environments.flatMap((environment) => environment.variables);
+    expect(variables.some((variable) => variable.isSecret)).toBe(true);
+    expect(variables.some((variable) => !variable.enabled)).toBe(true);
+    expect(variables.some((variable) => variable.id === null)).toBe(true);
   });
 });
