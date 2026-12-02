@@ -1,0 +1,138 @@
+[
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d01",
+    "method": "POST",
+    "url": "{{baseUrl}}/users",
+    "statusCode": 201,
+    "durationMs": 87,
+    "errorCode": null,
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "requestId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d02",
+    "environmentId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d03",
+    "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [
+        {
+          "key": "page",
+          "value": "1",
+          "enabled": true
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "enabled": true
+        }
+      ],
+      "body": {
+        "type": "json",
+        "text": "{\"name\": \"{{name}}\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "{{token}}"
+      }
+    },
+    "statusText": "Created",
+    "sizeBytes": 17,
+    "responseHeaders": [
+      {
+        "key": "content-type",
+        "value": "application/json"
+      },
+      {
+        "key": "set-cookie",
+        "value": "a=1"
+      },
+      {
+        "key": "set-cookie",
+        "value": "b=2"
+      }
+    ],
+    "contentType": "application/json",
+    "responseBody": "{\"id\": \"u-1\"}",
+    "responseBodyTruncated": false,
+    "errorMessage": null
+  },
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d04",
+    "method": "GET",
+    "url": "https://example.com/logo.png",
+    "statusCode": 200,
+    "durationMs": 87,
+    "errorCode": null,
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "requestId": null,
+    "environmentId": null,
+    "request": {
+      "method": "GET",
+      "url": "https://example.com/logo.png",
+      "params": [],
+      "headers": [],
+      "body": {
+        "type": "none"
+      },
+      "auth": {
+        "type": "none"
+      }
+    },
+    "statusText": "OK",
+    "sizeBytes": 5000,
+    "responseHeaders": [
+      {
+        "key": "content-type",
+        "value": "image/png"
+      }
+    ],
+    "contentType": "image/png",
+    "responseBody": null,
+    "responseBodyTruncated": false,
+    "errorMessage": null
+  },
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d05",
+    "method": "POST",
+    "url": "{{baseUrl}}/users",
+    "statusCode": null,
+    "durationMs": 30000,
+    "errorCode": "network",
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "requestId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d02",
+    "environmentId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d03",
+    "request": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [
+        {
+          "key": "page",
+          "value": "1",
+          "enabled": true
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "enabled": true
+        }
+      ],
+      "body": {
+        "type": "json",
+        "text": "{\"name\": \"{{name}}\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "{{token}}"
+      }
+    },
+    "statusText": null,
+    "sizeBytes": null,
+    "responseHeaders": null,
+    "contentType": null,
+    "responseBody": null,
+    "responseBodyTruncated": false,
+    "errorMessage": "Could not connect to the server."
+  }
+]

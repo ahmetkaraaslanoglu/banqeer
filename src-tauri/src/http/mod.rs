@@ -21,6 +21,7 @@ use crate::error::{AppError, ErrorCode, NetworkErrorKind};
 use crate::http::body_store::BodyStore;
 use crate::http::executions::Executions;
 use crate::http::response::ReadBody;
+use crate::models::history::{HistoryOutcome, NewHistoryEntry};
 use crate::models::http::{ExecuteInput, HttpResponse};
 use crate::state::AppState;
 use crate::variables::resolve_draft;
@@ -68,7 +69,6 @@ struct Completed {
     status: reqwest::StatusCode,
     headers: HeaderMap,
     body: ReadBody,
-    duration_ms: u64,
 }
 
 /// Removes the registry entry, aborts the task, and deletes the body file
@@ -93,7 +93,7 @@ impl Drop for ExecutionGuard<'_> {
 }
 
 /// Runs `http_execute`: resolve, build, send in a cancellable task, read the
-/// body into the body store, and build the response.
+/// body into the body store, record history, and build the response.
 pub async fn execute(state: &AppState, input: ExecuteInput) -> Result<HttpResponse, AppError> {
     execute_with_limit(state, input, response::BODY_LIMIT).await
 }
@@ -133,22 +133,14 @@ pub async fn execute_with_limit(
     let path = state.body_store.path_for(&id);
     let task = tokio::spawn(async move {
         let started = Instant::now();
-        let mut response = client.execute(request).await.map_err(map_reqwest_error)?;
-        let status = response.status();
-        let headers = response.headers().clone();
-        let body = response::read_body(&mut response, &path, body_limit).await?;
+        let result = send(client, request, &path, body_limit).await;
         let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        Ok::<_, AppError>(Completed {
-            status,
-            headers,
-            body,
-            duration_ms,
-        })
+        (result, duration_ms)
     });
     state.executions.attach(&key, task.abort_handle());
 
-    let completed = match task.await {
-        Ok(result) => result?,
+    let (result, duration_ms) = match task.await {
+        Ok(finished) => finished,
         Err(join) if join.is_cancelled() => {
             return Err(AppError::new(
                 ErrorCode::Cancelled,
@@ -158,31 +150,109 @@ pub async fn execute_with_limit(
         Err(_) => return Err(AppError::internal("The request failed unexpectedly.")),
     };
 
+    let completed = match result {
+        Ok(completed) => completed,
+        Err(error) => {
+            // The request was sent (or attempted): record the failure.
+            record_history(
+                state,
+                &input,
+                HistoryOutcome::Failure {
+                    error: &error,
+                    duration_ms,
+                },
+            )
+            .await;
+            return Err(error);
+        }
+    };
+
     guard.completed = true;
     state.body_store.register(id, completed.body.size);
 
     let content_type = response::content_type(&completed.headers);
+    let headers = response::header_list(&completed.headers);
+    let body = response::classify(
+        content_type.as_deref(),
+        &completed.body.preview,
+        completed.body.size,
+    );
+    let status = completed.status.as_u16();
+    let status_text = completed
+        .status
+        .canonical_reason()
+        .unwrap_or_default()
+        .to_owned();
+
+    let history_entry_id = record_history(
+        state,
+        &input,
+        HistoryOutcome::Response {
+            status,
+            status_text: &status_text,
+            duration_ms,
+            size_bytes: completed.body.size,
+            headers: &headers,
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+    )
+    .await;
+
     Ok(HttpResponse {
         execution_id: input.execution_id,
-        status: completed.status.as_u16(),
-        status_text: completed
-            .status
-            .canonical_reason()
-            .unwrap_or_default()
-            .to_owned(),
-        headers: response::header_list(&completed.headers),
-        body: response::classify(
-            content_type.as_deref(),
-            &completed.body.preview,
-            completed.body.size,
-        ),
+        status,
+        status_text,
+        headers,
         content_type,
+        body,
         size_bytes: completed.body.size,
-        duration_ms: completed.duration_ms,
+        duration_ms,
         unresolved_variables: resolved.unresolved,
         tls_verification_disabled: !settings.verify_tls,
-        history_entry_id: None,
+        history_entry_id,
     })
+}
+
+/// Sends the request and reads the body into `path`.
+async fn send(
+    client: reqwest::Client,
+    request: reqwest::Request,
+    path: &std::path::Path,
+    body_limit: u64,
+) -> Result<Completed, AppError> {
+    let mut response = client.execute(request).await.map_err(map_reqwest_error)?;
+    let status = response.status();
+    let headers = response.headers().clone();
+    let body = response::read_body(&mut response, path, body_limit).await?;
+    Ok(Completed {
+        status,
+        headers,
+        body,
+    })
+}
+
+/// Writes the history entry for an execution that reached the send step.
+/// A failure is logged without values and yields `None`; it never changes
+/// the execution result.
+async fn record_history(
+    state: &AppState,
+    input: &ExecuteInput,
+    outcome: HistoryOutcome<'_>,
+) -> Option<String> {
+    let entry = NewHistoryEntry {
+        request_id: input.request_id.as_deref(),
+        environment_id: input.environment_id.as_deref(),
+        request: &input.request,
+        outcome,
+    };
+    match db::history::insert(&state.db, &entry).await {
+        Ok(id) => Some(id),
+        Err(_) => {
+            log::warn!("history: could not record an execution");
+            None
+        }
+    }
 }
 
 /// Runs `http_cancel`: aborts the execution; unknown ids are a no-op.

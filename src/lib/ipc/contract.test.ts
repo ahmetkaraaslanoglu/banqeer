@@ -6,12 +6,15 @@ import { z } from "zod";
 import appErrorFixture from "../../../fixtures/ipc/app_error.json";
 import appInfoFixture from "../../../fixtures/ipc/app_info.json";
 import environmentFixture from "../../../fixtures/ipc/environment.json";
+import historyEntryFixture from "../../../fixtures/ipc/history_entry.json";
+import historySummaryFixture from "../../../fixtures/ipc/history_summary.json";
 import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
 import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
 import { EnvironmentSchema } from "./schemas/environment";
+import { HistoryEntrySchema, HistoryEntrySummarySchema } from "./schemas/history";
 import { HttpResponseSchema } from "./schemas/http";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
 import { HttpSettingsSchema } from "./schemas/settings";
@@ -80,5 +83,22 @@ describe("IPC contract fixtures", () => {
     expect(responses.some((response) => response.contentType === null)).toBe(true);
     expect(responses.some((response) => response.tlsVerificationDisabled)).toBe(true);
     expect(responses.some((response) => response.unresolvedVariables.length > 0)).toBe(true);
+  });
+
+  it("history_summary.json matches HistoryEntrySummarySchema", () => {
+    const summaries = z.array(HistoryEntrySummarySchema).parse(historySummaryFixture);
+    expect(summaries.some((summary) => summary.errorCode !== null)).toBe(true);
+    expect(summaries.some((summary) => summary.statusCode !== null)).toBe(true);
+  });
+
+  it("history_entry.json matches HistoryEntrySchema and covers text, binary and failure", () => {
+    const entries = z.array(HistoryEntrySchema).parse(historyEntryFixture);
+    expect(entries.some((entry) => entry.responseBody !== null)).toBe(true);
+    expect(entries.some((entry) => entry.statusCode !== null && entry.responseBody === null)).toBe(
+      true,
+    );
+    expect(
+      entries.some((entry) => entry.errorCode !== null && entry.responseHeaders === null),
+    ).toBe(true);
   });
 });

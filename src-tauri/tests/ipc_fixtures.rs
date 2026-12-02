@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
 use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
+use banqeer_lib::models::history::{HistoryEntry, HistoryEntrySummary};
 use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
 use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
@@ -277,4 +278,104 @@ fn write_http_response_fixture() {
         },
     ];
     write_fixture("http_response", &responses);
+}
+
+fn history_draft() -> RequestDraft {
+    RequestDraft {
+        method: HttpMethod::Post,
+        url: "{{baseUrl}}/users".to_owned(),
+        params: vec![row("page", "1", true)],
+        headers: vec![row("Content-Type", "application/json", true)],
+        body: RequestBody::Json {
+            text: "{\"name\": \"{{name}}\"}".to_owned(),
+        },
+        auth: Auth::Bearer {
+            token: "{{token}}".to_owned(),
+        },
+    }
+}
+
+#[test]
+fn write_history_summary_fixture() {
+    let summaries = [
+        HistoryEntrySummary {
+            id: "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1c01".to_owned(),
+            method: HttpMethod::Get,
+            url: "{{baseUrl}}/users".to_owned(),
+            status_code: Some(200),
+            duration_ms: Some(42),
+            error_code: None,
+            created_at: "2026-12-02T10:00:00.000Z".to_owned(),
+        },
+        HistoryEntrySummary {
+            id: "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1c02".to_owned(),
+            method: HttpMethod::Delete,
+            url: "https://unreachable.example/items/1".to_owned(),
+            status_code: None,
+            duration_ms: Some(30_000),
+            error_code: Some("network".to_owned()),
+            created_at: "2026-12-02T10:01:00.000Z".to_owned(),
+        },
+    ];
+    write_fixture("history_summary", &summaries);
+}
+
+#[test]
+fn write_history_entry_fixture() {
+    let base = HistoryEntry {
+        id: "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d01".to_owned(),
+        method: HttpMethod::Post,
+        url: "{{baseUrl}}/users".to_owned(),
+        status_code: Some(201),
+        duration_ms: Some(87),
+        error_code: None,
+        created_at: "2026-12-02T10:00:00.000Z".to_owned(),
+        request_id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d02".to_owned()),
+        environment_id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d03".to_owned()),
+        request: history_draft(),
+        status_text: Some("Created".to_owned()),
+        size_bytes: Some(17),
+        response_headers: Some(vec![
+            response_header("content-type", "application/json"),
+            response_header("set-cookie", "a=1"),
+            response_header("set-cookie", "b=2"),
+        ]),
+        content_type: Some("application/json".to_owned()),
+        response_body: Some("{\"id\": \"u-1\"}".to_owned()),
+        response_body_truncated: false,
+        error_message: None,
+    };
+    let binary = HistoryEntry {
+        id: "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d04".to_owned(),
+        method: HttpMethod::Get,
+        url: "https://example.com/logo.png".to_owned(),
+        status_code: Some(200),
+        request_id: None,
+        environment_id: None,
+        request: RequestDraft {
+            url: "https://example.com/logo.png".to_owned(),
+            ..RequestDraft::default()
+        },
+        status_text: Some("OK".to_owned()),
+        size_bytes: Some(5000),
+        response_headers: Some(vec![response_header("content-type", "image/png")]),
+        content_type: Some("image/png".to_owned()),
+        response_body: None,
+        ..base.clone()
+    };
+    let failure = HistoryEntry {
+        id: "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1d05".to_owned(),
+        status_code: None,
+        duration_ms: Some(30_000),
+        error_code: Some("network".to_owned()),
+        status_text: None,
+        size_bytes: None,
+        response_headers: None,
+        content_type: None,
+        response_body: None,
+        response_body_truncated: false,
+        error_message: Some("Could not connect to the server.".to_owned()),
+        ..base.clone()
+    };
+    write_fixture("history_entry", &[base, binary, failure]);
 }

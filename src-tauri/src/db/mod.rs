@@ -10,6 +10,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use crate::error::AppError;
 
 pub mod environments;
+pub mod history;
 pub mod settings;
 
 /// SQL expression for the current UTC time as ISO-8601 text with

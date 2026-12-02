@@ -103,7 +103,11 @@ async fn returns_status_headers_and_text_body() {
     assert_eq!(response.size_bytes, 11);
     assert!(response.unresolved_variables.is_empty());
     assert!(!response.tls_verification_disabled);
-    assert_eq!(response.history_entry_id, None);
+    let entry = db::history::get(&state.db, response.history_entry_id.as_deref().unwrap())
+        .await
+        .unwrap();
+    assert_eq!(entry.status_code, Some(201));
+    assert_eq!(entry.response_body.as_deref(), Some("{\"ok\":true}"));
     let cookies: Vec<&str> = response
         .headers
         .iter()
@@ -519,4 +523,116 @@ async fn an_execution_id_in_flight_cannot_be_reused() {
     assert_eq!(error.code, ErrorCode::Validation);
     assert_eq!(error.details.unwrap()["field"], Value::from("executionId"));
     assert_eq!(first_result.unwrap_err().code, ErrorCode::Cancelled);
+}
+
+async fn history_count(state: &AppState) -> usize {
+    db::history::list(&state.db, 200, None).await.unwrap().len()
+}
+
+#[tokio::test]
+async fn history_keeps_the_unresolved_draft() {
+    let server = MockServer::start().await;
+    Mock::given(header("authorization", "Bearer s3cret"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let (_cache, state) = test_state().await;
+    let environment = db::environments::save(
+        &state.db,
+        &Environment {
+            id: None,
+            name: "Dev".into(),
+            is_active: true,
+            variables: vec![EnvironmentVariable {
+                id: None,
+                key: "token".into(),
+                value: "s3cret".into(),
+                is_secret: true,
+                enabled: true,
+            }],
+        },
+    )
+    .await
+    .unwrap();
+    let mut request = get(server.uri());
+    request.auth = Auth::Bearer {
+        token: "{{token}}".into(),
+    };
+    let mut input = input(request.clone());
+    input.environment_id = environment.id.clone();
+    input.request_id = Some("not-saved".into());
+
+    let response = execute(&state, input).await.unwrap();
+    let entry = db::history::get(&state.db, response.history_entry_id.as_deref().unwrap())
+        .await
+        .unwrap();
+    assert_eq!(entry.request, request);
+    assert_eq!(entry.environment_id, environment.id);
+    assert_eq!(entry.request_id, None);
+    let stored = serde_json::to_string(&entry).unwrap();
+    assert!(!stored.contains("s3cret"));
+}
+
+#[tokio::test]
+async fn network_failures_are_recorded() {
+    let port = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap().port()
+    };
+    let (_cache, state) = test_state().await;
+    execute(&state, input(get(format!("http://127.0.0.1:{port}/"))))
+        .await
+        .unwrap_err();
+
+    let entries = db::history::list(&state.db, 10, None).await.unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].error_code.as_deref(), Some("network"));
+    assert_eq!(entries[0].status_code, None);
+    let entry = db::history::get(&state.db, &entries[0].id).await.unwrap();
+    assert_eq!(
+        entry.error_message.as_deref(),
+        Some("Could not connect to the server.")
+    );
+}
+
+#[tokio::test]
+async fn cancelled_and_pre_send_failures_are_not_recorded() {
+    let server = slow_server().await;
+    let (_cache, state) = test_state().await;
+
+    execute(&state, input(get("example.com")))
+        .await
+        .unwrap_err();
+    let mut binary = get(server.uri());
+    binary.body = RequestBody::Binary { file_path: None };
+    execute(&state, input(binary)).await.unwrap_err();
+
+    let request = input(get(server.uri()));
+    let id = request.execution_id.clone();
+    let (result, ()) = tokio::join!(execute(&state, request), async {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        cancel(&state.executions, &id);
+    });
+    assert_eq!(result.unwrap_err().code, ErrorCode::Cancelled);
+
+    assert_eq!(history_count(&state).await, 0);
+}
+
+#[tokio::test]
+async fn a_history_failure_does_not_fail_the_request() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("ok"))
+        .mount(&server)
+        .await;
+    let (_cache, state) = test_state().await;
+    sqlx::query("DROP TABLE history_entries")
+        .execute(&state.db)
+        .await
+        .unwrap();
+
+    let response = execute(&state, input(get(server.uri()))).await.unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(response.history_entry_id, None);
 }
