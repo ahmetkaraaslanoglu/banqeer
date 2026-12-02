@@ -125,6 +125,7 @@ describe("tab execution", () => {
       executionId: null,
       response: null,
       error: null,
+      savedPath: null,
     });
   });
 
@@ -151,6 +152,7 @@ describe("tab execution", () => {
       executionId: null,
       response: response("e1"),
       error: null,
+      savedPath: null,
     });
   });
 
@@ -181,6 +183,7 @@ describe("tab execution", () => {
       executionId: null,
       response: null,
       error: networkError.appError,
+      savedPath: null,
     });
   });
 

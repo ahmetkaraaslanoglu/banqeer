@@ -1,3 +1,4 @@
+import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { create } from "zustand";
 
 import { useCollectionsStore } from "@/features/collections/store";
@@ -5,10 +6,12 @@ import { selectActiveEnvironmentId, useEnvironmentsStore } from "@/features/envi
 import { useHistoryStore } from "@/features/history/store";
 import { getSavedRequest, saveRequest } from "@/lib/ipc/commands/collections";
 import { cancelRequest, executeRequest, newExecutionId } from "@/lib/ipc/commands/http";
+import { revealSavedFile, saveResponseBody } from "@/lib/ipc/commands/response";
 import { loadTabs, saveTabs } from "@/lib/ipc/commands/tabs";
 import { IpcError, type AppError } from "@/lib/ipc/errors";
 import type { CollectionTree, FolderNode, SavedRequest } from "@/lib/ipc/schemas/collection";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
+import type { SavedBody } from "@/lib/ipc/schemas/response";
 import { createEmptyDraft, type RequestDraft } from "@/lib/ipc/schemas/request";
 import type { TabState } from "@/lib/ipc/schemas/tab";
 
@@ -46,6 +49,8 @@ export type TabExecution = {
   /** Last response; kept while sending again, cleared by an error. */
   response: HttpResponse | null;
   error: AppError | null;
+  /** Where the shown response was saved; cleared when a new result replaces it. */
+  savedPath: string | null;
 };
 
 export const IDLE_EXECUTION: TabExecution = {
@@ -53,7 +58,31 @@ export const IDLE_EXECUTION: TabExecution = {
   executionId: null,
   response: null,
   error: null,
+  savedPath: null,
 };
+
+const EXTENSIONS: Record<string, string> = {
+  "application/json": "json",
+  "text/html": "html",
+  "application/xml": "xml",
+  "text/xml": "xml",
+  "text/plain": "txt",
+  "text/csv": "csv",
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/svg+xml": "svg",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+};
+
+/** Default name for the save dialog: `response.<extension from content type>`. */
+export function suggestedFileName(response: Pick<HttpResponse, "contentType">): string {
+  const mime = (response.contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  const extension = EXTENSIONS[mime] ?? (mime.endsWith("+json") ? "json" : "bin");
+  return `response.${extension}`;
+}
 
 export type TabsState = {
   tabs: Tab[];
@@ -85,6 +114,10 @@ export type TabsState = {
   send: (id: string) => Promise<void>;
   /** Cancels the tab's running send. */
   cancel: (id: string) => Promise<void>;
+  /** Asks where to save the shown response body and saves it; `null` if not saved. */
+  saveResponseBody: (id: string) => Promise<SavedBody | null>;
+  /** Shows the saved copy in the file manager; returns whether it worked. */
+  revealSavedResponse: (id: string) => Promise<boolean>;
 };
 
 /** The tab's send state, or an idle default. */
@@ -386,7 +419,13 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           requestId: tab.requestId,
         });
         if (!isCurrent(id, executionId)) return;
-        setExecution(id, { status: "done", executionId: null, response, error: null });
+        setExecution(id, {
+          status: "done",
+          executionId: null,
+          response,
+          error: null,
+          savedPath: null,
+        });
       } catch (error: unknown) {
         if (!isCurrent(id, executionId)) return;
         const appError = toAppError(error);
@@ -398,7 +437,13 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           });
           return;
         }
-        setExecution(id, { status: "error", executionId: null, response: null, error: appError });
+        setExecution(id, {
+          status: "error",
+          executionId: null,
+          response: null,
+          error: appError,
+          savedPath: null,
+        });
       }
       refreshHistory();
     },
@@ -411,6 +456,48 @@ export const useTabsStore = create<TabsState>()((set, get) => {
         await cancelRequest(current.executionId);
       } catch (error: unknown) {
         set({ error: toAppError(error) });
+      }
+    },
+
+    saveResponseBody: async (id) => {
+      const response = selectTabExecution(get(), id).response;
+      if (!response) return null;
+      let path: string | null;
+      try {
+        path = await saveDialog({ defaultPath: suggestedFileName(response) });
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+      if (path === null) return null;
+      try {
+        const saved = await saveResponseBody(response.executionId, path);
+        const current = get().executions[id];
+        if (current?.response?.executionId === response.executionId) {
+          setExecution(id, { ...current, savedPath: saved.savedPath });
+        }
+        return saved;
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+    },
+
+    revealSavedResponse: async (id) => {
+      const current = selectTabExecution(get(), id);
+      if (current.savedPath === null || current.response === null) return false;
+      const executionId = current.response.executionId;
+      try {
+        await revealSavedFile(executionId);
+        return true;
+      } catch (error: unknown) {
+        const appError = toAppError(error);
+        set({ error: appError });
+        const latest = get().executions[id];
+        if (appError.code === "not_found" && latest?.response?.executionId === executionId) {
+          setExecution(id, { ...latest, savedPath: null });
+        }
+        return false;
       }
     },
   };
