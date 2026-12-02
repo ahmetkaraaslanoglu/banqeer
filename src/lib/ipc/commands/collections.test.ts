@@ -10,7 +10,9 @@ import {
   duplicateCollection,
   duplicateFolder,
   duplicateRequest,
+  exportCollection,
   getSavedRequest,
+  importCollection,
   listCollections,
   moveItem,
   saveRequest,
@@ -86,6 +88,18 @@ describe("collection commands", () => {
       [() => getSavedRequest("r1"), "request_get", { id: "r1" }, saved],
       [() => deleteSavedRequest("r1"), "request_delete", { id: "r1" }, null],
       [() => duplicateRequest("r1"), "request_duplicate", { id: "r1" }, saved],
+      [
+        () => exportCollection("c1", "/tmp/c.banqeer.json"),
+        "collection_export",
+        { collectionId: "c1", filePath: "/tmp/c.banqeer.json" },
+        null,
+      ],
+      [
+        () => importCollection("/tmp/c.banqeer.json"),
+        "collection_import",
+        { filePath: "/tmp/c.banqeer.json" },
+        tree,
+      ],
     ];
     for (const [call, name, args, result] of cases) {
       invokeMock.mockReset();

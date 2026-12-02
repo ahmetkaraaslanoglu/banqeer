@@ -460,6 +460,30 @@ cURL notes (task 0012):
   Frontend: `src/lib/ipc/commands/curl.ts`, `schemas/curl.ts`, tab store
   `openFromCurl` / `exportTabAsCurl`. Fixture: `fixtures/ipc/curl_import.json`.
 
+Collection file notes (task 0013):
+
+- File format v1: `{ "format": "banqeer.collection", "version": 1,
+  "collection": { name, description, folders, requests } }`; a folder is
+  `{ name, folders, requests }`, a request `{ name, request: RequestDraft }`.
+  No ids, timestamps, or sort orders: array order is the order. Pretty JSON,
+  UTF-8, trailing newline. Example: `fixtures/collections/example.banqeer.json`.
+  Auth values and binary body file paths are written as stored.
+- `collection_export` arguments `collectionId`, `filePath` (absolute, else
+  `validation` with `field = "filePath"`). Unknown collection →
+  `not_found`; written through `<filePath>.banqeer-part` and a rename;
+  write failure → `io`.
+- `collection_import` argument `filePath` (absolute). Over 50 MiB →
+  `validation` (`field = "filePath"`); unreadable → `io`; not a collection,
+  `version` 0 / missing, folders nested over 32 levels, or an item without a
+  name → `parse`; `version` above 1 → `parse` ("made by a newer version").
+  Always creates a new collection, placed last, with new ids, in one
+  transaction.
+- Rust: `codecs/collection.rs`, `db/collection_files.rs`,
+  `commands/import_export.rs`. Frontend: `exportCollection` /
+  `importCollection` in `src/lib/ipc/commands/collections.ts`, collections
+  store actions of the same names (native file dialogs) and
+  `collectionFileName`.
+
 ## Tauri capabilities
 
 The webview's `capabilities/default.json` grants only:

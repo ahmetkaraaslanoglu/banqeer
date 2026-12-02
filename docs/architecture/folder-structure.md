@@ -90,6 +90,7 @@ banqeer/
         └── db/
             ├── mod.rs            # open, pragmas, migrate
             ├── collections.rs    # collections, folders, requests
+            ├── collection_files.rs # collection export read / import insert
             ├── environments.rs
             ├── history.rs
             ├── tabs.rs
@@ -168,6 +169,12 @@ tree above:
   `codecs/curl_tests.rs`), `commands/import_export.rs` (cURL commands; the
   collection commands follow in the next task), and the tab store's cURL
   actions (`features/tabs/curl.test.ts`).
+  Task 0013 added `codecs/collection.rs` (tests in
+  `codecs/collection_tests.rs`), `db/collection_files.rs` (tests in
+  `db/collection_files_tests.rs`), the collection commands in
+  `commands/import_export.rs`, the collections store's file actions
+  (`features/collections/files.test.ts`), and the example file
+  `fixtures/collections/example.banqeer.json`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
