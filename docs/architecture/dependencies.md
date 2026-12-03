@@ -63,6 +63,7 @@ packages, `vitest`.
 | `@tauri-apps/plugin-dialog` | Open/save dialogs from the frontend | |
 | `@codemirror/state`, `@codemirror/view`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/lang-json`, `@codemirror/lang-xml`, `@codemirror/lang-html` | Editors and highlighting | Only languages needed for bodies |
 | `sonner` | Toasts (shadcn/ui's toast component) | Added through shadcn |
+| `@fontsource-variable/dm-sans`, `@fontsource-variable/jetbrains-mono` | Bundled UI and monospace fonts (OFL-1.1 font files, MIT packaging), approved by the user in task 0014 | Font files ship with the app (offline, CSP `font-src 'self'`). Alternatives shown to the user: Inter, Geist, IBM Plex Mono, Geist Mono, system fonts |
 
 ### Dev-only
 
@@ -126,7 +127,7 @@ table).
 | `class-variance-authority` | 0.7.1 |
 | `clsx` | 2.1.1 |
 | `tailwind-merge` | 3.7.1 |
-| `lucide-react` | 1.82.0 (not used yet) |
+| `lucide-react` | 1.82.0 |
 | `@codemirror/state` | 6.7.6 |
 | `@codemirror/view` | 6.44.2 |
 | `@codemirror/commands` | 6.11.2 |
@@ -134,6 +135,8 @@ table).
 | `@codemirror/lang-json` | 6.0.2 |
 | `@codemirror/lang-xml` | 6.1.0 |
 | `@codemirror/lang-html` | 6.4.12 |
+| `@fontsource-variable/dm-sans` | 5.3.0 (task 0014) |
+| `@fontsource-variable/jetbrains-mono` | 5.3.0 (task 0014) |
 
 `sonner` is not installed yet; it is added with the shadcn toast component when
 a task needs it.
