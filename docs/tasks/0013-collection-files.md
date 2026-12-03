@@ -1,6 +1,6 @@
 # 0013. Collection import and export
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (file format, SQLx transaction, file
   I/O, IPC, Zustand)
 - Related ADRs: 0004, 0005, 0008, 0009, 0010, 0011

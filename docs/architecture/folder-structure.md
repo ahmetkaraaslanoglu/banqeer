@@ -175,6 +175,12 @@ tree above:
   `commands/import_export.rs`, the collections store's file actions
   (`features/collections/files.test.ts`), and the example file
   `fixtures/collections/example.banqeer.json`.
+  Task 0014 added the first UI: `app/startup.ts` (startup loading),
+  `app/app-shell.tsx` (layout), `features/tabs/tab-bar.tsx`,
+  `features/request-editor/url-bar.tsx` and `method-style.ts`,
+  `features/response-viewer/response-summary.tsx` and `status-style.ts`,
+  `components/ui/input.tsx` and `alert-dialog.tsx` (hand-written in the
+  shadcn style), and `lib/utils/format.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

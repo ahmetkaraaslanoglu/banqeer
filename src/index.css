@@ -77,6 +77,11 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-border: var(--sidebar-border);
+  /* Bundled fonts (OFL-1.1, `@fontsource-variable/*`, imported in
+     main.tsx): no network, allowed by `font-src 'self'`. No `ui-monospace`
+     in the fallbacks: macOS WebKit falls back to Times New Roman for it. */
+  --font-sans: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @layer base {

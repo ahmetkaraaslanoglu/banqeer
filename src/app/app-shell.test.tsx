@@ -1,42 +1,139 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { IpcError } from "@/lib/ipc/errors";
+import { useCollectionsStore } from "@/features/collections/store";
+import { useEnvironmentsStore } from "@/features/environments/store";
+import { useSettingsStore } from "@/features/settings/store";
+import { useTabsStore } from "@/features/tabs/store";
+
 import { AppShell } from "./app-shell";
+import { useNavigationStore } from "./navigation";
+import { resetStartup } from "./startup";
 
 const getAppInfoMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ipc/commands/app", () => ({ getAppInfo: getAppInfoMock }));
-// CodeMirror needs layout APIs that jsdom lacks; the shell test does not need it.
-vi.mock("@/components/editor/code-editor", () => ({ CodeEditor: () => null }));
+vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
+
+const failure = { code: "database" as const, message: "The database could not be opened." };
+
+function readyLoad(store: typeof useSettingsStore) {
+  return vi.fn(() => {
+    store.setState({ status: "ready", error: null });
+    return Promise.resolve();
+  });
+}
+
+function stubStores({ failCollections = false } = {}) {
+  for (const store of [useSettingsStore, useEnvironmentsStore] as const) {
+    (store as typeof useSettingsStore).setState({
+      status: "idle",
+      error: null,
+      load: readyLoad(store as typeof useSettingsStore),
+    });
+  }
+  useCollectionsStore.setState({
+    status: "idle",
+    error: null,
+    load: vi.fn(() => {
+      useCollectionsStore.setState(
+        failCollections ? { status: "error", error: failure } : { status: "ready", error: null },
+      );
+      return Promise.resolve();
+    }),
+  });
+  useTabsStore.setState({
+    tabs: [],
+    activeTabId: null,
+    executions: {},
+    status: "idle",
+    error: null,
+    load: vi.fn(() => {
+      useTabsStore.setState({ status: "ready" });
+      return Promise.resolve();
+    }),
+  });
+}
 
 describe("AppShell", () => {
   beforeEach(() => {
+    resetStartup();
+    useNavigationStore.setState({ section: "collections", sidebarOpen: true });
     getAppInfoMock.mockReset();
+    getAppInfoMock.mockResolvedValue({ name: "Banqeer", version: "0.1.0" });
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it("shows the app name and version from app_info", async () => {
-    getAppInfoMock.mockResolvedValue({ name: "Banqeer", version: "0.1.0" });
-
+  it("shows loading, then the layout with the empty state and version", async () => {
+    stubStores();
+    let finish: () => void = () => undefined;
+    useSettingsStore.setState({
+      load: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = () => {
+              useSettingsStore.setState({ status: "ready" });
+              resolve();
+            };
+          }),
+      ),
+    });
     render(<AppShell />);
+    expect(screen.getByText("Loading…")).toBeDefined();
+    act(() => {
+      finish();
+    });
 
-    expect((await screen.findByTestId("app-info")).textContent).toBe("Banqeer 0.1.0");
+    expect(await screen.findByText("No open requests")).toBeDefined();
     expect(screen.getByRole("complementary", { name: "Sidebar" })).toBeDefined();
+    expect((await screen.findByTestId("app-info")).textContent).toBe("Banqeer 0.1.0");
   });
 
-  it("shows the error and retries", async () => {
-    getAppInfoMock
-      .mockRejectedValueOnce(new IpcError({ code: "internal", message: "Boom." }))
-      .mockResolvedValueOnce({ name: "Banqeer", version: "0.1.0" });
+  it("opens a new tab from the empty state", async () => {
+    stubStores();
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "New request" }));
 
+    expect(useTabsStore.getState().tabs).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "URL" })).toBeDefined();
+    expect(screen.getByRole("tab", { name: /Untitled request/ })).toBeDefined();
+  });
+
+  it("switches the sidebar section from the activity bar", async () => {
+    stubStores();
+    render(<AppShell />);
+    const sidebar = await screen.findByRole("complementary", { name: "Sidebar" });
+    expect(sidebar.querySelector("h2")?.textContent).toBe("Collections");
+
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(
+      screen.getByRole("complementary", { name: "Sidebar" }).querySelector("h2")?.textContent,
+    ).toBe("History");
+    await userEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
+    expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
+  });
+
+  it("hides the version when app_info fails", async () => {
+    stubStores();
+    getAppInfoMock.mockRejectedValue(new Error("no"));
+    render(<AppShell />);
+    await screen.findByText("No open requests");
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByTestId("app-info")).toBeNull();
+  });
+
+  it("shows a startup error and retries", async () => {
+    stubStores({ failCollections: true });
     render(<AppShell />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Boom.");
+    expect((await screen.findByRole("alert")).textContent).toBe(failure.message);
+    useCollectionsStore.setState({ load: readyLoad(useCollectionsStore as never) });
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect((await screen.findByTestId("app-info")).textContent).toBe("Banqeer 0.1.0");
+    expect(await screen.findByText("No open requests")).toBeDefined();
   });
 });
