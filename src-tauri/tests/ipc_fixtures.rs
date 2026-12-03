@@ -14,7 +14,7 @@ use banqeer_lib::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
 use banqeer_lib::models::response::SavedBody;
-use banqeer_lib::models::settings::HttpSettings;
+use banqeer_lib::models::settings::{HttpSettings, Theme, UiSettings};
 use banqeer_lib::models::tab::TabState;
 use serde::Serialize;
 
@@ -67,6 +67,12 @@ fn write_http_settings_fixture() {
         },
     ];
     write_fixture("http_settings", &settings);
+}
+
+#[test]
+fn write_ui_settings_fixture() {
+    let settings = [Theme::Light, Theme::Dark, Theme::System].map(|theme| UiSettings { theme });
+    write_fixture("ui_settings", &settings);
 }
 
 fn row(key: &str, value: &str, enabled: bool) -> KeyValue {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { HttpSettingsSchema } from "./settings";
+import { HttpSettingsSchema, UiSettingsSchema } from "./settings";
 
 const valid = { timeoutMs: 0, followRedirects: true, verifyTls: true };
 
@@ -21,5 +21,15 @@ describe("HttpSettingsSchema", () => {
     ["a wrong type", { ...valid, verifyTls: "yes" }],
   ])("rejects %s", (_label, value) => {
     expect(HttpSettingsSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+describe("UiSettingsSchema", () => {
+  it("accepts the three themes and is strict", () => {
+    for (const theme of ["light", "dark", "system"]) {
+      expect(UiSettingsSchema.parse({ theme })).toEqual({ theme });
+    }
+    expect(UiSettingsSchema.safeParse({ theme: "Dark" }).success).toBe(false);
+    expect(UiSettingsSchema.safeParse({ theme: "dark", accent: "red" }).success).toBe(false);
   });
 });

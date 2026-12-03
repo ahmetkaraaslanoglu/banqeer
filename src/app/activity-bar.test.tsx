@@ -1,9 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 
 import { ActivityBar } from "./activity-bar";
 import { useNavigationStore } from "./navigation";
+
+const setTheme = vi.fn(() => Promise.resolve());
 
 function pressed(name: string) {
   return screen.getByRole("button", { name }).getAttribute("aria-pressed");
@@ -12,6 +16,8 @@ function pressed(name: string) {
 describe("ActivityBar", () => {
   beforeEach(() => {
     useNavigationStore.setState({ section: "collections", sidebarOpen: true });
+    useUiSettingsStore.setState({ uiSettings: { theme: "light" }, setTheme });
+    setTheme.mockClear();
   });
 
   afterEach(() => {
@@ -24,7 +30,14 @@ describe("ActivityBar", () => {
     expect(nav).toBeDefined();
     expect(
       screen.getAllByRole("button").map((button) => button.getAttribute("aria-label")),
-    ).toEqual(["Hide sidebar", "Collections", "Environments", "History", "Settings"]);
+    ).toEqual([
+      "Hide sidebar",
+      "Collections",
+      "Environments",
+      "History",
+      "Switch to dark theme",
+      "Settings",
+    ]);
     expect(pressed("Collections")).toBe("true");
     expect(pressed("History")).toBe("false");
   });
@@ -60,5 +73,17 @@ describe("ActivityBar", () => {
     render(<ActivityBar />);
     await userEvent.hover(screen.getByRole("button", { name: "History" }));
     expect((await screen.findByRole("tooltip")).textContent).toBe("History");
+  });
+
+  it("switches to the opposite of the shown theme", async () => {
+    render(<ActivityBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(setTheme).toHaveBeenCalledWith("dark");
+    cleanup();
+
+    useUiSettingsStore.setState({ uiSettings: { theme: "dark" } });
+    render(<ActivityBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
+    expect(setTheme).toHaveBeenLastCalledWith("light");
   });
 });

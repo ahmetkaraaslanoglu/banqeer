@@ -12,6 +12,7 @@ import historyEntryFixture from "../../../fixtures/ipc/history_entry.json";
 import historySummaryFixture from "../../../fixtures/ipc/history_summary.json";
 import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
 import httpSettingsFixture from "../../../fixtures/ipc/http_settings.json";
+import uiSettingsFixture from "../../../fixtures/ipc/ui_settings.json";
 import requestDraftFixture from "../../../fixtures/ipc/request_draft.json";
 import savedBodyFixture from "../../../fixtures/ipc/saved_body.json";
 import savedRequestFixture from "../../../fixtures/ipc/saved_request.json";
@@ -25,7 +26,7 @@ import { HistoryEntrySchema, HistoryEntrySummarySchema } from "./schemas/history
 import { HttpResponseSchema } from "./schemas/http";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
 import { SavedBodySchema } from "./schemas/response";
-import { HttpSettingsSchema } from "./schemas/settings";
+import { HttpSettingsSchema, UiSettingsSchema } from "./schemas/settings";
 import { TabStateListSchema } from "./schemas/tab";
 
 describe("IPC contract fixtures", () => {
@@ -139,5 +140,10 @@ describe("IPC contract fixtures", () => {
   it("curl_import.json matches CurlImportSchema", () => {
     const results = z.array(CurlImportSchema).parse(curlImportFixture);
     expect(results[0]?.warnings.length).toBeGreaterThan(0);
+  });
+
+  it("ui_settings.json matches UiSettingsSchema", () => {
+    const settings = z.array(UiSettingsSchema).parse(uiSettingsFixture);
+    expect(settings.map((entry) => entry.theme)).toEqual(["light", "dark", "system"]);
   });
 });

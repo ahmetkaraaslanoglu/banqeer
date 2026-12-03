@@ -64,6 +64,8 @@ their own machine.
 - Global HTTP settings: request timeout, follow redirects, TLS certificate
   verification (on by default; a prominent warning is shown while it is off)
   (added with user approval, 2026-11-27)
+- Appearance: light or dark theme, or follow the operating system (default)
+  (ADR-0013, added with user approval, 2026-12-03)
 
 ### Persistence
 - All collections, environments, history, and open tabs persist locally in

@@ -5,7 +5,9 @@ use serde::de::DeserializeOwned;
 use sqlx::SqlitePool;
 
 use crate::error::AppError;
-use crate::models::settings::{HttpSettings, KEY_FOLLOW_REDIRECTS, KEY_TIMEOUT_MS, KEY_VERIFY_TLS};
+use crate::models::settings::{
+    HttpSettings, KEY_FOLLOW_REDIRECTS, KEY_THEME, KEY_TIMEOUT_MS, KEY_VERIFY_TLS, UiSettings,
+};
 
 /// Reads the HTTP settings. Each key that is missing, whose stored JSON does
 /// not match its type, or whose value fails validation, uses its default.
@@ -54,6 +56,33 @@ pub async fn update_http(pool: &SqlitePool, settings: &HttpSettings) -> Result<(
         .await?;
     }
     tx.commit().await?;
+    Ok(())
+}
+
+/// Reads the interface settings; a missing or unreadable theme is `system`.
+pub async fn get_ui(pool: &SqlitePool) -> Result<UiSettings, AppError> {
+    let value_json: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM app_settings WHERE key = ?")
+            .bind(KEY_THEME)
+            .fetch_optional(pool)
+            .await?;
+    let mut settings = UiSettings::default();
+    if let Some(value_json) = value_json {
+        read_value(KEY_THEME, &value_json, &mut settings.theme);
+    }
+    Ok(settings)
+}
+
+/// Writes the interface settings.
+pub async fn update_ui(pool: &SqlitePool, settings: &UiSettings) -> Result<(), AppError> {
+    sqlx::query(
+        "INSERT INTO app_settings (key, value_json) VALUES (?, ?) \
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+    )
+    .bind(KEY_THEME)
+    .bind(to_json(&settings.theme)?)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -177,5 +206,28 @@ mod tests {
 
         assert_eq!(get_http(&pool).await.unwrap(), HttpSettings::default());
         assert_eq!(row_count(&pool).await, 3);
+    }
+
+    #[tokio::test]
+    async fn ui_settings_default_round_trip_and_fallback() {
+        use crate::models::settings::Theme;
+        let pool = test_pool().await;
+        assert_eq!(get_ui(&pool).await.unwrap().theme, Theme::System);
+        assert_eq!(row_count(&pool).await, 0);
+
+        for theme in [Theme::Dark, Theme::Light, Theme::System] {
+            update_ui(&pool, &UiSettings { theme }).await.unwrap();
+            assert_eq!(get_ui(&pool).await.unwrap().theme, theme);
+        }
+        assert_eq!(row_count(&pool).await, 1);
+
+        sqlx::query("UPDATE app_settings SET value_json = '\"purple\"' WHERE key = ?")
+            .bind(KEY_THEME)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(get_ui(&pool).await.unwrap().theme, Theme::System);
+        // HTTP settings are not affected by the theme row.
+        assert_eq!(get_http(&pool).await.unwrap(), HttpSettings::default());
     }
 }

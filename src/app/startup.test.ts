@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCollectionsStore } from "@/features/collections/store";
 import { useEnvironmentsStore } from "@/features/environments/store";
 import { useSettingsStore } from "@/features/settings/store";
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
 
 import { resetStartup, retryFailed, startApp, useStartup } from "./startup";
@@ -13,12 +14,19 @@ vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn()
 const failure = { code: "database" as const, message: "The database could not be opened." };
 
 type Store =
+  | typeof useUiSettingsStore
   | typeof useSettingsStore
   | typeof useCollectionsStore
   | typeof useEnvironmentsStore
   | typeof useTabsStore;
 
-const stores: Store[] = [useSettingsStore, useCollectionsStore, useEnvironmentsStore, useTabsStore];
+const stores: Store[] = [
+  useUiSettingsStore,
+  useSettingsStore,
+  useCollectionsStore,
+  useEnvironmentsStore,
+  useTabsStore,
+];
 
 /** Replaces `load` with a mock that marks the store ready (or failed). */
 function stubLoad(store: Store, fails = false) {
@@ -51,6 +59,7 @@ describe("startup", () => {
   });
 
   it("reports the first failure and retries only the failed store", async () => {
+    const uiLoad = stubLoad(useUiSettingsStore);
     const [settingsLoad, collectionsLoad, environmentsLoad, tabsLoad] = [
       stubLoad(useSettingsStore),
       stubLoad(useCollectionsStore, true),
@@ -72,7 +81,7 @@ describe("startup", () => {
 
     expect(fixedLoad).toHaveBeenCalledTimes(1);
     expect(collectionsLoad).toHaveBeenCalledTimes(1);
-    for (const load of [settingsLoad, environmentsLoad, tabsLoad]) {
+    for (const load of [uiLoad, settingsLoad, environmentsLoad, tabsLoad]) {
       expect(load).toHaveBeenCalledTimes(1);
     }
     expect(result.current.status).toBe("ready");

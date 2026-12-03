@@ -181,6 +181,9 @@ tree above:
   `features/response-viewer/response-summary.tsx` and `status-style.ts`,
   `components/ui/input.tsx` and `alert-dialog.tsx` (hand-written in the
   shadcn style), and `lib/utils/format.ts`.
+  Task 0015 added themes: `app/theme.ts` and `app/initial-theme.ts`,
+  `features/settings/ui-store.ts` and `appearance.tsx`, and `UiSettings` in
+  the Rust settings modules.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

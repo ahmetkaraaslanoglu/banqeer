@@ -48,3 +48,4 @@ Options and why they were not chosen.
 ## Consequences
 What becomes easier or harder. Follow-up work.
 ```
+| [0013](0013-themes.md) | Light and dark themes | Accepted |

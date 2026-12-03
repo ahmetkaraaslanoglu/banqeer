@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getSettings, updateSettings } from "./settings";
+import { getSettings, getUiSettings, updateSettings, updateUiSettings } from "./settings";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -30,5 +30,19 @@ describe("settings commands", () => {
     invokeMock.mockResolvedValue({ ...settings, timeoutMs: -1 });
 
     await expect(getSettings()).rejects.toMatchObject({ code: "internal" });
+  });
+
+  it("ui settings wrappers call their commands", async () => {
+    invokeMock.mockResolvedValue({ theme: "dark" });
+    await expect(getUiSettings()).resolves.toEqual({ theme: "dark" });
+    expect(invokeMock).toHaveBeenCalledWith("ui_settings_get", undefined);
+
+    await updateUiSettings({ theme: "dark" });
+    expect(invokeMock).toHaveBeenLastCalledWith("ui_settings_update", {
+      settings: { theme: "dark" },
+    });
+
+    invokeMock.mockResolvedValue({ theme: "blue" });
+    await expect(getUiSettings()).rejects.toMatchObject({ code: "internal" });
   });
 });
