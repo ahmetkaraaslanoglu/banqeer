@@ -2,9 +2,11 @@ import {
   Globe,
   HistoryIcon,
   Library,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,7 +14,10 @@ import { Tooltip } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
+import { useUiSettingsStore } from "@/features/settings/ui-store";
+
 import { SECTIONS, useNavigationStore, type SectionId } from "./navigation";
+import { useEffectiveTheme } from "./theme";
 
 const ICONS: Record<SectionId, LucideIcon> = {
   collections: Library,
@@ -27,6 +32,9 @@ export function ActivityBar() {
   const sidebarOpen = useNavigationStore((state) => state.sidebarOpen);
   const select = useNavigationStore((state) => state.select);
   const toggleSidebar = useNavigationStore((state) => state.toggleSidebar);
+  const setTheme = useUiSettingsStore((state) => state.setTheme);
+  const dark = useEffectiveTheme() === "dark";
+  const ThemeIcon = dark ? Sun : Moon;
   const main = SECTIONS.filter((entry) => entry.id !== "settings");
   const bottom = SECTIONS.filter((entry) => entry.id === "settings");
 
@@ -58,7 +66,15 @@ export function ActivityBar() {
         </BarButton>
         <div aria-hidden className="my-1 h-px w-6 bg-border" />
         {main.map(item)}
-        <div className="mt-auto">{bottom.map(item)}</div>
+        <div className="mt-auto flex flex-col gap-1">
+          <BarButton
+            label={dark ? "Switch to light theme" : "Switch to dark theme"}
+            onClick={() => void setTheme(dark ? "light" : "dark")}
+          >
+            <ThemeIcon aria-hidden className="size-[18px]" strokeWidth={1.75} />
+          </BarButton>
+          {bottom.map(item)}
+        </div>
       </nav>
     </Tooltip.Provider>
   );

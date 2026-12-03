@@ -169,6 +169,7 @@ MVP keys:
 | `http.timeoutMs` | integer, `0` = no limit | `0` |
 | `http.followRedirects` | boolean | `true` |
 | `http.verifyTls` | boolean | `true` |
+| `ui.theme` | `"light"`, `"dark"`, or `"system"` (ADR-0013, task 0015) | `"system"` |
 
 Missing keys fall back to defaults in Rust; defaults are not seeded.
 

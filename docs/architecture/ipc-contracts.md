@@ -416,6 +416,8 @@ draft for scratch and dirty tabs; a clean linked tab is restored from
 | --- | --- | --- |
 | `settings_get` | none | `HttpSettings` |
 | `settings_update` | `HttpSettings` | `HttpSettings` |
+| `ui_settings_get` | none | `UiSettings` |
+| `ui_settings_update` | `UiSettings` | `UiSettings` |
 
 Changing `followRedirects` or `verifyTls` rebuilds the shared HTTP client.
 Executions already in flight finish with the old client.
@@ -430,6 +432,17 @@ write leaves the in-memory settings unchanged. Rust:
 `http/client.rs`, `state.rs`. Frontend: `src/lib/ipc/commands/settings.ts`,
 `schemas/settings.ts`, `src/features/settings/store.ts`. Fixture:
 `fixtures/ipc/http_settings.json`.
+
+Interface settings (ADR-0013, task 0015): `UiSettings { theme: "light" |
+"dark" | "system" }`, strict. `ui_settings_update` takes it under the
+argument name `settings`, stores `ui.theme`, then sets the main window theme
+from Rust (`system` → follow the OS); a window failure is logged, not
+returned. `ui_settings_get` reads the database (missing or unreadable →
+`system`). Rust: `models/settings.rs`, `db/settings.rs`,
+`commands/settings.rs`; the window theme is also set at startup in `lib.rs`.
+Frontend: `src/lib/ipc/commands/settings.ts`, `schemas/settings.ts`,
+`src/features/settings/ui-store.ts`, `src/app/theme.ts`. Fixture:
+`fixtures/ipc/ui_settings.json`.
 
 ### Import and export
 | Command | Input | Output |

@@ -1,6 +1,6 @@
 # 0014. App shell, tab bar, and URL bar
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React components, stores, startup)
 - Related ADRs: 0003, 0004, 0005, 0011
 - Related docs: `docs/product/mvp.md` (Requests, Responses, Organization),

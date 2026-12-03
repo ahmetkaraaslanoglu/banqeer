@@ -1,5 +1,5 @@
-//! Global HTTP settings (ADR-0006), returned by `settings_get` and accepted by
-//! `settings_update`.
+//! Global HTTP settings (ADR-0006, `settings_get` / `settings_update`) and
+//! interface settings (ADR-0013, `ui_settings_get` / `ui_settings_update`).
 
 use serde::{Deserialize, Serialize};
 
@@ -48,6 +48,27 @@ impl HttpSettings {
         }
         Ok(())
     }
+}
+
+/// `app_settings` key for [`UiSettings::theme`].
+pub const KEY_THEME: &str = "ui.theme";
+
+/// Appearance choice (ADR-0013). `System` follows the operating system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    Light,
+    Dark,
+    #[default]
+    System,
+}
+
+/// Interface settings, kept apart from [`HttpSettings`] so a change never
+/// rebuilds the HTTP client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UiSettings {
+    pub theme: Theme,
 }
 
 #[cfg(test)]
@@ -117,5 +138,30 @@ mod tests {
         let error = settings.validate().unwrap_err();
         assert_eq!(error.code, ErrorCode::Validation);
         assert_eq!(error.details.unwrap()["field"], json!("timeoutMs"));
+    }
+
+    #[test]
+    fn ui_settings_default_to_system_and_are_strict() {
+        assert_eq!(UiSettings::default().theme, Theme::System);
+        for (theme, text) in [
+            (Theme::Light, "light"),
+            (Theme::Dark, "dark"),
+            (Theme::System, "system"),
+        ] {
+            let value = serde_json::to_value(UiSettings { theme }).unwrap();
+            assert_eq!(value, json!({ "theme": text }));
+            assert_eq!(
+                serde_json::from_value::<UiSettings>(value).unwrap().theme,
+                theme
+            );
+        }
+        for bad in [
+            json!({ "theme": "Dark" }),
+            json!({ "theme": "blue" }),
+            json!({}),
+            json!({ "theme": "dark", "accent": "red" }),
+        ] {
+            assert!(serde_json::from_value::<UiSettings>(bad).is_err());
+        }
     }
 }

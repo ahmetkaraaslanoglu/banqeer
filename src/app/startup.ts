@@ -3,6 +3,7 @@ import type { StoreApi, UseBoundStore } from "zustand";
 import { useCollectionsStore } from "@/features/collections/store";
 import { useEnvironmentsStore } from "@/features/environments/store";
 import { useSettingsStore } from "@/features/settings/store";
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
 import type { AppError } from "@/lib/ipc/errors";
 
@@ -12,6 +13,7 @@ type LoadableStore = UseBoundStore<StoreApi<LoadableState>>;
 
 /** The stores loaded at startup (`system-overview.md`, key flow "Startup"). */
 const STARTUP_STORES: readonly LoadableStore[] = [
+  useUiSettingsStore,
   useSettingsStore,
   useCollectionsStore,
   useEnvironmentsStore,
@@ -45,11 +47,12 @@ export type StartupState =
 
 /** The combined startup state: `error` if any store failed, `ready` when all are. */
 export function useStartup(): StartupState {
+  const uiSettings = useLoadState(useUiSettingsStore);
   const settings = useLoadState(useSettingsStore);
   const collections = useLoadState(useCollectionsStore);
   const environments = useLoadState(useEnvironmentsStore);
   const tabs = useLoadState(useTabsStore);
-  const states = [settings, collections, environments, tabs];
+  const states = [uiSettings, settings, collections, environments, tabs];
   const failed = states.find((state) => state.status === "error");
   if (failed) {
     return {

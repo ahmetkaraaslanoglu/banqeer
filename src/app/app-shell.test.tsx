@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCollectionsStore } from "@/features/collections/store";
 import { useEnvironmentsStore } from "@/features/environments/store";
 import { useSettingsStore } from "@/features/settings/store";
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
 
 import { AppShell } from "./app-shell";
@@ -25,7 +26,7 @@ function readyLoad(store: typeof useSettingsStore) {
 }
 
 function stubStores({ failCollections = false } = {}) {
-  for (const store of [useSettingsStore, useEnvironmentsStore] as const) {
+  for (const store of [useUiSettingsStore, useSettingsStore, useEnvironmentsStore] as const) {
     (store as typeof useSettingsStore).setState({
       status: "idle",
       error: null,
@@ -114,6 +115,13 @@ describe("AppShell", () => {
     ).toBe("History");
     await userEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
+  });
+
+  it("shows Appearance in the Settings section", async () => {
+    stubStores();
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeDefined();
   });
 
   it("hides the version when app_info fails", async () => {

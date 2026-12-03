@@ -32,6 +32,15 @@ pub fn run() {
             let cache_dir = paths.app_cache_dir()?;
             let state =
                 tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
+            // Set the window theme before the webview loads its page, so the
+            // first paint already uses the stored theme (ADR-0013).
+            let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.db))
+                .map(|settings| settings.theme)
+                .unwrap_or_else(|_| {
+                    log::warn!("startup: theme could not be read, following the system");
+                    models::settings::Theme::System
+                });
+            commands::settings::apply_window_theme(app, theme);
             app.manage(state);
             log::info!("startup: complete");
             Ok(())
@@ -70,6 +79,8 @@ pub fn run() {
             commands::response::response_reveal_saved_file,
             commands::settings::settings_get,
             commands::settings::settings_update,
+            commands::settings::ui_settings_get,
+            commands::settings::ui_settings_update,
             commands::tabs::tabs_load,
             commands::tabs::tabs_save,
         ])
