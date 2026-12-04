@@ -1,0 +1,190 @@
+import { Tabs } from "radix-ui";
+import { useState, type ReactNode } from "react";
+
+import { selectTabExecution, useTabsStore } from "@/features/tabs/store";
+import type { HttpResponse } from "@/lib/ipc/schemas/http";
+import { cn } from "@/lib/utils";
+import { formatBytes, formatDuration } from "@/lib/utils/format";
+
+import { bodyView } from "./pretty";
+import { ResponseActions } from "./response-actions";
+import { ResponseBody } from "./response-body";
+import { ResponseHeaders } from "./response-headers";
+import { statusColor } from "./status-style";
+
+type Section = "body" | "headers";
+type View = "pretty" | "raw";
+
+/** The active tab's send state and its last response. */
+export function ResponseViewer({ tabId }: { tabId: string }) {
+  const execution = useTabsStore((state) => selectTabExecution(state, tabId));
+  const { status, response, error } = execution;
+
+  return (
+    <section aria-label="Response" className="flex min-h-0 flex-1 flex-col">
+      {status === "sending" && <Notice>Sending…</Notice>}
+      {status === "cancelled" && <Notice>Request cancelled</Notice>}
+      {status === "error" && error && (
+        <p role="alert" className="border-b px-3 py-1.5 text-xs text-destructive">
+          {error.message}
+        </p>
+      )}
+      {response ? (
+        <ResponseDetails
+          tabId={tabId}
+          response={response}
+          savedPath={execution.savedPath}
+          sending={status === "sending"}
+        />
+      ) : (
+        status === "idle" && (
+          <p className="m-auto text-sm text-muted-foreground">
+            Send a request to see the response here.
+          </p>
+        )
+      )}
+    </section>
+  );
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return <p className="border-b px-3 py-1.5 text-xs text-muted-foreground">{children}</p>;
+}
+
+type DetailsProps = {
+  tabId: string;
+  response: HttpResponse;
+  savedPath: string | null;
+  sending: boolean;
+};
+
+function ResponseDetails({ tabId, response, savedPath, sending }: DetailsProps) {
+  // Per tab, in memory only.
+  const [sections, setSections] = useState<Record<string, Section>>({});
+  const section = sections[tabId] ?? "body";
+  const [view, setView] = useState<View>("pretty");
+  // An action error belongs to the response it happened on.
+  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
+
+  const { body } = response;
+  const text = body.kind === "text" ? body.text : "";
+  const shown = bodyView(response, text, body.kind === "text" && body.truncated);
+  const shownText = view === "pretty" && shown.pretty !== null ? shown.pretty : text;
+
+  return (
+    <div className={cn("flex min-h-0 flex-1 flex-col", sending && "opacity-50")}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-1.5 text-xs">
+        <span
+          data-testid="response-status"
+          className={cn("font-mono font-semibold", statusColor(response.status))}
+        >
+          {response.status} {response.statusText}
+        </span>
+        <span className="text-muted-foreground">{formatDuration(response.durationMs)}</span>
+        <span className="text-muted-foreground">{formatBytes(response.sizeBytes)}</span>
+        {response.tlsVerificationDisabled && (
+          <span className="text-amber-600 dark:text-amber-400">TLS verification is off</span>
+        )}
+        {response.unresolvedVariables.length > 0 && (
+          <span className="text-amber-600 dark:text-amber-400">
+            Unresolved variables: {response.unresolvedVariables.join(", ")}
+          </span>
+        )}
+      </div>
+      {actionError?.id === response.executionId && (
+        <p role="alert" className="border-b px-3 py-1.5 text-xs text-destructive">
+          {actionError.message}
+        </p>
+      )}
+      <Tabs.Root
+        value={section}
+        onValueChange={(value) => {
+          if (value === "body" || value === "headers") {
+            setSections({ ...sections, [tabId]: value });
+          }
+        }}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex h-8 shrink-0 items-stretch gap-3 border-b px-3">
+          <Tabs.List aria-label="Response sections" className="flex items-stretch gap-4">
+            <SectionTrigger value="body">Body</SectionTrigger>
+            <SectionTrigger value="headers">
+              Headers
+              <span className="rounded-sm bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
+                {response.headers.length}
+              </span>
+            </SectionTrigger>
+          </Tabs.List>
+          <div className="ml-auto flex items-center gap-2">
+            {section === "body" && shown.pretty !== null && (
+              <ViewSwitch view={view} onChange={setView} />
+            )}
+            <ResponseActions
+              tabId={tabId}
+              copyText={body.kind === "text" ? shownText : null}
+              savedPath={savedPath}
+              disabled={sending}
+              onError={(message) => {
+                setActionError(message === null ? null : { id: response.executionId, message });
+              }}
+            />
+          </div>
+        </div>
+        <Tabs.Content value="body" className="flex min-h-0 flex-1 flex-col outline-none">
+          <ResponseBody
+            body={body}
+            sizeBytes={response.sizeBytes}
+            text={shownText}
+            language={shown.language}
+          />
+        </Tabs.Content>
+        <Tabs.Content value="headers" className="min-h-0 flex-1 overflow-auto outline-none">
+          <ResponseHeaders headers={response.headers} />
+        </Tabs.Content>
+      </Tabs.Root>
+    </div>
+  );
+}
+
+function SectionTrigger({ value, children }: { value: Section; children: ReactNode }) {
+  return (
+    <Tabs.Trigger
+      value={value}
+      className={cn(
+        "relative flex items-center gap-1.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground",
+        "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full data-[state=active]:text-foreground data-[state=active]:after:bg-foreground",
+      )}
+    >
+      {children}
+    </Tabs.Trigger>
+  );
+}
+
+function ViewSwitch({ view, onChange }: { view: View; onChange: (view: View) => void }) {
+  return (
+    <div
+      role="group"
+      aria-label="Body view"
+      className="flex h-6 items-stretch rounded-md border p-0.5 text-[11px] font-medium"
+    >
+      {(["pretty", "raw"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={view === option}
+          onClick={() => {
+            onChange(option);
+          }}
+          className={cn(
+            "rounded-[4px] px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            view === option
+              ? "bg-muted text-foreground"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {option === "pretty" ? "Pretty" : "Raw"}
+        </button>
+      ))}
+    </div>
+  );
+}

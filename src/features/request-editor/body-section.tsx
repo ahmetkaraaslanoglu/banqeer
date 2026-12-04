@@ -2,9 +2,10 @@ import { ChevronDown, FileUp, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
 import { CodeEditor } from "@/components/editor/code-editor";
+import { languageForContentType } from "@/components/editor/languages";
 import type { RequestBody } from "@/lib/ipc/schemas/request";
 
-import { BODY_TYPES, RAW_CONTENT_TYPES, rawLanguage, switchBody } from "./body-types";
+import { BODY_TYPES, RAW_CONTENT_TYPES, switchBody } from "./body-types";
 import { KeyValueTable } from "./key-value-table";
 import { MultipartTable } from "./multipart-table";
 import { OptionMenu } from "./option-menu";
@@ -52,7 +53,7 @@ function BodyEditor({ body, onChange }: BodySectionProps) {
         <CodeEditor
           ariaLabel="Body"
           value={body.text}
-          language={body.type === "json" ? "json" : rawLanguage(body.contentType)}
+          language={body.type === "json" ? "json" : languageForContentType(body.contentType)}
           onChange={(text) => {
             onChange({ ...body, text });
           }}

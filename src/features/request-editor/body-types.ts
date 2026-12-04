@@ -1,4 +1,3 @@
-import type { CodeLanguage } from "@/components/editor/code-editor";
 import type { Auth, RequestBody } from "@/lib/ipc/schemas/request";
 
 export type BodyType = RequestBody["type"];
@@ -71,13 +70,4 @@ export function emptyAuth(type: AuthType): Auth {
     case "apiKey":
       return { type: "apiKey", key: "", value: "", in: "header" };
   }
-}
-
-/** Editor language for a raw body's content type. */
-export function rawLanguage(contentType: string): CodeLanguage {
-  const type = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (type === "text/html") return "html";
-  if (type.endsWith("/xml") || type.endsWith("+xml")) return "xml";
-  if (type.endsWith("/json") || type.endsWith("+json")) return "json";
-  return "text";
 }

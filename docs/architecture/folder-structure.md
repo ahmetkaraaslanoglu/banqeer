@@ -191,6 +191,11 @@ tree above:
   `option-menu.tsx`, `body-types.ts`, `pick-file.ts`; the controlled
   `components/editor/code-editor.tsx` with `highlight.ts`; and
   `app/use-app-info.ts`.
+  Task 0017 replaced `response-summary.tsx` with the response viewer in
+  `features/response-viewer/` (`response-viewer.tsx`, `response-body.tsx`,
+  `response-headers.tsx`, `response-actions.tsx`, `pretty.ts`), added
+  `app/split-pane.tsx` (editor / response split, share in
+  `app/navigation.ts`) and `components/editor/languages.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

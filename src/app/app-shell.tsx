@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { RequestEditor } from "@/features/request-editor/request-editor";
 import { UrlBar } from "@/features/request-editor/url-bar";
-import { ResponseSummary } from "@/features/response-viewer/response-summary";
+import { ResponseViewer } from "@/features/response-viewer/response-viewer";
 import { TabBar } from "@/features/tabs/tab-bar";
 import { useTabsStore } from "@/features/tabs/store";
 
@@ -11,6 +11,7 @@ import { Appearance } from "@/features/settings/appearance";
 
 import { ActivityBar } from "./activity-bar";
 import { sectionLabel, useNavigationStore } from "./navigation";
+import { SplitPane } from "./split-pane";
 import { retryFailed, startApp, useStartup } from "./startup";
 import { useThemeSync } from "./theme";
 import { useAppInfo } from "./use-app-info";
@@ -99,12 +100,7 @@ function ActiveTab() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <UrlBar key={tab.id} tab={tab} />
-      <div className="flex min-h-0 flex-1 basis-0 flex-col">
-        <RequestEditor tab={tab} />
-      </div>
-      <div className="flex min-h-0 flex-1 basis-0 flex-col border-t">
-        <ResponseSummary tabId={tab.id} />
-      </div>
+      <SplitPane top={<RequestEditor tab={tab} />} bottom={<ResponseViewer tabId={tab.id} />} />
     </div>
   );
 }
