@@ -1,10 +1,11 @@
 import { SendHorizontal, Square } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 
 import { selectTabExecution, useTabsStore, type Tab } from "@/features/tabs/store";
 import { cn } from "@/lib/utils";
 
 import { MethodPicker } from "./method-picker";
+import { applyUrlText, formatUrl, urlTextMatches } from "./url-sync";
 
 /** Method, URL, and Send / Cancel for one tab, as one compact bar. */
 export function UrlBar({ tab }: { tab: Tab }) {
@@ -13,6 +14,10 @@ export function UrlBar({ tab }: { tab: Tab }) {
   const cancel = useTabsStore((state) => state.cancel);
   const sending = useTabsStore((state) => selectTabExecution(state, tab.id).status === "sending");
   const { draft } = tab;
+  // What the user typed, kept while it still describes the draft (so `a=`
+  // is not rewritten to `a`); otherwise the field shows the draft.
+  const [typed, setTyped] = useState<string | null>(null);
+  const shown = typed !== null && urlTextMatches(draft, typed) ? typed : formatUrl(draft);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -37,9 +42,11 @@ export function UrlBar({ tab }: { tab: Tab }) {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          value={draft.url}
+          value={shown}
           onChange={(event) => {
-            updateDraft(tab.id, { ...draft, url: event.target.value });
+            const text = event.target.value;
+            setTyped(text);
+            updateDraft(tab.id, { ...draft, ...applyUrlText(draft, text) });
           }}
           onKeyDown={onKeyDown}
           className="min-w-0 flex-1 bg-transparent px-2.5 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground/70"

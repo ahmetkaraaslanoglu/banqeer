@@ -184,6 +184,13 @@ tree above:
   Task 0015 added themes: `app/theme.ts` and `app/initial-theme.ts`,
   `features/settings/ui-store.ts` and `appearance.tsx`, and `UiSettings` in
   the Rust settings modules.
+  Task 0016 added the request editor in `features/request-editor/`:
+  `request-editor.tsx` (section tabs), `url-sync.ts` (params ↔ URL),
+  `key-value-table.tsx`, `multipart-table.tsx`, `headers-section.tsx` with
+  `auto-headers.ts`, `body-section.tsx`, `auth-section.tsx`,
+  `option-menu.tsx`, `body-types.ts`, `pick-file.ts`; the controlled
+  `components/editor/code-editor.tsx` with `highlight.ts`; and
+  `app/use-app-info.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

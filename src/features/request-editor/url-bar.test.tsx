@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,7 +71,45 @@ describe("UrlBar", () => {
     expect(screen.getByRole("button", { name: "Method" }).textContent).toBe("PATCH");
     await userEvent.type(screen.getByRole("textbox", { name: "URL" }), "https://x.io/a?b=1");
     expect(currentTab().draft.method).toBe("PATCH");
-    expect(currentTab().draft.url).toBe("https://x.io/a?b=1");
+    expect(currentTab().draft.url).toBe("https://x.io/a");
+    expect(currentTab().draft.params).toEqual([{ key: "b", value: "1", enabled: true }]);
+  });
+
+  it("fills params while typing and keeps what the user typed", async () => {
+    render(<ConnectedUrlBar />);
+    const url = screen.getByRole("textbox", { name: "URL" });
+    await userEvent.type(url, "https://x.io?a=1&b=");
+    expect(url).toHaveProperty("value", "https://x.io?a=1&b=");
+    expect(currentTab().draft).toMatchObject({
+      url: "https://x.io",
+      params: [
+        { key: "a", value: "1", enabled: true },
+        { key: "b", value: "", enabled: true },
+      ],
+    });
+  });
+
+  it("shows params edited elsewhere and keeps disabled params", async () => {
+    render(<ConnectedUrlBar />);
+    const url = screen.getByRole("textbox", { name: "URL" });
+    await userEvent.type(url, "https://x.io?a=1");
+    act(() => {
+      useTabsStore.getState().updateDraft("t1", {
+        ...currentTab().draft,
+        params: [
+          { key: "a", value: "2", enabled: true },
+          { key: "off", value: "x", enabled: false },
+        ],
+      });
+    });
+    expect(url).toHaveProperty("value", "https://x.io?a=2");
+
+    await userEvent.type(url, "&c");
+    expect(currentTab().draft.params).toEqual([
+      { key: "a", value: "2", enabled: true },
+      { key: "off", value: "x", enabled: false },
+      { key: "c", value: "", enabled: true },
+    ]);
   });
 
   it("sends with the button and with Cmd/Ctrl+Enter", async () => {

@@ -1,6 +1,6 @@
 # 0015. Light and dark themes
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (settings in Rust, window theme, IPC,
   React)
 - Related ADRs: 0005, 0009, 0013
