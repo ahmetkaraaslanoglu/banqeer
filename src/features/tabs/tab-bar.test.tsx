@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useSaveAs } from "@/features/collections/tree-state";
 import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { useTabsStore, type Tab } from "./store";
@@ -88,7 +89,37 @@ describe("TabBar", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Close Create user" }));
-    await userEvent.click(screen.getByRole("button", { name: "Close tab" }));
+    await userEvent.click(screen.getByRole("button", { name: "Don't save" }));
+    expect(state().tabs.map((item) => item.id)).toEqual(["t1"]);
+  });
+
+  it("saves a scratch tab through Save as before closing", async () => {
+    render(<TabBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Close Create user" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    const saveAs = useSaveAs.getState();
+    expect(saveAs.tabId).toBe("t2");
+    expect(state().tabs).toHaveLength(2);
+    act(() => {
+      saveAs.afterSave?.();
+    });
+    expect(state().tabs.map((item) => item.id)).toEqual(["t1"]);
+    useSaveAs.getState().close();
+  });
+
+  it("saves a linked tab in place, then closes it", async () => {
+    const saveTab = vi.fn(() => Promise.resolve({} as never));
+    useTabsStore.setState({
+      tabs: [
+        clean,
+        { ...dirty, requestId: "r1", collectionId: "c1", savedDraft: createEmptyDraft() },
+      ],
+      saveTab,
+    });
+    render(<TabBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Close Create user" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(saveTab).toHaveBeenCalledWith("t2");
     expect(state().tabs.map((item) => item.id)).toEqual(["t1"]);
   });
 

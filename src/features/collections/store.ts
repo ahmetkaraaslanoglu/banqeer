@@ -41,6 +41,8 @@ export type CollectionsState = {
   deleteFolder: (id: string) => Promise<boolean>;
   duplicateFolder: (id: string) => Promise<FolderNode | null>;
   saveRequest: (input: SaveRequestInput) => Promise<SavedRequest | null>;
+  /** Renames a saved request, keeping its stored draft (not a tab's edits). */
+  renameRequest: (id: string, name: string) => Promise<SavedRequest | null>;
   deleteRequest: (id: string) => Promise<boolean>;
   duplicateRequest: (id: string) => Promise<SavedRequest | null>;
   moveItem: (input: MoveItemInput) => Promise<boolean>;
@@ -137,6 +139,17 @@ export const useCollectionsStore = create<CollectionsState>()((set, get) => {
     deleteFolder: (id) => succeeds(() => ipc.deleteFolder(id)),
     duplicateFolder: (id) => mutate(() => ipc.duplicateFolder(id)),
     saveRequest: (input) => mutate(() => ipc.saveRequest(input)),
+    renameRequest: (id, name) =>
+      mutate(async () => {
+        const stored = await ipc.getSavedRequest(id);
+        return ipc.saveRequest({
+          id,
+          collectionId: stored.collectionId,
+          folderId: stored.folderId,
+          name,
+          draft: stored.draft,
+        });
+      }),
     deleteRequest: (id) => succeeds(() => ipc.deleteSavedRequest(id)),
     duplicateRequest: (id) => mutate(() => ipc.duplicateRequest(id)),
     moveItem: (input) => succeeds(() => ipc.moveItem(input)),

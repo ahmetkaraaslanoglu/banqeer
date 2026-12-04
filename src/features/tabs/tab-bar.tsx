@@ -11,7 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { saveOrAsk } from "@/features/collections/save-tab";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { cn } from "@/lib/utils";
 
@@ -73,11 +74,23 @@ export function TabBar() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
+              className={buttonVariants({ variant: "outline" })}
               onClick={() => {
                 if (confirming) closeTab(confirming.id);
               }}
             >
-              Close tab
+              Don&apos;t save
+            </AlertDialogAction>
+            <AlertDialogAction
+              onClick={() => {
+                if (!confirming) return;
+                const id = confirming.id;
+                void saveOrAsk(id, () => {
+                  closeTab(id);
+                });
+              }}
+            >
+              Save
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
