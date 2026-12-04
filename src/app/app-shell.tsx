@@ -1,6 +1,10 @@
+import { X } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { CollectionTree } from "@/features/collections/collection-tree";
+import { SaveDialog } from "@/features/collections/save-dialog";
+import { useSaveShortcut } from "@/features/collections/save-tab";
 import { RequestEditor } from "@/features/request-editor/request-editor";
 import { UrlBar } from "@/features/request-editor/url-bar";
 import { ResponseViewer } from "@/features/response-viewer/response-viewer";
@@ -20,6 +24,7 @@ import { useAppInfo } from "./use-app-info";
 export function AppShell() {
   const startup = useStartup();
   useThemeSync();
+  useSaveShortcut();
 
   useEffect(() => {
     void startApp();
@@ -51,8 +56,10 @@ export function AppShell() {
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
         <TabBar />
+        <TabsError />
         <ActiveTab />
       </main>
+      <SaveDialog />
     </div>
   );
 }
@@ -68,13 +75,19 @@ function Sidebar() {
       aria-label="Sidebar"
       className="flex w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground"
     >
-      <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {sectionLabel(section)}
-      </h2>
-      {section === "settings" ? (
-        <Appearance />
+      {section === "collections" ? (
+        <CollectionTree />
       ) : (
-        <p className="px-3 py-2 text-sm text-muted-foreground">Coming soon</p>
+        <>
+          <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {sectionLabel(section)}
+          </h2>
+          {section === "settings" ? (
+            <Appearance />
+          ) : (
+            <p className="px-3 py-2 text-sm text-muted-foreground">Coming soon</p>
+          )}
+        </>
       )}
       {info && (
         <p data-testid="app-info" className="mt-auto px-3 py-2 text-xs text-muted-foreground">
@@ -101,6 +114,29 @@ function ActiveTab() {
     <div className="flex min-h-0 flex-1 flex-col">
       <UrlBar key={tab.id} tab={tab} />
       <SplitPane top={<RequestEditor tab={tab} />} bottom={<ResponseViewer tabId={tab.id} />} />
+    </div>
+  );
+}
+
+/** The last failed tab action (e.g. a save), until dismissed. */
+function TabsError() {
+  const error = useTabsStore((state) => state.error);
+  if (!error) return null;
+  return (
+    <div className="flex items-center gap-2 border-b bg-destructive/10 px-3 py-1 text-xs text-destructive">
+      <p role="alert" className="min-w-0 flex-1 truncate">
+        {error.message}
+      </p>
+      <button
+        type="button"
+        aria-label="Dismiss"
+        onClick={() => {
+          useTabsStore.setState({ error: null });
+        }}
+        className="flex size-5 items-center justify-center rounded-sm outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        <X aria-hidden className="size-3.5" />
+      </button>
     </div>
   );
 }

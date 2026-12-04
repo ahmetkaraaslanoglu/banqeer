@@ -196,6 +196,11 @@ tree above:
   `response-headers.tsx`, `response-actions.tsx`, `pretty.ts`), added
   `app/split-pane.tsx` (editor / response split, share in
   `app/navigation.ts`) and `components/editor/languages.ts`.
+  Task 0018 added the collections sidebar in `features/collections/`
+  (`collection-tree.tsx`, `item-menu.tsx`, `item-actions.ts`,
+  `rename-input.tsx`, `delete-dialog.tsx`, `move-dialog.tsx`,
+  `location-picker.tsx`, `save-dialog.tsx`, `save-tab.ts`, `tree.ts`,
+  `tree-state.ts`) and `components/ui/dialog.tsx`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

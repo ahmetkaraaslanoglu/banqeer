@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IpcError } from "@/lib/ipc/errors";
 import type { CollectionTree } from "@/lib/ipc/schemas/collection";
+import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { useCollectionsStore } from "./store";
 
@@ -123,5 +124,31 @@ describe("collections store", () => {
     await expect(state().updateFolder("f1", "F")).resolves.toEqual(folder);
     expect(state().error?.code).toBe("database");
     expect(state().saving).toBe(false);
+  });
+
+  it("renames a request with its stored draft", async () => {
+    const draft = { ...createEmptyDraft(), url: "https://stored" };
+    const stored = {
+      id: "r1",
+      collectionId: "c1",
+      folderId: "f1",
+      name: "Old",
+      sortOrder: 0,
+      draft,
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    ipc.getSavedRequest.mockResolvedValue(stored);
+    ipc.saveRequest.mockResolvedValue({ ...stored, name: "New" });
+    ipc.listCollections.mockResolvedValue([]);
+    const result = await state().renameRequest("r1", "New");
+    expect(ipc.saveRequest).toHaveBeenCalledWith({
+      id: "r1",
+      collectionId: "c1",
+      folderId: "f1",
+      name: "New",
+      draft,
+    });
+    expect(result?.name).toBe("New");
   });
 });

@@ -1,6 +1,6 @@
 # 0017. Response viewer
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React components, CodeMirror, store wiring)
 - Related ADRs: 0003, 0006, 0008, 0011, 0013
 - Related docs: `docs/product/mvp.md` (Responses),
