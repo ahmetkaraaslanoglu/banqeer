@@ -1,0 +1,222 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { IDLE_EXECUTION, useTabsStore, type TabExecution } from "@/features/tabs/store";
+import type { HttpResponse } from "@/lib/ipc/schemas/http";
+
+import { ResponseViewer } from "./response-viewer";
+import { statusColor } from "./status-style";
+
+vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
+
+function response(overrides: Partial<HttpResponse> = {}): HttpResponse {
+  return {
+    executionId: "e1",
+    status: 200,
+    statusText: "OK",
+    headers: [],
+    contentType: "application/json",
+    body: { kind: "text", text: '{"ok":true}', truncated: false },
+    sizeBytes: 1536,
+    durationMs: 1250,
+    unresolvedVariables: [],
+    tlsVerificationDisabled: false,
+    historyEntryId: null,
+    ...overrides,
+  };
+}
+
+function show(execution: Partial<TabExecution>) {
+  useTabsStore.setState({ executions: { t1: { ...IDLE_EXECUTION, ...execution } } });
+  render(<ResponseViewer tabId="t1" />);
+}
+
+const bodyText = () => screen.getByRole("textbox", { name: "Response body" }).textContent;
+
+describe("ResponseViewer", () => {
+  const saveResponseBody = vi.fn();
+  const revealSavedResponse = vi.fn();
+  const writeText = vi.fn<(text: string) => Promise<void>>();
+
+  beforeEach(() => {
+    saveResponseBody.mockReset();
+    revealSavedResponse.mockReset();
+    writeText.mockReset();
+    writeText.mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    useTabsStore.setState({ error: null, saveResponseBody, revealSavedResponse });
+  });
+
+  afterEach(() => {
+    cleanup();
+    useTabsStore.setState({ executions: {} });
+  });
+
+  it("invites to send when idle", () => {
+    show({});
+    expect(screen.getByText("Send a request to see the response here.")).toBeDefined();
+  });
+
+  it("shows status, time, size, and pretty JSON with a Raw switch", async () => {
+    show({ status: "done", response: response() });
+    expect(screen.getByTestId("response-status").textContent).toBe("200 OK");
+    expect(screen.getByText("1.25 s")).toBeDefined();
+    expect(screen.getByText("1.5 KB")).toBeDefined();
+    expect(bodyText()).toBe('{  "ok": true}');
+    expect(screen.getByRole("button", { name: "Pretty" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Raw" }));
+    expect(bodyText()).toBe('{"ok":true}');
+  });
+
+  it("shows invalid JSON raw without the switch", () => {
+    show({
+      status: "done",
+      response: response({ body: { kind: "text", text: "{oops", truncated: false } }),
+    });
+    expect(bodyText()).toBe("{oops");
+    expect(screen.queryByRole("group", { name: "Body view" })).toBeNull();
+  });
+
+  it("detects JSON without a content type, but not in other types", () => {
+    show({
+      status: "done",
+      response: response({
+        contentType: null,
+        body: { kind: "text", text: "[1]", truncated: false },
+      }),
+    });
+    expect(screen.getByRole("group", { name: "Body view" })).toBeDefined();
+    cleanup();
+
+    show({
+      status: "done",
+      response: response({
+        contentType: "text/html",
+        body: { kind: "text", text: "<b>{}</b>", truncated: false },
+      }),
+    });
+    expect(screen.queryByRole("group", { name: "Body view" })).toBeNull();
+    expect(bodyText()).toBe("<b>{}</b>");
+  });
+
+  it("marks truncated previews, binary and empty bodies, warnings", () => {
+    show({
+      status: "done",
+      response: response({
+        body: { kind: "text", text: '{"a":1', truncated: true },
+        unresolvedVariables: ["host", "token"],
+        tlsVerificationDisabled: true,
+      }),
+    });
+    expect(screen.getByText(/Preview truncated at 2 MB/)).toBeDefined();
+    expect(screen.queryByRole("group", { name: "Body view" })).toBeNull();
+    expect(screen.getByText("Unresolved variables: host, token")).toBeDefined();
+    expect(screen.getByText("TLS verification is off")).toBeDefined();
+    cleanup();
+
+    show({ status: "done", response: response({ body: { kind: "binary" } }) });
+    expect(screen.getByText(/Binary body \(1.5 KB\), not shown/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+    cleanup();
+
+    show({
+      status: "done",
+      response: response({ body: { kind: "text", text: "", truncated: false } }),
+    });
+    expect(screen.getByText("This response has no body.")).toBeDefined();
+  });
+
+  it("lists headers in order with duplicates", async () => {
+    show({
+      status: "done",
+      response: response({
+        headers: [
+          { key: "set-cookie", value: "a=1" },
+          { key: "content-type", value: "application/json" },
+          { key: "set-cookie", value: "b=2" },
+        ],
+      }),
+    });
+    await userEvent.click(screen.getByRole("tab", { name: /Headers\s*3/ }));
+    const table = screen.getByRole("table", { name: "Response headers" });
+    const rows = Array.from(table.querySelectorAll("tr")).map((row) => row.textContent);
+    expect(rows).toEqual(["set-cookiea=1", "content-typeapplication/json", "set-cookieb=2"]);
+    cleanup();
+
+    show({ status: "done", response: response() });
+    await userEvent.click(screen.getByRole("tab", { name: /Headers\s*0/ }));
+    expect(screen.getByText("No headers.")).toBeDefined();
+  });
+
+  it("copies the shown text", async () => {
+    show({ status: "done", response: response() });
+    await userEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith('{\n  "ok": true\n}');
+    expect(screen.getByRole("button", { name: "Copied" })).toBeDefined();
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await userEvent.click(screen.getByRole("button", { name: "Raw" }));
+    await userEvent.click(screen.getByRole("button", { name: /Cop/ }));
+    expect(screen.getByRole("alert").textContent).toBe("Could not copy.");
+  });
+
+  it("saves, ignores a cancelled dialog, and shows failures", async () => {
+    saveResponseBody.mockResolvedValueOnce(null);
+    show({ status: "done", response: response() });
+    await userEvent.click(screen.getByRole("button", { name: "Save to file" }));
+    expect(saveResponseBody).toHaveBeenCalledWith("t1");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    saveResponseBody.mockImplementationOnce(() => {
+      useTabsStore.setState({ error: { code: "not_found", message: "Send the request again." } });
+      return Promise.resolve(null);
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Save to file" }));
+    expect(screen.getByRole("alert").textContent).toBe("Send the request again.");
+  });
+
+  it("reveals a saved file", async () => {
+    revealSavedResponse.mockResolvedValueOnce(true).mockImplementationOnce(() => {
+      useTabsStore.setState({ error: { code: "io", message: "Could not open the folder." } });
+      return Promise.resolve(false);
+    });
+    show({ status: "done", response: response(), savedPath: "/tmp/response.json" });
+    const button = screen.getByRole("button", { name: "Show in Folder" });
+    expect(button.getAttribute("title")).toBe("/tmp/response.json");
+    await userEvent.click(button);
+    expect(revealSavedResponse).toHaveBeenCalledWith("t1");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(button);
+    expect(screen.getByRole("alert").textContent).toBe("Could not open the folder.");
+  });
+
+  it("shows sending (actions disabled), cancelled, and error states", () => {
+    show({ status: "sending", executionId: "e2", response: response(), savedPath: "/x" });
+    expect(screen.getByText("Sending…")).toBeDefined();
+    expect(screen.getByTestId("response-status")).toBeDefined();
+    for (const name of ["Copy", "Save to file", "Show in Folder"]) {
+      expect(screen.getByRole("button", { name })).toHaveProperty("disabled", true);
+    }
+    cleanup();
+
+    show({ status: "cancelled", response: response() });
+    expect(screen.getByText("Request cancelled")).toBeDefined();
+    cleanup();
+
+    show({ status: "error", error: { code: "network", message: "Could not connect." } });
+    expect(screen.getByRole("alert").textContent).toBe("Could not connect.");
+    expect(screen.queryByText("Send a request to see the response here.")).toBeNull();
+  });
+
+  it("colors status codes by class", () => {
+    expect(statusColor(204)).toContain("emerald");
+    expect(statusColor(301)).toContain("sky");
+    expect(statusColor(404)).toContain("amber");
+    expect(statusColor(503)).toContain("red");
+    expect(statusColor(101)).toContain("muted");
+  });
+});

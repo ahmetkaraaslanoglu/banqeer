@@ -1,6 +1,6 @@
 # 0016. Request editor: params, headers, body, auth
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React components, CodeMirror, URL sync)
 - Related ADRs: 0003, 0005, 0007, 0011, 0013
 - Related docs: `docs/product/mvp.md` (Requests),
