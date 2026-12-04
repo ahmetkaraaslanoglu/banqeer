@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { RequestEditor } from "@/features/request-editor/request-editor";
 import { UrlBar } from "@/features/request-editor/url-bar";
 import { ResponseSummary } from "@/features/response-viewer/response-summary";
 import { TabBar } from "@/features/tabs/tab-bar";
 import { useTabsStore } from "@/features/tabs/store";
-import { getAppInfo } from "@/lib/ipc/commands/app";
-import type { AppInfo } from "@/lib/ipc/schemas/app";
 
 import { Appearance } from "@/features/settings/appearance";
 
@@ -14,6 +13,7 @@ import { ActivityBar } from "./activity-bar";
 import { sectionLabel, useNavigationStore } from "./navigation";
 import { retryFailed, startApp, useStartup } from "./startup";
 import { useThemeSync } from "./theme";
+import { useAppInfo } from "./use-app-info";
 
 /** The application: startup loading, then sidebar and the active tab. */
 export function AppShell() {
@@ -59,20 +59,7 @@ export function AppShell() {
 function Sidebar() {
   const section = useNavigationStore((state) => state.section);
   const open = useNavigationStore((state) => state.sidebarOpen);
-  const [info, setInfo] = useState<AppInfo | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    getAppInfo().then(
-      (result) => {
-        if (current) setInfo(result);
-      },
-      () => undefined,
-    );
-    return () => {
-      current = false;
-    };
-  }, []);
+  const info = useAppInfo();
 
   if (!open) return null;
   return (
@@ -111,8 +98,13 @@ function ActiveTab() {
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <UrlBar tab={tab} />
-      <ResponseSummary tabId={tab.id} />
+      <UrlBar key={tab.id} tab={tab} />
+      <div className="flex min-h-0 flex-1 basis-0 flex-col">
+        <RequestEditor tab={tab} />
+      </div>
+      <div className="flex min-h-0 flex-1 basis-0 flex-col border-t">
+        <ResponseSummary tabId={tab.id} />
+      </div>
     </div>
   );
 }
