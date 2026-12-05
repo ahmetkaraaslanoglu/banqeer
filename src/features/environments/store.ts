@@ -24,6 +24,8 @@ export type EnvironmentsState = {
   remove: (id: string) => Promise<boolean>;
   /** Activates `id` or clears the active environment; returns whether it succeeded. */
   setActive: (id: string | null) => Promise<boolean>;
+  /** Forgets the last error (e.g. once a dialog shows it on its fields). */
+  clearError: () => void;
 };
 
 function toAppError(error: unknown): AppError {
@@ -104,6 +106,10 @@ export const useEnvironmentsStore = create<EnvironmentsState>()((set) => {
           }));
         },
       ),
+
+    clearError: () => {
+      set({ error: null });
+    },
   };
 });
 

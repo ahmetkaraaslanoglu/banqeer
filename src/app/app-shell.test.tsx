@@ -7,6 +7,7 @@ import { useEnvironmentsStore } from "@/features/environments/store";
 import { useSettingsStore } from "@/features/settings/store";
 import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
+import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { AppShell } from "./app-shell";
 import { useNavigationStore } from "./navigation";
@@ -115,6 +116,55 @@ describe("AppShell", () => {
     ).toBe("History");
     await userEvent.click(screen.getByRole("button", { name: "Hide sidebar" }));
     expect(screen.queryByRole("complementary", { name: "Sidebar" })).toBeNull();
+  });
+
+  it("shows the environments list in the Environments section", async () => {
+    stubStores();
+    useEnvironmentsStore.setState({ environments: [] });
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Environments" }));
+    expect(screen.getByText("No environments yet.")).toBeDefined();
+  });
+
+  it("highlights variables of the active tab with the active environment", async () => {
+    stubStores();
+    useEnvironmentsStore.setState({
+      environments: [
+        {
+          id: "e1",
+          name: "Local",
+          isActive: true,
+          variables: [{ id: "v1", key: "host", value: "h", isSecret: false, enabled: true }],
+        },
+      ],
+    });
+    useTabsStore.setState({
+      load: vi.fn(() => {
+        useTabsStore.setState({
+          status: "ready",
+          tabs: [
+            {
+              id: "t1",
+              requestId: null,
+              collectionId: null,
+              folderId: null,
+              title: "Untitled request",
+              draft: { ...createEmptyDraft(), url: "{{host}}/{{missing}}" },
+              savedDraft: null,
+            },
+          ],
+          activeTabId: "t1",
+        });
+        return Promise.resolve();
+      }),
+    });
+    const { container } = render(<AppShell />);
+    await screen.findByRole("textbox", { name: "URL" });
+    const marks = [...container.querySelectorAll<HTMLElement>("main [data-variable]")];
+    expect(marks.map((node) => [node.textContent, node.dataset["variable"]])).toEqual([
+      ["{{host}}", "resolved"],
+      ["{{missing}}", "unresolved"],
+    ]);
   });
 
   it("shows Appearance in the Settings section", async () => {

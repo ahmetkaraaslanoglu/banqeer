@@ -7,6 +7,20 @@ import type { RequestBody } from "@/lib/ipc/schemas/request";
 
 import { BodySection } from "./body-section";
 
+import { VariablesContext, type VariableResolver } from "@/components/editor/variables";
+
+const resolveVariable: VariableResolver = (name) =>
+  name === "baseUrl"
+    ? { status: "resolved", preview: "https://httpbin.org" }
+    : { status: "unresolved", preview: "Not defined in Local" };
+
+function highlighted(container: ParentNode) {
+  return [...container.querySelectorAll<HTMLElement>("[data-variable]")].map((node) => [
+    node.textContent,
+    node.dataset["variable"],
+  ]);
+}
+
 const pickFileMock = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
 vi.mock("./pick-file", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./pick-file")>()),
@@ -111,5 +125,15 @@ describe("BodySection", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Clear file" }));
     expect(latest).toEqual({ type: "binary", filePath: null });
+  });
+
+  it("highlights variables in the body editor", () => {
+    render(
+      <VariablesContext.Provider value={resolveVariable}>
+        <Harness initial={{ type: "json", text: '{"url": "{{baseUrl}}"}' }} />
+      </VariablesContext.Provider>,
+    );
+    const editor = screen.getByRole("textbox", { name: "Body" });
+    expect(highlighted(editor)).toEqual([["{{baseUrl}}", "resolved"]]);
   });
 });

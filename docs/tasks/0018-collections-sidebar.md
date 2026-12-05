@@ -1,6 +1,6 @@
 # 0018. Collections sidebar and save UI
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React tree, dialogs, store wiring)
 - Related ADRs: 0004, 0005, 0011
 - Related docs: `docs/product/mvp.md` (Organization),

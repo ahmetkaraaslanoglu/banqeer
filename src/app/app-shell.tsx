@@ -1,10 +1,13 @@
 import { X } from "lucide-react";
 import { useEffect } from "react";
 
+import { VariablesContext } from "@/components/editor/variables";
 import { Button } from "@/components/ui/button";
 import { CollectionTree } from "@/features/collections/collection-tree";
 import { SaveDialog } from "@/features/collections/save-dialog";
 import { useSaveShortcut } from "@/features/collections/save-tab";
+import { EnvironmentList } from "@/features/environments/environment-list";
+import { useVariableResolver } from "@/features/environments/variables";
 import { RequestEditor } from "@/features/request-editor/request-editor";
 import { UrlBar } from "@/features/request-editor/url-bar";
 import { ResponseViewer } from "@/features/response-viewer/response-viewer";
@@ -77,6 +80,8 @@ function Sidebar() {
     >
       {section === "collections" ? (
         <CollectionTree />
+      ) : section === "environments" ? (
+        <EnvironmentList />
       ) : (
         <>
           <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -101,6 +106,7 @@ function Sidebar() {
 function ActiveTab() {
   const tab = useTabsStore((state) => state.tabs.find((entry) => entry.id === state.activeTabId));
   const newTab = useTabsStore((state) => state.newTab);
+  const variables = useVariableResolver();
 
   if (!tab) {
     return (
@@ -111,10 +117,12 @@ function ActiveTab() {
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <UrlBar key={tab.id} tab={tab} />
-      <SplitPane top={<RequestEditor tab={tab} />} bottom={<ResponseViewer tabId={tab.id} />} />
-    </div>
+    <VariablesContext.Provider value={variables}>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <UrlBar key={tab.id} tab={tab} />
+        <SplitPane top={<RequestEditor tab={tab} />} bottom={<ResponseViewer tabId={tab.id} />} />
+      </div>
+    </VariablesContext.Provider>
   );
 }
 

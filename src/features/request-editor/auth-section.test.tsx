@@ -7,6 +7,20 @@ import type { Auth } from "@/lib/ipc/schemas/request";
 
 import { AuthSection } from "./auth-section";
 
+import { VariablesContext, type VariableResolver } from "@/components/editor/variables";
+
+const resolveVariable: VariableResolver = (name) =>
+  name === "baseUrl"
+    ? { status: "resolved", preview: "https://httpbin.org" }
+    : { status: "unresolved", preview: "Not defined in Local" };
+
+function highlighted(container: ParentNode) {
+  return [...container.querySelectorAll<HTMLElement>("[data-variable]")].map((node) => [
+    node.textContent,
+    node.dataset["variable"],
+  ]);
+}
+
 let latest: Auth | null = null;
 
 function Harness({ initial }: { initial: Auth }) {
@@ -69,5 +83,19 @@ describe("AuthSection", () => {
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Query params" }));
     expect(latest).toEqual({ type: "apiKey", key: "X-Key", value: "v", in: "query" });
     expect(screen.getByText("Added as the last query parameter.")).toBeDefined();
+  });
+
+  it("highlights variables in auth fields, never in a masked one", async () => {
+    const { container } = render(
+      <VariablesContext.Provider value={resolveVariable}>
+        <Harness initial={{ type: "basic", username: "{{baseUrl}}", password: "{{id}}" }} />
+      </VariablesContext.Provider>,
+    );
+    expect(highlighted(container)).toEqual([["{{baseUrl}}", "resolved"]]);
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(highlighted(container)).toEqual([
+      ["{{baseUrl}}", "resolved"],
+      ["{{id}}", "unresolved"],
+    ]);
   });
 });

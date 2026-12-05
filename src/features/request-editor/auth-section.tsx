@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
+import { VariableInput } from "@/components/editor/variable-input";
 import type { Auth } from "@/lib/ipc/schemas/request";
 
 import { AUTH_TYPES, emptyAuth } from "./body-types";
@@ -136,7 +137,8 @@ function Field({ label, value, onChange, secret = false }: FieldProps) {
         {label}
       </label>
       <div className="flex h-7 min-w-0 flex-1 items-stretch rounded-md border bg-muted/40 focus-within:border-ring focus-within:bg-background">
-        <input
+        <VariableInput
+          containerClassName="flex-1"
           id={id}
           type={secret && !shown ? "password" : "text"}
           value={value}

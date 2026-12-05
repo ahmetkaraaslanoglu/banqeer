@@ -3,6 +3,7 @@ import { DropdownMenu } from "radix-ui";
 
 import { CodeEditor } from "@/components/editor/code-editor";
 import { languageForContentType } from "@/components/editor/languages";
+import { useVariables } from "@/components/editor/variables";
 import type { RequestBody } from "@/lib/ipc/schemas/request";
 
 import { BODY_TYPES, RAW_CONTENT_TYPES, switchBody } from "./body-types";
@@ -44,6 +45,7 @@ export function BodySection({ body, onChange }: BodySectionProps) {
 }
 
 function BodyEditor({ body, onChange }: BodySectionProps) {
+  const variables = useVariables();
   switch (body.type) {
     case "none":
       return <p className="py-2 text-xs text-muted-foreground">This request has no body.</p>;
@@ -52,6 +54,7 @@ function BodyEditor({ body, onChange }: BodySectionProps) {
       return (
         <CodeEditor
           ariaLabel="Body"
+          variables={variables}
           value={body.text}
           language={body.type === "json" ? "json" : languageForContentType(body.contentType)}
           onChange={(text) => {

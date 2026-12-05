@@ -7,6 +7,20 @@ import type { KeyValue } from "@/lib/ipc/schemas/request";
 
 import { KeyValueTable } from "./key-value-table";
 
+import { VariablesContext, type VariableResolver } from "@/components/editor/variables";
+
+const resolveVariable: VariableResolver = (name) =>
+  name === "baseUrl"
+    ? { status: "resolved", preview: "https://httpbin.org" }
+    : { status: "unresolved", preview: "Not defined in Local" };
+
+function highlighted(container: ParentNode) {
+  return [...container.querySelectorAll<HTMLElement>("[data-variable]")].map((node) => [
+    node.textContent,
+    node.dataset["variable"],
+  ]);
+}
+
 let latest: KeyValue[] = [];
 
 function Harness({ initial, notes }: { initial: KeyValue[]; notes?: Record<number, string> }) {
@@ -95,5 +109,17 @@ describe("KeyValueTable", () => {
     render(<KeyValueTable rows={[]} label="Header" onChange={onChange} />);
     expect(screen.getByRole("group", { name: "Headers" })).toBeDefined();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("highlights variables in keys and values", () => {
+    const { container } = render(
+      <VariablesContext.Provider value={resolveVariable}>
+        <Harness initial={[{ key: "X-{{id}}", value: "{{baseUrl}}", enabled: true }]} />
+      </VariablesContext.Provider>,
+    );
+    expect(highlighted(container)).toEqual([
+      ["{{id}}", "unresolved"],
+      ["{{baseUrl}}", "resolved"],
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 import { Check, Lock, X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { VariableInput } from "@/components/editor/variable-input";
 import type { KeyValue } from "@/lib/ipc/schemas/request";
 import { cn } from "@/lib/utils";
 
@@ -183,8 +184,9 @@ export function CellInput({
   ...rest
 }: CellInputProps) {
   return (
-    <input
+    <VariableInput
       type={type}
+      containerClassName="w-full"
       aria-label={rest["aria-label"]}
       placeholder={placeholder}
       value={value}

@@ -144,4 +144,10 @@ describe("environments store", () => {
     expect(selectActiveEnvironment({ ...base, environments: [prod] })).toBeNull();
     expect(selectActiveEnvironmentId({ ...base, environments: [] })).toBeNull();
   });
+
+  it("clearError forgets the last error", () => {
+    useEnvironmentsStore.setState({ error: { code: "conflict", message: "Taken." } });
+    state().clearError();
+    expect(state().error).toBeNull();
+  });
 });
