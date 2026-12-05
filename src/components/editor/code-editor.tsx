@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 
 import { autoClosePairs } from "./auto-close";
 import { themedHighlightStyle } from "./highlight";
+import { variableHighlighting, type VariableResolver } from "./variables";
 
 export type CodeLanguage = "json" | "xml" | "html" | "text";
 
@@ -35,6 +36,8 @@ type CodeEditorProps = {
   readOnly?: boolean;
   placeholder?: string;
   className?: string;
+  /** Highlights `{{name}}` tokens with hover previews (request editors only). */
+  variables?: VariableResolver | null;
 };
 
 function languageExtension(language: CodeLanguage): Extension {
@@ -97,12 +100,14 @@ export function CodeEditor({
   readOnly = false,
   placeholder,
   className,
+  variables = null,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const languageSlot = useRef(new Compartment());
   const readOnlySlot = useRef(new Compartment());
+  const variablesSlot = useRef(new Compartment());
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -134,6 +139,7 @@ export function CodeEditor({
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           languageSlot.current.of(languageExtension(language)),
           readOnlySlot.current.of(EditorState.readOnly.of(readOnly)),
+          variablesSlot.current.of(variables ? variableHighlighting(variables) : []),
           placeholder ? placeholderExtension(placeholder) : [],
           EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
           EditorView.updateListener.of((update) => {
@@ -175,6 +181,12 @@ export function CodeEditor({
       effects: readOnlySlot.current.reconfigure(EditorState.readOnly.of(readOnly)),
     });
   }, [readOnly]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: variablesSlot.current.reconfigure(variables ? variableHighlighting(variables) : []),
+    });
+  }, [variables]);
 
   return <div ref={hostRef} className={cn("min-h-0 overflow-hidden", className)} />;
 }

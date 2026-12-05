@@ -7,6 +7,20 @@ import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { UrlBar } from "./url-bar";
 
+import { VariablesContext, type VariableResolver } from "@/components/editor/variables";
+
+const resolveVariable: VariableResolver = (name) =>
+  name === "baseUrl"
+    ? { status: "resolved", preview: "https://httpbin.org" }
+    : { status: "unresolved", preview: "Not defined in Local" };
+
+function highlighted(container: ParentNode) {
+  return [...container.querySelectorAll<HTMLElement>("[data-variable]")].map((node) => [
+    node.textContent,
+    node.dataset["variable"],
+  ]);
+}
+
 vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
 
 const send = vi.fn(() => Promise.resolve());
@@ -135,5 +149,18 @@ describe("UrlBar", () => {
 
     await userEvent.type(screen.getByRole("textbox", { name: "URL" }), "{Meta>}{Enter}{/Meta}");
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("highlights variables in the URL", async () => {
+    const { container } = render(
+      <VariablesContext.Provider value={resolveVariable}>
+        <ConnectedUrlBar />
+      </VariablesContext.Provider>,
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "URL" }), "{{{{baseUrl}}/{{{{id}}");
+    expect(highlighted(container)).toEqual([
+      ["{{baseUrl}}", "resolved"],
+      ["{{id}}", "unresolved"],
+    ]);
   });
 });

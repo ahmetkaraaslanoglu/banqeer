@@ -1,6 +1,7 @@
 import { SendHorizontal, Square } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { VariableInput } from "@/components/editor/variable-input";
 import { selectTabExecution, useTabsStore, type Tab } from "@/features/tabs/store";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +37,8 @@ export function UrlBar({ tab }: { tab: Tab }) {
           }}
           className="border-r"
         />
-        <input
+        <VariableInput
+          containerClassName="flex-1"
           aria-label="URL"
           placeholder="Enter URL or paste text"
           spellCheck={false}

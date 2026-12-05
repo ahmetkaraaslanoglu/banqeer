@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { saveOrAsk } from "@/features/collections/save-tab";
+import { EnvironmentPicker } from "@/features/environments/environment-picker";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,8 @@ export function TabBar() {
       >
         <Plus />
       </Button>
+      <div className="flex-1" />
+      <EnvironmentPicker />
       <AlertDialog
         open={confirming !== null}
         onOpenChange={(open) => {

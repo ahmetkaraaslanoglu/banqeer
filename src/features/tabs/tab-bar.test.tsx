@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSaveAs } from "@/features/collections/tree-state";
+import { useEnvironmentsStore } from "@/features/environments/store";
 import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { useTabsStore, type Tab } from "./store";
@@ -128,5 +129,11 @@ describe("TabBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "New tab" }));
     expect(state().tabs).toHaveLength(3);
     expect(state().activeTabId).toBe(state().tabs[2]?.id);
+  });
+
+  it("shows the environment picker at the end of the row", () => {
+    useEnvironmentsStore.setState({ environments: [] });
+    render(<TabBar />);
+    expect(screen.getByRole("button", { name: "Environment" }).textContent).toBe("No environment");
   });
 });

@@ -108,6 +108,10 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* Thin, theme-colored scrollbars where the OS draws classic ones
+       (Windows WebView2, Linux WebKitGTK); macOS keeps its overlay bars. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
   }
   html,
   body,

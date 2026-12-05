@@ -201,6 +201,12 @@ tree above:
   `rename-input.tsx`, `delete-dialog.tsx`, `move-dialog.tsx`,
   `location-picker.tsx`, `save-dialog.tsx`, `save-tab.ts`, `tree.ts`,
   `tree-state.ts`) and `components/ui/dialog.tsx`.
+  Task 0019 added the environments UI in `features/environments/`
+  (`environment-list.tsx`, `environment-editor.tsx`, `editor-errors.ts`,
+  `environment-picker.tsx`, `variables.ts`, `names.ts`) and `{{variable}}`
+  highlighting in `components/editor/` (`variable-input.tsx` for
+  single-line fields, `variables.ts` for the shared context, colors, and the
+  CodeMirror extension).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
