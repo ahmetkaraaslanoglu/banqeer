@@ -11,7 +11,9 @@ const resolve: VariableResolver = (name) =>
     ? { status: "resolved", preview: "https://httpbin.org" }
     : name === "token"
       ? { status: "resolved", preview: "••••••" }
-      : { status: "unresolved", preview: "Not defined in Local" };
+      : name === "clientId"
+        ? { status: "resolved", preview: "c1", source: "from Buca" }
+        : { status: "unresolved", preview: "Not defined in Local" };
 
 function Field({ initial, type }: { initial: string; type?: "text" | "password" }) {
   const [value, setValue] = useState(initial);
@@ -112,5 +114,11 @@ describe("VariableInput", () => {
 
     fireEvent.mouseDown(token, { clientX: 170 });
     expect(input.selectionStart).toBe(13);
+  });
+
+  it("shows where an inherited value comes from", async () => {
+    const { container } = renderField("{{clientId}}");
+    await userEvent.hover(container.querySelector("[data-variable]") as HTMLElement);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("{{clientId}}c1from Buca");
   });
 });

@@ -51,6 +51,9 @@ their own machine.
 - Key/value variables referenced as `{{name}}` (ADR-0007), with a secret
   flag that masks the value in the UI
 - Variable resolution in URL, params, headers, body, and auth fields
+- Environment groups (ADR-0014): environments can be grouped (e.g. one group
+  per institution); a group's variables are inherited by its environments,
+  and an environment's own variable with the same key wins
 
 ### History
 - Automatic record of sent requests with their responses (metadata at minimum)

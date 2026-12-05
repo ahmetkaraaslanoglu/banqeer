@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import type { Environment } from "@/lib/ipc/schemas/environment";
+import type { Environment, EnvironmentGroup } from "@/lib/ipc/schemas/environment";
 
-import { describeVariable, lookupVariable, previewText, SECRET_MASK } from "./variables";
+import {
+  describeVariable,
+  lookupVariable,
+  previewText,
+  SECRET_MASK,
+  sourceText,
+} from "./variables";
 
 const local: Environment = {
   id: "e1",
+  groupId: null,
   name: "Local",
   isActive: true,
   variables: [
@@ -21,6 +28,8 @@ describe("lookupVariable", () => {
       status: "resolved",
       value: "https://httpbin.org",
       secret: false,
+      source: "environment",
+      groupName: null,
     });
   });
 
@@ -47,7 +56,62 @@ describe("previewText", () => {
 
   it("never puts a secret value into a description", () => {
     const info = describeVariable("token", local);
-    expect(info).toEqual({ status: "resolved", preview: SECRET_MASK });
+    expect(info).toEqual({ status: "resolved", preview: SECRET_MASK, source: null });
     expect(JSON.stringify(info)).not.toContain("s3cr3t");
+  });
+});
+
+describe("group variables", () => {
+  const buca: EnvironmentGroup = {
+    id: "g1",
+    name: "Buca",
+    variables: [
+      { id: "g1v1", key: "clientId", value: "c1", isSecret: false, enabled: true },
+      { id: "g1v2", key: "baseUrl", value: "https://buca.test", isSecret: false, enabled: true },
+      { id: "g1v3", key: "clientSecret", value: "group-secret", isSecret: true, enabled: true },
+      { id: "g1v4", key: "old", value: "from-group", isSecret: false, enabled: true },
+      { id: "g1v5", key: "off", value: "x", isSecret: false, enabled: false },
+    ],
+  };
+  const grouped = { ...local, groupId: "g1" };
+
+  it("falls back to the group, and the environment wins on the same key", () => {
+    expect(lookupVariable("clientId", grouped, buca)).toEqual({
+      status: "resolved",
+      value: "c1",
+      secret: false,
+      source: "group",
+      groupName: "Buca",
+    });
+    expect(lookupVariable("baseUrl", grouped, buca)).toMatchObject({
+      value: "https://httpbin.org",
+      source: "environment",
+    });
+  });
+
+  it("lets a disabled environment variable fall through to the group", () => {
+    expect(lookupVariable("old", grouped, buca)).toMatchObject({
+      value: "from-group",
+      source: "group",
+    });
+  });
+
+  it("skips disabled group variables", () => {
+    expect(lookupVariable("off", grouped, buca)).toEqual({
+      status: "unresolved",
+      environmentName: "Local",
+    });
+  });
+
+  it("describes inherited values with their source, secrets masked", () => {
+    expect(describeVariable("clientId", grouped, buca)).toEqual({
+      status: "resolved",
+      preview: "c1",
+      source: "from Buca",
+    });
+    const secret = describeVariable("clientSecret", grouped, buca);
+    expect(secret.preview).toBe(SECRET_MASK);
+    expect(JSON.stringify(secret)).not.toContain("group-secret");
+    expect(sourceText(lookupVariable("token", grouped, buca))).toBeNull();
   });
 });

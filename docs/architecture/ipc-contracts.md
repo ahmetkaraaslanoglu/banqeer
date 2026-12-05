@@ -144,8 +144,10 @@ type CollectionTree = Collection & { folders: FolderNode[]; requests: RequestSum
 type EnvironmentVariable = { id: string | null;   // null when new
                              key: string; value: string; isSecret: boolean;
                              enabled: boolean };
-type Environment = { id: string | null; name: string; isActive: boolean;
-                     variables: EnvironmentVariable[] };
+type Environment = { id: string | null; groupId: string | null; name: string;
+                     isActive: boolean; variables: EnvironmentVariable[] };
+type EnvironmentGroup = { id: string | null; name: string;      // ADR-0014
+                          variables: EnvironmentVariable[] };
 
 type HistoryEntrySummary = { id: string; method: HttpMethod; url: string;
                              statusCode: number | null; durationMs: number | null;
@@ -333,6 +335,9 @@ Fixtures: `fixtures/ipc/collection_tree.json`,
 | `environment_save` | `Environment` | `Environment` |
 | `environment_delete` | `{ id }` | `void` |
 | `environment_set_active` | `{ id: string \| null }` | `void` |
+| `environment_group_list` | none | `EnvironmentGroup[]` (with variables) |
+| `environment_group_save` | `{ group: EnvironmentGroup }` | `EnvironmentGroup` |
+| `environment_group_delete` | `{ id }` | `void` |
 
 Added in task 0005. Arguments: `environment_save { environment }`,
 `environment_delete { id }`, `environment_set_active { id }` (`id` may be
@@ -350,12 +355,22 @@ Added in task 0005. Arguments: `environment_save { environment }`,
   id; a failed `set_active` changes nothing.
 - Outputs always carry ids (the frontend parses them with
   `StoredEnvironmentSchema`).
+- Groups (task 0020, ADR-0014): `environment_save` with an unknown
+  `groupId` → `not_found` (`field = "groupId"`); a new environment, or one
+  whose `groupId` changes, is placed last in its group; names are unique per
+  group (`conflict`, `field = "name"`). `environment_group_save` validates
+  like `environment_save` (`name`, `variables.<index>.key|id`), `conflict`
+  on a duplicate group name, `not_found` for an unknown id; new groups are
+  placed last. `environment_group_delete` deletes the group, its
+  environments, and their variables (`not_found` for an unknown id).
+  `http_execute` / `curl_export` resolve with the group's enabled variables
+  and the environment's enabled variables on top.
 
 Rust: `src-tauri/src/models/environment.rs`, `db/environments.rs`
 (`load_variables` feeds `http_execute`), `commands/environments.rs`.
 Frontend: `src/lib/ipc/schemas/environment.ts`,
 `src/lib/ipc/commands/environments.ts`, `src/features/environments/store.ts`.
-Fixture: `fixtures/ipc/environment.json`.
+Fixtures: `fixtures/ipc/environment.json`, `fixtures/ipc/environment_group.json`.
 
 ### History
 | Command | Input | Output |

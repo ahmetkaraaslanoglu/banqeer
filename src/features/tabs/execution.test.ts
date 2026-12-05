@@ -131,7 +131,7 @@ describe("tab execution", () => {
 
   it("sends the current draft with the active environment", async () => {
     useEnvironmentsStore.setState({
-      environments: [{ id: "env1", name: "Dev", isActive: true, variables: [] }],
+      environments: [{ id: "env1", groupId: null, name: "Dev", isActive: true, variables: [] }],
     });
     const call = deferred<HttpResponse>();
     httpIpc.executeRequest.mockReturnValue(call.promise);

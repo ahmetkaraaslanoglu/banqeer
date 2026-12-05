@@ -1,6 +1,6 @@
 # 0019. Environments: manager, picker, and variable highlighting
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React components, CodeMirror extension)
 - Related ADRs: 0005, 0007, 0008, 0011
 - Related docs: `docs/product/mvp.md` (Environments and variables),
@@ -154,7 +154,7 @@ Changes outside this list require stopping and asking the main session.
     client validation, server error mapping, save, cancel, discard prompt.
 - [x] `pnpm typecheck && pnpm lint && pnpm test` pass; Rust checks still
       pass (no Rust changes).
-- [ ] Manual check (user): in `pnpm tauri dev`, create "Local" with
+- [x] Manual check (user): in `pnpm tauri dev`, create "Local" with
       `baseUrl = https://httpbin.org` and a secret `token`, use
       `{{baseUrl}}/anything` and `Bearer {{token}}`, hover both, send, and
       switch environments to see the colors change.

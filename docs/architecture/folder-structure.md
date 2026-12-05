@@ -115,8 +115,9 @@ banqeer/
 - **Tests next to code.** Frontend: `*.test.ts(x)` beside the module. Rust:
   `#[cfg(test)]` modules, plus `src-tauri/tests/` for integration tests.
 - **File names:** kebab-case for TS files and folders; snake_case for Rust.
-- **Migrations are append-only.** Never edit an applied migration; add a new
-  one.
+- **Migrations:** until the first release, one migration (`0001`) edited in
+  place, local databases reset with `pnpm db:fresh` (ADR-0015); after it,
+  append-only: never edit an applied migration, add a new one.
 
 ## Bootstrap notes (task 0001)
 
@@ -207,6 +208,10 @@ tree above:
   highlighting in `components/editor/` (`variable-input.tsx` for
   single-line fields, `variables.ts` for the shared context, colors, and the
   CodeMirror extension).
+  Task 0020 added environment groups (tables in `0001_initial_schema.sql`,
+  ADR-0015) and, in `features/environments/`, `environment-tree.tsx`,
+  `filter.ts`, and `move-environment-dialog.tsx`; `scripts/db-fresh.mjs`
+  (`pnpm db:fresh`) resets the local database.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

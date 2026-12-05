@@ -145,6 +145,8 @@ async fn migration_creates_all_tables_and_indexes() {
         [
             "app_settings",
             "collections",
+            "environment_group_variables",
+            "environment_groups",
             "environment_variables",
             "environments",
             "folders",
@@ -164,6 +166,8 @@ async fn migration_creates_all_tables_and_indexes() {
     assert_eq!(
         indexes,
         [
+            "environments_group_idx",
+            "environments_group_name",
             "environments_one_active",
             "folders_tree_idx",
             "history_entries_created_at_idx",
@@ -451,4 +455,118 @@ async fn migrations_on_file_database_run_once() {
         1
     );
     pool.close().await;
+}
+
+async fn insert_group(pool: &SqlitePool, id: &str, name: &str) {
+    sqlx::query(
+        "INSERT INTO environment_groups (id, name, sort_order, created_at, updated_at) \
+         VALUES (?, ?, 0, ?, ?)",
+    )
+    .bind(id)
+    .bind(name)
+    .bind(TS)
+    .bind(TS)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn try_insert_grouped_environment(
+    pool: &SqlitePool,
+    id: &str,
+    group: Option<&str>,
+    name: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO environments (id, group_id, name, is_active, sort_order, created_at, \
+         updated_at) VALUES (?, ?, ?, 0, 0, ?, ?)",
+    )
+    .bind(id)
+    .bind(group)
+    .bind(name)
+    .bind(TS)
+    .bind(TS)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
+#[tokio::test]
+async fn environment_names_are_unique_per_group() {
+    let pool = test_pool().await;
+    insert_group(&pool, "g1", "Buca").await;
+    insert_group(&pool, "g2", "ABB").await;
+    try_insert_grouped_environment(&pool, "e1", Some("g1"), "Admin")
+        .await
+        .unwrap();
+    try_insert_grouped_environment(&pool, "e2", Some("g2"), "Admin")
+        .await
+        .unwrap();
+    try_insert_grouped_environment(&pool, "e3", None, "Admin")
+        .await
+        .unwrap();
+    assert!(
+        try_insert_grouped_environment(&pool, "e4", Some("g1"), "Admin")
+            .await
+            .is_err()
+    );
+    assert!(
+        try_insert_grouped_environment(&pool, "e5", None, "Admin")
+            .await
+            .is_err()
+    );
+    assert!(
+        try_insert_grouped_environment(&pool, "e6", Some("missing"), "X")
+            .await
+            .is_err(),
+        "unknown group must fail"
+    );
+    let duplicate_group = exec(
+        &pool,
+        "INSERT INTO environment_groups (id, name, sort_order, created_at, updated_at) \
+         VALUES ('g3', 'Buca', 0, '', '')",
+    )
+    .await;
+    assert!(duplicate_group.is_err());
+}
+
+#[tokio::test]
+async fn deleting_group_cascades_to_environments_and_variables() {
+    let pool = test_pool().await;
+    insert_group(&pool, "g1", "Buca").await;
+    exec(
+        &pool,
+        "INSERT INTO environment_group_variables (id, group_id, key, value, sort_order) \
+         VALUES ('gv1', 'g1', 'baseUrl', 'u', 0)",
+    )
+    .await
+    .unwrap();
+    try_insert_grouped_environment(&pool, "e1", Some("g1"), "Admin")
+        .await
+        .unwrap();
+    try_insert_variable(&pool, "v1", "e1", "token")
+        .await
+        .unwrap();
+    insert_history(&pool, "h1", None, Some("e1")).await;
+
+    exec(&pool, "DELETE FROM environment_groups WHERE id = 'g1'")
+        .await
+        .unwrap();
+    assert_eq!(count(&pool, "SELECT COUNT(*) FROM environments").await, 0);
+    assert_eq!(
+        count(&pool, "SELECT COUNT(*) FROM environment_variables").await,
+        0
+    );
+    assert_eq!(
+        count(&pool, "SELECT COUNT(*) FROM environment_group_variables").await,
+        0
+    );
+    assert_eq!(
+        count(
+            &pool,
+            "SELECT COUNT(*) FROM history_entries WHERE environment_id IS NULL"
+        )
+        .await,
+        1
+    );
 }

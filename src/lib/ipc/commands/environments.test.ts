@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   deleteEnvironment,
+  deleteEnvironmentGroup,
+  listEnvironmentGroups,
   listEnvironments,
+  saveEnvironmentGroup,
   saveEnvironment,
   setActiveEnvironment,
 } from "./environments";
@@ -10,7 +13,8 @@ import {
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
 
-const stored = { id: "e1", name: "Dev", isActive: false, variables: [] };
+const stored = { id: "e1", groupId: null, name: "Dev", isActive: false, variables: [] };
+const group = { id: "g1", name: "Buca", variables: [] };
 
 describe("environment commands", () => {
   beforeEach(() => {
@@ -62,5 +66,25 @@ describe("environment commands", () => {
     });
 
     await expect(saveEnvironment(stored)).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it("group commands call environment_group_*", async () => {
+    invokeMock.mockResolvedValueOnce([group]);
+    await expect(listEnvironmentGroups()).resolves.toEqual([group]);
+    expect(invokeMock).toHaveBeenLastCalledWith("environment_group_list", undefined);
+
+    invokeMock.mockResolvedValueOnce(group);
+    const input = { ...group, id: null };
+    await expect(saveEnvironmentGroup(input)).resolves.toEqual(group);
+    expect(invokeMock).toHaveBeenLastCalledWith("environment_group_save", { group: input });
+
+    invokeMock.mockResolvedValueOnce(null);
+    await expect(deleteEnvironmentGroup("g1")).resolves.toBeUndefined();
+    expect(invokeMock).toHaveBeenLastCalledWith("environment_group_delete", { id: "g1" });
+  });
+
+  it("rejects a stored group without an id", async () => {
+    invokeMock.mockResolvedValue({ ...group, id: null });
+    await expect(saveEnvironmentGroup(group)).rejects.toThrow();
   });
 });
