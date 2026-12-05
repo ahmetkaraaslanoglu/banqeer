@@ -212,6 +212,8 @@ tree above:
   ADR-0015) and, in `features/environments/`, `environment-tree.tsx`,
   `filter.ts`, and `move-environment-dialog.tsx`; `scripts/db-fresh.mjs`
   (`pnpm db:fresh`) resets the local database.
+  Task 0021 added the history list in `features/history/`
+  (`history-list.tsx`, `history-view.ts`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

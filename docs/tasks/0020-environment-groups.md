@@ -1,6 +1,6 @@
 # 0020. Environment groups with inherited variables
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (migration with a table rebuild, Rust
   resolution, IPC, React tree)
 - Related ADRs: 0005, 0007, 0008, 0009, 0014

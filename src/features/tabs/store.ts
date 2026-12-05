@@ -3,14 +3,17 @@ import { create } from "zustand";
 
 import { useCollectionsStore } from "@/features/collections/store";
 import { selectActiveEnvironmentId, useEnvironmentsStore } from "@/features/environments/store";
+import { titleFromUrl } from "@/features/history/history-view";
 import { useHistoryStore } from "@/features/history/store";
 import { getSavedRequest, saveRequest } from "@/lib/ipc/commands/collections";
 import { exportCurl, importCurl } from "@/lib/ipc/commands/curl";
+import { getHistoryEntry } from "@/lib/ipc/commands/history";
 import { cancelRequest, executeRequest, newExecutionId } from "@/lib/ipc/commands/http";
 import { revealSavedFile, saveResponseBody } from "@/lib/ipc/commands/response";
 import { loadTabs, saveTabs } from "@/lib/ipc/commands/tabs";
-import { IpcError, type AppError } from "@/lib/ipc/errors";
+import { ErrorCodeSchema, IpcError, type AppError } from "@/lib/ipc/errors";
 import type { CollectionTree, FolderNode, SavedRequest } from "@/lib/ipc/schemas/collection";
+import type { HistoryEntry } from "@/lib/ipc/schemas/history";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
 import type { SavedBody } from "@/lib/ipc/schemas/response";
 import { createEmptyDraft, type RequestDraft } from "@/lib/ipc/schemas/request";
@@ -54,6 +57,11 @@ export type TabExecution = {
   error: AppError | null;
   /** Where the shown response was saved; cleared when a new result replaces it. */
   savedPath: string | null;
+  /**
+   * `createdAt` of the history entry the shown result was recorded in, when
+   * the tab was opened from history; `null` for a live result.
+   */
+  fromHistory: string | null;
 };
 
 export const IDLE_EXECUTION: TabExecution = {
@@ -62,6 +70,7 @@ export const IDLE_EXECUTION: TabExecution = {
   response: null,
   error: null,
   savedPath: null,
+  fromHistory: null,
 };
 
 const EXTENSIONS: Record<string, string> = {
@@ -102,6 +111,10 @@ export type TabsState = {
   openDraft: (draft: RequestDraft, title: string) => string;
   /** Activates the tab linked to `requestId`, or opens it; returns whether it worked. */
   openSavedRequest: (requestId: string) => Promise<boolean>;
+  /** Opens a history entry in a new tab with its recorded result; returns the tab id. */
+  openHistoryEntry: (id: string) => Promise<string | null>;
+  /** Opens a history entry in a new tab and sends it with the active environment. */
+  replayHistoryEntry: (id: string) => Promise<string | null>;
   closeTab: (id: string) => void;
   setActiveTab: (id: string) => void;
   updateDraft: (id: string, draft: RequestDraft) => void;
@@ -132,6 +145,38 @@ export type TabsState = {
 };
 
 /** The tab's send state, or an idle default. */
+/** The result recorded in a history entry, as a tab execution. */
+export function recordedExecution(entry: HistoryEntry): TabExecution {
+  if (entry.statusCode === null) {
+    return {
+      ...IDLE_EXECUTION,
+      status: "error",
+      error: {
+        code: ErrorCodeSchema.catch("internal").parse(entry.errorCode),
+        message: entry.errorMessage ?? "The request failed.",
+      },
+      fromHistory: entry.createdAt,
+    };
+  }
+  const response: HttpResponse = {
+    executionId: `history:${entry.id}`,
+    status: entry.statusCode,
+    statusText: entry.statusText ?? "",
+    headers: entry.responseHeaders ?? [],
+    contentType: entry.contentType,
+    body:
+      entry.responseBody === null
+        ? { kind: "binary" }
+        : { kind: "text", text: entry.responseBody, truncated: entry.responseBodyTruncated },
+    sizeBytes: entry.sizeBytes ?? 0,
+    durationMs: entry.durationMs ?? 0,
+    unresolvedVariables: [],
+    tlsVerificationDisabled: false,
+    historyEntryId: entry.id,
+  };
+  return { ...IDLE_EXECUTION, status: "done", response, fromHistory: entry.createdAt };
+}
+
 export function selectTabExecution(state: TabsState, tabId: string): TabExecution {
   return state.executions[tabId] ?? IDLE_EXECUTION;
 }
@@ -258,6 +303,16 @@ export const useTabsStore = create<TabsState>()((set, get) => {
     );
   }
 
+  async function loadHistoryEntry(id: string): Promise<HistoryEntry | null> {
+    set({ error: null });
+    try {
+      return await getHistoryEntry(id);
+    } catch (error: unknown) {
+      set({ error: toAppError(error) });
+      return null;
+    }
+  }
+
   function refreshHistory() {
     const history = useHistoryStore.getState();
     if (history.status !== "idle") void history.load();
@@ -321,6 +376,26 @@ export const useTabsStore = create<TabsState>()((set, get) => {
         set({ error: toAppError(error) });
         return false;
       }
+    },
+
+    openHistoryEntry: async (id) => {
+      const entry = await loadHistoryEntry(id);
+      if (!entry) return null;
+      const tabId = open(
+        scratchTab(crypto.randomUUID(), titleFromUrl(entry.url, UNTITLED), entry.request),
+      );
+      setExecution(tabId, recordedExecution(entry));
+      return tabId;
+    },
+
+    replayHistoryEntry: async (id) => {
+      const entry = await loadHistoryEntry(id);
+      if (!entry) return null;
+      const tabId = open(
+        scratchTab(crypto.randomUUID(), titleFromUrl(entry.url, UNTITLED), entry.request),
+      );
+      void get().send(tabId);
+      return tabId;
     },
 
     closeTab: (id) => {
@@ -420,7 +495,13 @@ export const useTabsStore = create<TabsState>()((set, get) => {
         cancelInBackground(previous.executionId);
       }
       const executionId = newExecutionId();
-      setExecution(id, { ...previous, status: "sending", executionId, error: null });
+      setExecution(id, {
+        ...previous,
+        status: "sending",
+        executionId,
+        error: null,
+        fromHistory: null,
+      });
 
       try {
         const response = await executeRequest({
@@ -436,6 +517,7 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           response,
           error: null,
           savedPath: null,
+          fromHistory: null,
         });
       } catch (error: unknown) {
         if (!isCurrent(id, executionId)) return;
@@ -454,6 +536,7 @@ export const useTabsStore = create<TabsState>()((set, get) => {
           response: null,
           error: appError,
           savedPath: null,
+          fromHistory: null,
         });
       }
       refreshHistory();
