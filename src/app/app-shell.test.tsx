@@ -185,6 +185,17 @@ describe("AppShell", () => {
     expect(await screen.findByText("No requests sent yet.")).toBeDefined();
   });
 
+  it("offers shortcuts to Collections and History in the empty state", async () => {
+    stubStores();
+    useNavigationStore.setState({ section: "settings", sidebarOpen: false });
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Show History" }));
+    expect(useNavigationStore.getState()).toMatchObject({ section: "history", sidebarOpen: true });
+    await userEvent.click(screen.getByRole("button", { name: "Show Collections" }));
+    expect(useNavigationStore.getState().section).toBe("collections");
+    expect(screen.getByText("Send")).toBeDefined();
+  });
+
   it("shows Appearance in the Settings section", async () => {
     stubStores();
     render(<AppShell />);

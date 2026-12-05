@@ -2,6 +2,7 @@ import { Check, ChevronDown, Globe, Search } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { useNavigationStore } from "@/app/navigation";
 import { cn } from "@/lib/utils";
 
@@ -103,17 +104,22 @@ export function EnvironmentPicker() {
         }
       }}
     >
-      <Popover.Trigger
-        aria-label="Environment"
-        title={label}
-        className={cn(
-          "flex h-full max-w-64 shrink-0 items-center gap-1.5 border-l px-2.5 text-xs outline-none hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-background/60",
-          active ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        <Globe aria-hidden className="size-3.5 shrink-0" />
-        <span className="truncate">{label}</span>
-        <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+      {/* The menu trigger outside, so its `data-state` (open) wins over the tooltip's. */}
+      <Popover.Trigger asChild>
+        <Hint content={`Environment: ${label}`}>
+          <button
+            type="button"
+            aria-label="Environment"
+            className={cn(
+              "flex h-full max-w-64 shrink-0 items-center gap-1.5 border-l px-2.5 text-xs outline-none hover:bg-background/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-background/60",
+              active ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            <Globe aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{label}</span>
+            <ChevronDown aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          </button>
+        </Hint>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content

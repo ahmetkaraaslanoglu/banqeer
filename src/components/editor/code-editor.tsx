@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { html } from "@codemirror/lang-html";
 import { json } from "@codemirror/lang-json";
@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { autoClosePairs } from "./auto-close";
+import { foldChildren, folding as foldingExtension, unfoldEverything } from "./folding";
 import { themedHighlightStyle } from "./highlight";
 import { variableHighlighting, type VariableResolver } from "./variables";
 
@@ -38,7 +39,22 @@ type CodeEditorProps = {
   className?: string;
   /** Highlights `{{name}}` tokens with hover previews (request editors only). */
   variables?: VariableResolver | null;
+  /** Fold arrows for JSON, HTML, and XML blocks (no effect on plain text). */
+  folding?: boolean;
+  ref?: Ref<CodeEditorHandle>;
 };
+
+/** Imperative actions for toolbars outside the editor. */
+export type CodeEditorHandle = {
+  /** Folds the blocks under the top level; returns whether anything folded. */
+  collapseAll: () => boolean;
+  /** Opens every folded block. */
+  expandAll: () => boolean;
+};
+
+function foldingFor(enabled: boolean, language: CodeLanguage): Extension {
+  return enabled && language !== "text" ? foldingExtension() : [];
+}
 
 function languageExtension(language: CodeLanguage): Extension {
   switch (language) {
@@ -101,6 +117,8 @@ export function CodeEditor({
   placeholder,
   className,
   variables = null,
+  folding = false,
+  ref,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -108,6 +126,16 @@ export function CodeEditor({
   const languageSlot = useRef(new Compartment());
   const readOnlySlot = useRef(new Compartment());
   const variablesSlot = useRef(new Compartment());
+  const foldingSlot = useRef(new Compartment());
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      collapseAll: () => (viewRef.current ? foldChildren(viewRef.current) : false),
+      expandAll: () => (viewRef.current ? unfoldEverything(viewRef.current) : false),
+    }),
+    [],
+  );
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -140,6 +168,7 @@ export function CodeEditor({
           languageSlot.current.of(languageExtension(language)),
           readOnlySlot.current.of(EditorState.readOnly.of(readOnly)),
           variablesSlot.current.of(variables ? variableHighlighting(variables) : []),
+          foldingSlot.current.of(foldingFor(folding, language)),
           placeholder ? placeholderExtension(placeholder) : [],
           EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
           EditorView.updateListener.of((update) => {
@@ -181,6 +210,12 @@ export function CodeEditor({
       effects: readOnlySlot.current.reconfigure(EditorState.readOnly.of(readOnly)),
     });
   }, [readOnly]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: foldingSlot.current.reconfigure(foldingFor(folding, language)),
+    });
+  }, [folding, language]);
 
   useEffect(() => {
     viewRef.current?.dispatch({

@@ -1,5 +1,9 @@
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+
+import type { CodeEditorHandle } from "@/components/editor/code-editor";
+import { Hint } from "@/components/ui/hint";
 
 import { selectTabExecution, useTabsStore } from "@/features/tabs/store";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
@@ -7,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatBytes, formatDuration } from "@/lib/utils/format";
 import { dateTimeLabel } from "@/features/history/history-view";
 
-import { bodyView } from "./pretty";
+import { bodyView, formatHeaders } from "./pretty";
 import { ResponseActions } from "./response-actions";
 import { ResponseBody } from "./response-body";
 import { ResponseHeaders } from "./response-headers";
@@ -81,6 +85,8 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
   const text = body.kind === "text" ? body.text : "";
   const shown = bodyView(response, text, body.kind === "text" && body.truncated);
   const shownText = view === "pretty" && shown.pretty !== null ? shown.pretty : text;
+  const editorRef = useRef<CodeEditorHandle>(null);
+  const foldable = body.kind === "text" && text !== "" && shown.language !== "text";
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", sending && "opacity-50")}>
@@ -130,14 +136,34 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
             </SectionTrigger>
           </Tabs.List>
           <div className="ml-auto flex items-center gap-2">
+            {section === "body" && foldable && (
+              <div className="flex items-center">
+                <IconAction label="Collapse all" onClick={() => editorRef.current?.collapseAll()}>
+                  <ChevronsDownUp aria-hidden />
+                </IconAction>
+                <IconAction label="Expand all" onClick={() => editorRef.current?.expandAll()}>
+                  <ChevronsUpDown aria-hidden />
+                </IconAction>
+              </div>
+            )}
             {section === "body" && shown.pretty !== null && (
               <ViewSwitch view={view} onChange={setView} />
             )}
             <ResponseActions
               tabId={tabId}
-              copyText={body.kind === "text" ? shownText : null}
+              copyText={
+                section === "headers"
+                  ? response.headers.length > 0
+                    ? formatHeaders(response.headers)
+                    : null
+                  : body.kind === "text"
+                    ? shownText
+                    : null
+              }
+              copyTitle={section === "headers" ? "Copy headers" : "Copy body"}
               savedPath={savedPath}
               recorded={fromHistory !== null}
+              showSave={section === "body"}
               disabled={sending}
               onError={(message) => {
                 setActionError(message === null ? null : { id: response.executionId, message });
@@ -151,6 +177,7 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
             sizeBytes={response.sizeBytes}
             text={shownText}
             language={shown.language}
+            editorRef={editorRef}
           />
         </Tabs.Content>
         <Tabs.Content value="headers" className="min-h-0 flex-1 overflow-auto outline-none">
@@ -172,6 +199,29 @@ function SectionTrigger({ value, children }: { value: Section; children: ReactNo
     >
       {children}
     </Tabs.Trigger>
+  );
+}
+
+function IconAction({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Hint content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className="flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5"
+      >
+        {children}
+      </button>
+    </Hint>
   );
 }
 

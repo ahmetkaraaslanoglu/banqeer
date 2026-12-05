@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/ui/hint";
 import { buttonVariants } from "@/components/ui/button";
 import { RowContextMenu, RowMenuButton, type MenuEntry } from "@/features/collections/item-menu";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
@@ -48,18 +49,19 @@ export function HistoryList() {
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           History
         </h2>
-        <button
-          type="button"
-          aria-label="Clear history"
-          title="Clear history"
-          disabled={entries.length === 0}
-          onClick={() => {
-            setConfirming(true);
-          }}
-          className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
-        >
-          <Trash2 aria-hidden className="size-3.5" />
-        </button>
+        <Hint content="Clear history">
+          <button
+            type="button"
+            aria-label="Clear history"
+            disabled={entries.length === 0}
+            onClick={() => {
+              setConfirming(true);
+            }}
+            className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Trash2 aria-hidden className="size-3.5" />
+          </button>
+        </Hint>
       </div>
       {error && (
         <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
@@ -160,45 +162,46 @@ function HistoryRow({ entry }: { entry: HistoryEntrySummary }) {
 
   return (
     <RowContextMenu entries={entries}>
-      <div
-        role="listitem"
-        tabIndex={0}
-        aria-label={label}
-        title={`${entry.url}\n${timeLabel(entry.createdAt)}`}
-        onClick={(event) => {
-          // Clicks in the row's menu bubble here through the React portal.
-          if (event.currentTarget.contains(event.target as Node)) open();
-        }}
-        onKeyDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            open();
-          }
-        }}
-        className="group flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1 pl-1.5 text-xs outline-none select-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
-      >
-        <span
-          className={cn(
-            "w-8 shrink-0 font-mono text-[10px] font-semibold",
-            METHOD_COLOR[entry.method],
-          )}
+      <Hint content={`${entry.url}\n${timeLabel(entry.createdAt)}`} side="right" delay={500}>
+        <div
+          role="listitem"
+          tabIndex={0}
+          aria-label={label}
+          onClick={(event) => {
+            // Clicks in the row's menu bubble here through the React portal.
+            if (event.currentTarget.contains(event.target as Node)) open();
+          }}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              open();
+            }
+          }}
+          className="group flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1 pl-1.5 text-xs outline-none select-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          {METHOD_SHORT[entry.method]}
-        </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
-          {displayUrl(entry.url) || "(no URL)"}
-        </span>
-        <span
-          className={cn(
-            "shrink-0 font-mono text-[10px] font-semibold tabular-nums",
-            failed ? "text-destructive" : statusColor(entry.statusCode ?? 0),
-          )}
-        >
-          {failed ? "Error" : entry.statusCode}
-        </span>
-        <RowMenuButton label={`${label} actions`} entries={entries} />
-      </div>
+          <span
+            className={cn(
+              "w-8 shrink-0 font-mono text-[10px] font-semibold",
+              METHOD_COLOR[entry.method],
+            )}
+          >
+            {METHOD_SHORT[entry.method]}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+            {displayUrl(entry.url) || "(no URL)"}
+          </span>
+          <span
+            className={cn(
+              "shrink-0 font-mono text-[10px] font-semibold tabular-nums",
+              failed ? "text-destructive" : statusColor(entry.statusCode ?? 0),
+            )}
+          >
+            {failed ? "Error" : entry.statusCode}
+          </span>
+          <RowMenuButton label={`${label} actions`} entries={entries} />
+        </div>
+      </Hint>
     </RowContextMenu>
   );
 }

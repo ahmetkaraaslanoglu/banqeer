@@ -1,5 +1,6 @@
 import { FileUp } from "lucide-react";
 
+import { Hint } from "@/components/ui/hint";
 import type { MultipartPart } from "@/lib/ipc/schemas/request";
 
 import { CellInput, RemoveButton, RowCheckbox, TableHeader, TableRow } from "./key-value-table";
@@ -88,18 +89,19 @@ export function MultipartTable({ parts, onChange }: MultipartTableProps) {
                 />
               )}
               {part?.kind === "file" ? (
-                <button
-                  type="button"
-                  aria-label={`${name} file`}
-                  title={part.filePath || undefined}
-                  onClick={() => void chooseFile(index, part)}
-                  className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1.5 text-left outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <FileUp aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate font-mono">
-                    {part.filePath ? fileName(part.filePath) : "Choose file"}
-                  </span>
-                </button>
+                <Hint content={part.filePath}>
+                  <button
+                    type="button"
+                    aria-label={`${name} file`}
+                    onClick={() => void chooseFile(index, part)}
+                    className="flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1.5 text-left outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <FileUp aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate font-mono">
+                      {part.filePath ? fileName(part.filePath) : "Choose file"}
+                    </span>
+                  </button>
+                </Hint>
               ) : (
                 <CellInput
                   aria-label={`${name} value`}

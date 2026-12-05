@@ -1,6 +1,7 @@
 import { ChevronDown, FileUp, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 
+import { Hint } from "@/components/ui/hint";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { languageForContentType } from "@/components/editor/languages";
 import { useVariables } from "@/components/editor/variables";
@@ -55,6 +56,7 @@ function BodyEditor({ body, onChange }: BodySectionProps) {
         <CodeEditor
           ariaLabel="Body"
           variables={variables}
+          folding
           value={body.text}
           language={body.type === "json" ? "json" : languageForContentType(body.contentType)}
           onChange={(text) => {
@@ -165,9 +167,9 @@ function BinaryFile({
         <>
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-mono font-medium">{fileName(filePath)}</span>
-            <span className="truncate text-muted-foreground" title={filePath}>
-              {filePath}
-            </span>
+            <Hint content={filePath} whenTruncated>
+              <span className="truncate text-muted-foreground">{filePath}</span>
+            </Hint>
           </span>
           <button
             type="button"

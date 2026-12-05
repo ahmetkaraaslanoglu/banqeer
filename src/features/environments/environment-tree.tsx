@@ -1,6 +1,7 @@
 import { ChevronRight, Folder } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { RowContextMenu, RowMenuButton, type MenuEntry } from "@/features/collections/item-menu";
 import type { StoredEnvironment, StoredEnvironmentGroup } from "@/lib/ipc/schemas/environment";
 import { cn } from "@/lib/utils";
@@ -233,9 +234,9 @@ function Row({
         className="group flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1 text-xs outline-none select-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         {children}
-        <span className="min-w-0 flex-1 truncate" title={label}>
-          {label}
-        </span>
+        <Hint content={label} whenTruncated delay={400}>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+        </Hint>
         <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{trailing}</span>
         <RowMenuButton label={`${label} actions`} entries={entries} />
       </div>

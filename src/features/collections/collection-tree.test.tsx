@@ -111,6 +111,23 @@ describe("CollectionTree", () => {
     expect(names()).toEqual(["API"]);
   });
 
+  it("does not toggle or open a row when one of its menu items is chosen", async () => {
+    actions.duplicateCollection.mockResolvedValue({});
+    render(<CollectionTree />);
+    await openMenu("API");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    expect(actions.duplicateCollection).toHaveBeenCalledWith("c1");
+    expect(screen.getByRole("treeitem", { name: "API" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+
+    await userEvent.click(screen.getByRole("treeitem", { name: "API" }));
+    await openMenu("Health");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    expect(openSavedRequest).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeDefined();
+  });
+
   it("highlights the active tab's request", () => {
     useTreeState.setState({ expanded: new Set(["c1"]) });
     useTabsStore.setState({

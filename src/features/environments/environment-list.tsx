@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/ui/hint";
 import { buttonVariants } from "@/components/ui/button";
 import type { StoredEnvironment, StoredEnvironmentGroup } from "@/lib/ipc/schemas/environment";
 
@@ -247,12 +248,17 @@ function AddMenu({ onEnvironment, onGroup }: { onEnvironment: () => void; onGrou
     "flex h-7 cursor-default items-center rounded-sm px-2 text-xs outline-none select-none data-[highlighted]:bg-accent";
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger
-        aria-label="Add"
-        title="New environment or group"
-        className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-foreground/10"
-      >
-        <Plus aria-hidden className="size-3.5" />
+      {/* The menu trigger outside, so its `data-state` (open) wins over the tooltip's. */}
+      <DropdownMenu.Trigger asChild>
+        <Hint content="New environment or group">
+          <button
+            type="button"
+            aria-label="Add"
+            className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-foreground/10"
+          >
+            <Plus aria-hidden className="size-3.5" />
+          </button>
+        </Hint>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

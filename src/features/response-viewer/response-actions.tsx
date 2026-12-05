@@ -1,6 +1,7 @@
 import { Check, Copy, Download, FolderOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { useTabsStore } from "@/features/tabs/store";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +12,10 @@ type ResponseActionsProps = {
   savedPath: string | null;
   /** A response recorded in history: no temporary body, so no save actions. */
   recorded?: boolean;
+  /** Save to file / Show in Folder apply to the body only. */
+  showSave?: boolean;
+  /** What Copy copies, for its tooltip ("Copy body", "Copy headers"). */
+  copyTitle?: string;
   disabled: boolean;
   /** Reports a failed action's message (`null` clears it). */
   onError: (message: string | null) => void;
@@ -24,6 +29,8 @@ export function ResponseActions({
   copyText,
   savedPath,
   recorded = false,
+  showSave = true,
+  copyTitle,
   disabled,
   onError,
 }: ResponseActionsProps) {
@@ -75,13 +82,14 @@ export function ResponseActions({
       {copyText !== null && (
         <ActionButton
           label={copied ? "Copied" : "Copy"}
+          title={copyTitle}
           disabled={disabled}
           onClick={() => void copy()}
         >
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         </ActionButton>
       )}
-      {!recorded && (
+      {showSave && !recorded && (
         <ActionButton
           label="Save to file"
           disabled={disabled || saving}
@@ -90,7 +98,7 @@ export function ResponseActions({
           <Download aria-hidden />
         </ActionButton>
       )}
-      {!recorded && savedPath !== null && (
+      {showSave && !recorded && savedPath !== null && (
         <ActionButton
           label="Show in Folder"
           title={savedPath}
@@ -114,19 +122,20 @@ type ActionButtonProps = {
 
 function ActionButton({ label, title, disabled = false, onClick, children }: ActionButtonProps) {
   return (
-    <button
-      type="button"
-      title={title}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-muted-foreground outline-none",
-        "hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-        "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5",
-      )}
-    >
-      {children}
-      {label}
-    </button>
+    <Hint content={title}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        className={cn(
+          "flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-muted-foreground outline-none",
+          "hover:bg-foreground/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+          "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-3.5",
+        )}
+      >
+        {children}
+        {label}
+      </button>
+    </Hint>
   );
 }
