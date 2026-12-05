@@ -139,6 +139,7 @@ async fn resolves_variables_from_the_environment() {
         &state.db,
         &Environment {
             id: None,
+            group_id: None,
             name: "Dev".into(),
             is_active: true,
             variables: vec![
@@ -542,6 +543,7 @@ async fn history_keeps_the_unresolved_draft() {
         &state.db,
         &Environment {
             id: None,
+            group_id: None,
             name: "Dev".into(),
             is_active: true,
             variables: vec![EnvironmentVariable {

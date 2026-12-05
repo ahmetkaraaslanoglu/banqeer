@@ -174,6 +174,7 @@ mod tests {
             &pool,
             &Environment {
                 id: None,
+                group_id: None,
                 name: "Dev".into(),
                 is_active: false,
                 variables: vec![EnvironmentVariable {

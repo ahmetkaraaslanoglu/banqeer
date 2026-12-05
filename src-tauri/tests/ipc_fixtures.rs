@@ -7,7 +7,7 @@ use banqeer_lib::error::{AppError, ErrorCode, NetworkErrorKind};
 use banqeer_lib::models::app::AppInfo;
 use banqeer_lib::models::collection::{CollectionTree, FolderNode, RequestSummary, SavedRequest};
 use banqeer_lib::models::curl::CurlImport;
-use banqeer_lib::models::environment::{Environment, EnvironmentVariable};
+use banqeer_lib::models::environment::{Environment, EnvironmentGroup, EnvironmentVariable};
 use banqeer_lib::models::history::{HistoryEntry, HistoryEntrySummary};
 use banqeer_lib::models::http::{HttpResponse, ResponseBody, ResponseHeader};
 use banqeer_lib::models::request::{
@@ -170,6 +170,7 @@ fn write_environment_fixture() {
     let environments = [
         Environment {
             id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a01".to_owned()),
+            group_id: None,
             name: "Development".to_owned(),
             is_active: true,
             variables: vec![
@@ -198,18 +199,52 @@ fn write_environment_fixture() {
         },
         Environment {
             id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a05".to_owned()),
+            group_id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b01".to_owned()),
             name: "Production".to_owned(),
             is_active: false,
             variables: vec![],
         },
         Environment {
             id: None,
+            group_id: None,
             name: "New environment".to_owned(),
             is_active: false,
             variables: vec![env_var(None, "host", "example.com", false, true)],
         },
     ];
     write_fixture("environment", &environments);
+}
+
+#[test]
+fn write_environment_group_fixture() {
+    let groups = [
+        EnvironmentGroup {
+            id: Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b01".to_owned()),
+            name: "Buca Belediyesi".to_owned(),
+            variables: vec![
+                env_var(
+                    Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b02"),
+                    "baseUrl",
+                    "https://api.example.test",
+                    false,
+                    true,
+                ),
+                env_var(
+                    Some("0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b03"),
+                    "clientSecret",
+                    "group-secret",
+                    true,
+                    true,
+                ),
+            ],
+        },
+        EnvironmentGroup {
+            id: None,
+            name: "New group".to_owned(),
+            variables: vec![],
+        },
+    ];
+    write_fixture("environment_group", &groups);
 }
 
 fn response_header(key: &str, value: &str) -> ResponseHeader {

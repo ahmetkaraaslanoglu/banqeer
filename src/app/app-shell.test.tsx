@@ -132,6 +132,7 @@ describe("AppShell", () => {
       environments: [
         {
           id: "e1",
+          groupId: null,
           name: "Local",
           isActive: true,
           variables: [{ id: "v1", key: "host", value: "h", isSecret: false, enabled: true }],

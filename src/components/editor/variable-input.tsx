@@ -152,6 +152,7 @@ function VariableToken({ raw, name, resolve, onMouseDown }: VariableTokenProps) 
           >
             {info.preview}
           </span>
+          {info.source && <span className="block text-muted-foreground">{info.source}</span>}
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>

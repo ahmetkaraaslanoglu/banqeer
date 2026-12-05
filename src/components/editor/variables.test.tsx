@@ -87,5 +87,11 @@ describe("variableTooltipDom", () => {
       preview: "Not defined in Local",
     });
     expect(missing.textContent).toBe("{{x}}Not defined in Local");
+    const inherited = variableTooltipDom("baseUrl", {
+      status: "resolved",
+      preview: "https://buca.test",
+      source: "from Buca",
+    });
+    expect(inherited.textContent).toBe("{{baseUrl}}https://buca.testfrom Buca");
   });
 });

@@ -1,6 +1,7 @@
 [
   {
     "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a01",
+    "groupId": null,
     "name": "Development",
     "isActive": true,
     "variables": [
@@ -29,12 +30,14 @@
   },
   {
     "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1a05",
+    "groupId": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b01",
     "name": "Production",
     "isActive": false,
     "variables": []
   },
   {
     "id": null,
+    "groupId": null,
     "name": "New environment",
     "isActive": false,
     "variables": [

@@ -13,7 +13,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "db:fresh": "node scripts/db-fresh.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

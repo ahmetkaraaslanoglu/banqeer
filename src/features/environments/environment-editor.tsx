@@ -26,68 +26,88 @@ import {
   TableHeader,
   TableRow,
 } from "@/features/request-editor/key-value-table";
-import type { EnvironmentVariable, StoredEnvironment } from "@/lib/ipc/schemas/environment";
+import type {
+  EnvironmentVariable,
+  StoredEnvironment,
+  StoredEnvironmentGroup,
+} from "@/lib/ipc/schemas/environment";
 import { cn } from "@/lib/utils";
 
 import { editorErrors, hasErrors, validateEnvironment, type EditorErrors } from "./editor-errors";
 import { useEnvironmentsStore } from "./store";
+import { SECRET_MASK } from "./variables";
 
 type Row = EnvironmentVariable & { revealed: boolean };
 
 const NO_ERRORS: EditorErrors = { keys: {} };
 
-function toRows(environment: StoredEnvironment): Row[] {
-  return environment.variables.map((variable) => ({ ...variable, revealed: false }));
+/** What the editor edits: an environment or a group (same name + variables shape). */
+export type EditorTarget =
+  | { kind: "environment"; environment: StoredEnvironment }
+  | { kind: "group"; group: StoredEnvironmentGroup };
+
+type Editable = { id: string; name: string; variables: EnvironmentVariable[] };
+
+function editable(target: EditorTarget): Editable {
+  return target.kind === "environment" ? target.environment : target.group;
 }
 
-function sameContent(name: string, rows: Row[], environment: StoredEnvironment): boolean {
+function toRows(stored: Editable): Row[] {
+  return stored.variables.map((variable) => ({ ...variable, revealed: false }));
+}
+
+function sameContent(name: string, rows: Row[], stored: Editable): boolean {
   const strip = (list: EnvironmentVariable[]) =>
     list.map(({ id, key, value, isSecret, enabled }) => ({ id, key, value, isSecret, enabled }));
   return (
-    name === environment.name &&
-    JSON.stringify(strip(rows)) === JSON.stringify(strip(environment.variables))
+    name === stored.name && JSON.stringify(strip(rows)) === JSON.stringify(strip(stored.variables))
   );
 }
 
 type EnvironmentEditorProps = {
-  /** The environment to edit; `null` closes the dialog. */
-  environment: StoredEnvironment | null;
+  /** What to edit; `null` closes the dialog. */
+  target: EditorTarget | null;
   onClose: () => void;
 };
 
-/** "Edit environment": the name and the variables table. */
-export function EnvironmentEditor({ environment, onClose }: EnvironmentEditorProps) {
+/** "Edit environment" / "Edit group": the name and the variables table. */
+export function EnvironmentEditor({ target, onClose }: EnvironmentEditorProps) {
   return (
     <Dialog
-      open={environment !== null}
+      open={target !== null}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      {/* Keyed so each environment starts from its stored state. */}
-      {environment && (
-        <EditorBody key={environment.id} environment={environment} onClose={onClose} />
+      {/* Keyed so each item starts from its stored state. */}
+      {target && (
+        <EditorBody
+          key={`${target.kind}:${editable(target).id}`}
+          target={target}
+          onClose={onClose}
+        />
       )}
     </Dialog>
   );
 }
 
-function EditorBody({
-  environment,
-  onClose,
-}: {
-  environment: StoredEnvironment;
-  onClose: () => void;
-}) {
+function EditorBody({ target, onClose }: { target: EditorTarget; onClose: () => void }) {
+  const stored = editable(target);
   const save = useEnvironmentsStore((state) => state.save);
+  const saveGroup = useEnvironmentsStore((state) => state.saveGroup);
   const saving = useEnvironmentsStore((state) => state.saving);
   const clearError = useEnvironmentsStore((state) => state.clearError);
-  const [name, setName] = useState(environment.name);
-  const [rows, setRows] = useState<Row[]>(() => toRows(environment));
+  const group = useEnvironmentsStore((state) =>
+    target.kind === "environment" && target.environment.groupId !== null
+      ? (state.groups.find((entry) => entry.id === target.environment.groupId) ?? null)
+      : null,
+  );
+  const [name, setName] = useState(stored.name);
+  const [rows, setRows] = useState<Row[]>(() => toRows(stored));
   const [errors, setErrors] = useState<EditorErrors>(NO_ERRORS);
   const [confirming, setConfirming] = useState(false);
   const nameId = useId();
-  const dirty = !sameContent(name, rows, environment);
+  const dirty = !sameContent(name, rows, stored);
 
   const close = () => {
     if (dirty) setConfirming(true);
@@ -110,13 +130,11 @@ function EditorBody({
     setErrors(local);
     if (hasErrors(local)) return;
 
-    const stored = await save({
-      id: environment.id,
-      name: name.trim(),
-      isActive: environment.isActive,
-      variables,
-    });
-    if (stored) {
+    const saved =
+      target.kind === "environment"
+        ? await save({ ...target.environment, name: name.trim(), variables })
+        : await saveGroup({ id: target.group.id, name: name.trim(), variables });
+    if (saved) {
       onClose();
       return;
     }
@@ -140,10 +158,12 @@ function EditorBody({
           close();
         }}
       >
-        <DialogTitle>Edit environment</DialogTitle>
+        <DialogTitle>{target.kind === "group" ? "Edit group" : "Edit environment"}</DialogTitle>
         <DialogDescription className="text-xs">
-          Use variables as {"{{name}}"} in URLs, headers, auth, and bodies. Secret values are masked
-          but stored as plain text on this device.
+          {target.kind === "group"
+            ? "Every environment in this group inherits these variables; an environment's own variable with the same key wins. "
+            : "Use variables as {{name}} in URLs, headers, auth, and bodies. "}
+          Secret values are masked but stored as plain text on this device.
         </DialogDescription>
         <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-col gap-3">
           <div className="flex flex-col gap-1">
@@ -169,6 +189,7 @@ function EditorBody({
             <div className="rounded-md border">
               <VariablesTable
                 rows={rows}
+                inherited={group}
                 errors={errors.keys}
                 onReplace={replace}
                 onRows={(next) => {
@@ -201,7 +222,7 @@ function EditorBody({
           <AlertDialogHeader>
             <AlertDialogTitle>Discard changes?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your changes to {environment.name} have not been saved.
+              Your changes to {stored.name} have not been saved.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -221,12 +242,14 @@ function EditorBody({
 
 type VariablesTableProps = {
   rows: Row[];
+  /** The environment's group: its enabled variables are shown read-only first. */
+  inherited?: StoredEnvironmentGroup | null;
   errors: Partial<Record<number, string>>;
   onReplace: (index: number, row: Row) => void;
   onRows: (rows: Row[]) => void;
 };
 
-function VariablesTable({ rows, errors, onReplace, onRows }: VariablesTableProps) {
+function VariablesTable({ rows, inherited, errors, onReplace, onRows }: VariablesTableProps) {
   const add = (row: Partial<Row>) => {
     onRows([
       ...rows,
@@ -237,6 +260,7 @@ function VariablesTable({ rows, errors, onReplace, onRows }: VariablesTableProps
   return (
     <div role="group" aria-label="Variables" className="text-xs">
       <TableHeader />
+      {inherited && <InheritedRows group={inherited} rows={rows} />}
       {[...rows, undefined].map((row, index) => {
         const name = row ? `Variable ${String(index + 1)}` : "New variable";
         const error = errors[index];
@@ -322,6 +346,50 @@ function VariablesTable({ rows, errors, onReplace, onRows }: VariablesTableProps
                 </IconToggle>
               )}
             </div>
+          </TableRow>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The group's enabled variables, read-only; secrets masked; overridden keys marked. */
+function InheritedRows({ group, rows }: { group: StoredEnvironmentGroup; rows: Row[] }) {
+  const variables = group.variables.filter((variable) => variable.enabled);
+  if (variables.length === 0) return null;
+  const from = `From ${group.name}`;
+  return (
+    <div role="group" aria-label={`Inherited from ${group.name}`}>
+      {variables.map((variable) => {
+        const overridden = rows.some((row) => row.enabled && row.key === variable.key);
+        return (
+          <TableRow
+            key={variable.key}
+            enabled={!overridden}
+            placeholderRow={false}
+            toggle={
+              <span title={from} className="text-muted-foreground/70">
+                <Lock aria-label={from} className="size-3" />
+              </span>
+            }
+            remove={null}
+          >
+            <span className="flex h-7 items-center truncate px-2 font-mono text-muted-foreground">
+              {variable.key}
+            </span>
+            <span className="flex h-7 min-w-0 items-center gap-2 px-2">
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate font-mono text-muted-foreground",
+                  overridden && "line-through",
+                )}
+              >
+                {variable.isSecret ? SECRET_MASK : variable.value}
+              </span>
+              <span className="shrink-0 truncate text-[11px] text-muted-foreground/80">
+                {overridden ? "Overridden" : from}
+              </span>
+            </span>
           </TableRow>
         );
       })}

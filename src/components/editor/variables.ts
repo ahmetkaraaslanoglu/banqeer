@@ -19,8 +19,11 @@ import { tokenize } from "@/lib/variables/tokenize";
 
 export type VariableStatus = "resolved" | "unresolved" | "noEnvironment";
 
-/** What a field shows for one variable; `preview` never holds a secret value. */
-export type VariableInfo = { status: VariableStatus; preview: string };
+/**
+ * What a field shows for one variable; `preview` never holds a secret value.
+ * `source` says where an inherited value comes from (e.g. "from Buca").
+ */
+export type VariableInfo = { status: VariableStatus; preview: string; source?: string | null };
 
 export type VariableResolver = (name: string) => VariableInfo;
 
@@ -98,6 +101,12 @@ export function variableTooltipDom(name: string, info: VariableInfo): HTMLElemen
       : `cm-variable-tooltip-note ${VARIABLE_CLASS[info.status]}`;
   preview.textContent = info.preview;
   dom.append(title, preview);
+  if (info.source) {
+    const source = document.createElement("div");
+    source.className = "cm-variable-tooltip-source";
+    source.textContent = info.source;
+    dom.append(source);
+  }
   return dom;
 }
 
@@ -121,6 +130,10 @@ const theme = EditorView.baseTheme({
     color: "var(--muted-foreground)",
   },
   ".cm-variable-tooltip-note": { fontFamily: "var(--font-sans)" },
+  ".cm-variable-tooltip-source": {
+    fontFamily: "var(--font-sans)",
+    color: "var(--muted-foreground)",
+  },
 });
 
 /** Colors `{{name}}` tokens by `resolve` and shows a hover preview. */

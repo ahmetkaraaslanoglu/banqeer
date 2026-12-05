@@ -1,0 +1,27 @@
+[
+  {
+    "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b01",
+    "name": "Buca Belediyesi",
+    "variables": [
+      {
+        "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b02",
+        "key": "baseUrl",
+        "value": "https://api.example.test",
+        "isSecret": false,
+        "enabled": true
+      },
+      {
+        "id": "0193a6f2-6b1e-7c3a-9d41-5f2e8b7c1b03",
+        "key": "clientSecret",
+        "value": "group-secret",
+        "isSecret": true,
+        "enabled": true
+      }
+    ]
+  },
+  {
+    "id": null,
+    "name": "New group",
+    "variables": []
+  }
+]

@@ -23,7 +23,7 @@ Each significant architecture or process decision is recorded as an ADR.
 | [0006](0006-http-execution-engine.md) | HTTP execution engine, settings, auth, and responses | Accepted |
 | [0007](0007-variable-resolution.md) | Environment variable syntax and resolution | Accepted |
 | [0008](0008-secret-handling.md) | Secret handling in the MVP | Accepted |
-| [0009](0009-persistence.md) | Local persistence details | Accepted |
+| [0009](0009-persistence.md) | Local persistence details | Accepted (append-only amended by 0015) |
 | [0010](0010-import-export.md) | Import and export formats | Accepted |
 | [0011](0011-testing-strategy.md) | Testing strategy | Accepted |
 | [0012](0012-tooling-and-platforms.md) | Tooling and platform targets | Accepted |
@@ -49,3 +49,5 @@ Options and why they were not chosen.
 What becomes easier or harder. Follow-up work.
 ```
 | [0013](0013-themes.md) | Light and dark themes | Accepted |
+| [0014](0014-environment-groups.md) | Environment groups with inherited variables | Accepted |
+| [0015](0015-single-migration-until-release.md) | One editable migration until the first release | Accepted |

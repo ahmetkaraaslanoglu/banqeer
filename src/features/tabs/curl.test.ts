@@ -70,7 +70,7 @@ describe("cURL tab actions", () => {
 
   it("exportTabAsCurl passes the current draft and the active environment", async () => {
     useEnvironmentsStore.setState({
-      environments: [{ id: "env1", name: "Dev", isActive: true, variables: [] }],
+      environments: [{ id: "env1", groupId: null, name: "Dev", isActive: true, variables: [] }],
     });
     const tabId = state().newTab();
     const draft = importedDraft();

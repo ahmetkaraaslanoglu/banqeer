@@ -8,6 +8,7 @@ import appInfoFixture from "../../../fixtures/ipc/app_info.json";
 import collectionTreeFixture from "../../../fixtures/ipc/collection_tree.json";
 import curlImportFixture from "../../../fixtures/ipc/curl_import.json";
 import environmentFixture from "../../../fixtures/ipc/environment.json";
+import environmentGroupFixture from "../../../fixtures/ipc/environment_group.json";
 import historyEntryFixture from "../../../fixtures/ipc/history_entry.json";
 import historySummaryFixture from "../../../fixtures/ipc/history_summary.json";
 import httpResponseFixture from "../../../fixtures/ipc/http_response.json";
@@ -21,7 +22,7 @@ import { AppErrorSchema, ERROR_CODES } from "./errors";
 import { AppInfoSchema } from "./schemas/app";
 import { CollectionTreeListSchema, SavedRequestSchema } from "./schemas/collection";
 import { CurlImportSchema } from "./schemas/curl";
-import { EnvironmentSchema } from "./schemas/environment";
+import { EnvironmentGroupSchema, EnvironmentSchema } from "./schemas/environment";
 import { HistoryEntrySchema, HistoryEntrySummarySchema } from "./schemas/history";
 import { HttpResponseSchema } from "./schemas/http";
 import { createEmptyDraft, HTTP_METHODS, RequestDraftSchema } from "./schemas/request";
@@ -83,6 +84,14 @@ describe("IPC contract fixtures", () => {
     expect(variables.some((variable) => variable.isSecret)).toBe(true);
     expect(variables.some((variable) => !variable.enabled)).toBe(true);
     expect(variables.some((variable) => variable.id === null)).toBe(true);
+    expect(environments.some((environment) => environment.groupId !== null)).toBe(true);
+    expect(environments.some((environment) => environment.groupId === null)).toBe(true);
+  });
+
+  it("environment_group.json matches EnvironmentGroupSchema", () => {
+    const groups = z.array(EnvironmentGroupSchema).parse(environmentGroupFixture);
+    expect(groups.some((group) => group.id === null)).toBe(true);
+    expect(groups.flatMap((group) => group.variables).some((v) => v.isSecret)).toBe(true);
   });
 
   it("http_response.json matches HttpResponseSchema and covers both body kinds", () => {

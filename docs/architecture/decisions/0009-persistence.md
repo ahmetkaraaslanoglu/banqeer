@@ -1,6 +1,6 @@
 # 0009. Local persistence details
 
-- Status: Accepted
+- Status: Accepted (append-only rule amended by 0015 until the first release)
 - Date: 2026-11-27
 
 ## Context
