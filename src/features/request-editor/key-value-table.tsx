@@ -1,6 +1,7 @@
 import { Check, Lock, X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { VariableInput } from "@/components/editor/variable-input";
 import type { KeyValue } from "@/lib/ipc/schemas/request";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,11 @@ export function KeyValueTable({
           enabled
           placeholderRow={false}
           toggle={
-            <span title={fixedRowsLabel} className="text-muted-foreground/70">
-              <Lock aria-label={fixedRowsLabel} className="size-3" />
-            </span>
+            <Hint content={fixedRowsLabel} side="right">
+              <span className="text-muted-foreground/70">
+                <Lock aria-label={fixedRowsLabel} className="size-3" />
+              </span>
+            </Hint>
           }
           remove={null}
         >

@@ -1,6 +1,6 @@
 # 0021. History list
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (React list, tabs store actions)
 - Related ADRs: 0005, 0008, 0009, 0011
 - Related docs: `docs/product/mvp.md` (History),

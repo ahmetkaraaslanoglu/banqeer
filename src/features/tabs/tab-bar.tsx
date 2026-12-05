@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/ui/hint";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { saveOrAsk } from "@/features/collections/save-tab";
 import { EnvironmentPicker } from "@/features/environments/environment-picker";
@@ -113,32 +114,35 @@ function TabItem({ tab, active, onSelect, onClose }: TabItemProps) {
         active ? "bg-background" : "text-muted-foreground hover:bg-background/60",
       )}
     >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active}
-        title={tab.title}
-        className="flex h-full min-w-0 flex-1 items-center gap-1.5 pl-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        onClick={onSelect}
-        onMouseDown={(event) => {
-          if (event.button === 1) event.preventDefault();
-        }}
-        onAuxClick={(event) => {
-          if (event.button === 1) onClose();
-        }}
-      >
-        <span className={cn("font-mono text-[10px] font-semibold", METHOD_COLOR[tab.draft.method])}>
-          {METHOD_SHORT[tab.draft.method]}
-        </span>
-        <span className="truncate">{tab.title}</span>
-        {dirty && (
+      <Hint content={tab.title} whenTruncated delay={400}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={active}
+          className="flex h-full min-w-0 flex-1 items-center gap-1.5 pl-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          onClick={onSelect}
+          onMouseDown={(event) => {
+            if (event.button === 1) event.preventDefault();
+          }}
+          onAuxClick={(event) => {
+            if (event.button === 1) onClose();
+          }}
+        >
           <span
-            role="img"
-            aria-label="Unsaved changes"
-            className="size-1.5 shrink-0 rounded-full bg-foreground/60"
-          />
-        )}
-      </button>
+            className={cn("font-mono text-[10px] font-semibold", METHOD_COLOR[tab.draft.method])}
+          >
+            {METHOD_SHORT[tab.draft.method]}
+          </span>
+          <span className="truncate">{tab.title}</span>
+          {dirty && (
+            <span
+              role="img"
+              aria-label="Unsaved changes"
+              className="size-1.5 shrink-0 rounded-full bg-foreground/60"
+            />
+          )}
+        </button>
+      </Hint>
       <Button
         variant="ghost"
         size="icon-xs"

@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Hint } from "@/components/ui/hint";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -368,9 +369,11 @@ function InheritedRows({ group, rows }: { group: StoredEnvironmentGroup; rows: R
             enabled={!overridden}
             placeholderRow={false}
             toggle={
-              <span title={from} className="text-muted-foreground/70">
-                <Lock aria-label={from} className="size-3" />
-              </span>
+              <Hint content={from} side="right">
+                <span className="text-muted-foreground/70">
+                  <Lock aria-label={from} className="size-3" />
+                </span>
+              </Hint>
             }
             remove={null}
           >
@@ -406,18 +409,19 @@ type IconToggleProps = {
 
 function IconToggle({ label, pressed, onClick, children }: IconToggleProps) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/50",
-        pressed ? "text-foreground" : "text-muted-foreground",
-      )}
-    >
-      {children}
-    </button>
+    <Hint content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        onClick={onClick}
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring/50",
+          pressed ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        {children}
+      </button>
+    </Hint>
   );
 }

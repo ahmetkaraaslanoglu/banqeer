@@ -1,6 +1,7 @@
 import { ChevronRight, Folder, Library, Plus } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { useTabsStore } from "@/features/tabs/store";
 import type {
@@ -30,15 +31,16 @@ export function CollectionTree() {
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Collections
         </h2>
-        <button
-          type="button"
-          aria-label="New collection"
-          title="New collection"
-          onClick={() => void itemActions.newCollection()}
-          className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-        >
-          <Plus aria-hidden className="size-3.5" />
-        </button>
+        <Hint content="New collection">
+          <button
+            type="button"
+            aria-label="New collection"
+            onClick={() => void itemActions.newCollection()}
+            className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <Plus aria-hidden className="size-3.5" />
+          </button>
+        </Hint>
       </div>
       {error && (
         <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
@@ -51,11 +53,16 @@ export function CollectionTree() {
           <button
             type="button"
             onClick={() => void itemActions.newCollection()}
-            className="flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex h-7 w-full items-center gap-2 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <Plus aria-hidden className="size-3.5" />
+            <Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             New collection
+            <Plus aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
           </button>
+          <p className="text-[11px] leading-snug text-muted-foreground/80">
+            Collections keep saved requests, organized in folders. Press ⌘S in a tab to save it into
+            one.
+          </p>
         </div>
       ) : (
         <div
@@ -254,8 +261,10 @@ function Row({ item, level, expanded, selected, entries, onActivate, children }:
         aria-expanded={expanded}
         aria-selected={selected}
         aria-label={item.name}
-        onClick={() => {
-          if (!renaming) onActivate();
+        onClick={(event) => {
+          // Clicks in the row's menu bubble here through the React portal;
+          // only clicks on the row itself activate it.
+          if (!renaming && event.currentTarget.contains(event.target as Node)) onActivate();
         }}
         onKeyDown={onKeyDown}
         style={{ paddingLeft: `${String((level - 1) * 12 + 4)}px` }}
@@ -278,9 +287,9 @@ function Row({ item, level, expanded, selected, entries, onActivate, children }:
             }}
           />
         ) : (
-          <span className="min-w-0 flex-1 truncate" title={item.name}>
-            {item.name}
-          </span>
+          <Hint content={item.name} whenTruncated delay={400}>
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+          </Hint>
         )}
         {!renaming && <RowMenuButton label={`${item.name} actions`} entries={entries} />}
       </div>

@@ -164,6 +164,37 @@ describe("ResponseViewer", () => {
     expect(screen.getByRole("alert").textContent).toBe("Could not copy.");
   });
 
+  it("copies the headers on the Headers tab, without save actions there", async () => {
+    show({
+      status: "done",
+      response: response({
+        headers: [
+          { key: "content-type", value: "application/json" },
+          { key: "set-cookie", value: "a=1" },
+          { key: "set-cookie", value: "b=2" },
+        ],
+      }),
+    });
+    await userEvent.click(screen.getByRole("tab", { name: /Headers/ }));
+    expect(screen.queryByRole("button", { name: "Save to file" })).toBeNull();
+    const copy = screen.getByRole("button", { name: "Copy" });
+    await userEvent.hover(copy);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Copy headers");
+    await userEvent.click(copy);
+    expect(writeText).toHaveBeenCalledWith(
+      "content-type: application/json\nset-cookie: a=1\nset-cookie: b=2",
+    );
+
+    await userEvent.click(screen.getByRole("tab", { name: "Body" }));
+    expect(screen.getByRole("button", { name: "Save to file" })).toBeDefined();
+    // The pointer is still on Copy after the click: move away, then back.
+    await userEvent.unhover(screen.getByRole("button", { name: /Cop/ }));
+    await userEvent.hover(screen.getByRole("button", { name: /Cop/ }));
+    await vi.waitFor(() => {
+      expect(screen.getByRole("tooltip").textContent).toBe("Copy body");
+    });
+  });
+
   it("saves, ignores a cancelled dialog, and shows failures", async () => {
     saveResponseBody.mockResolvedValueOnce(null);
     show({ status: "done", response: response() });
@@ -186,7 +217,8 @@ describe("ResponseViewer", () => {
     });
     show({ status: "done", response: response(), savedPath: "/tmp/response.json" });
     const button = screen.getByRole("button", { name: "Show in Folder" });
-    expect(button.getAttribute("title")).toBe("/tmp/response.json");
+    await userEvent.hover(button);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("/tmp/response.json");
     await userEvent.click(button);
     expect(revealSavedResponse).toHaveBeenCalledWith("t1");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -230,6 +262,30 @@ describe("ResponseViewer", () => {
     });
     expect(screen.getByText("From history, Dec 3, 2026, 14:05")).toBeDefined();
     expect(screen.getByRole("alert").textContent).toBe("Could not read the body.");
+  });
+
+  it("offers collapse and expand for JSON, not for plain text", async () => {
+    show({
+      status: "done",
+      response: response({
+        contentType: "application/json",
+        body: { kind: "text", text: '{"a":{"b":[1,2]},"c":{"d":1}}', truncated: false },
+      }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(bodyText()).toContain("⋯");
+    await userEvent.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(bodyText()).not.toContain("⋯");
+    cleanup();
+
+    show({
+      status: "done",
+      response: response({
+        contentType: "text/plain",
+        body: { kind: "text", text: "plain", truncated: false },
+      }),
+    });
+    expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
   });
 
   it("colors status codes by class", () => {

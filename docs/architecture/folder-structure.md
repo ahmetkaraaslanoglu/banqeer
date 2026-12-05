@@ -214,6 +214,8 @@ tree above:
   (`pnpm db:fresh`) resets the local database.
   Task 0021 added the history list in `features/history/`
   (`history-list.tsx`, `history-view.ts`).
+  Task 0022 added `components/editor/folding.ts`, `app/empty-tab.tsx`, and
+  `lib/utils/shortcut.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

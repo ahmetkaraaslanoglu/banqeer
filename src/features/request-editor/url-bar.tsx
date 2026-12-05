@@ -1,9 +1,11 @@
 import { SendHorizontal, Square } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
+import { Hint } from "@/components/ui/hint";
 import { VariableInput } from "@/components/editor/variable-input";
 import { selectTabExecution, useTabsStore, type Tab } from "@/features/tabs/store";
 import { cn } from "@/lib/utils";
+import { shortcut } from "@/lib/utils/shortcut";
 
 import { MethodPicker } from "./method-picker";
 import { applyUrlText, formatUrl, urlTextMatches } from "./url-sync";
@@ -54,24 +56,25 @@ export function UrlBar({ tab }: { tab: Tab }) {
           className="min-w-0 flex-1 bg-transparent px-2.5 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground/70"
         />
       </div>
-      <button
-        type="button"
-        onClick={() => void (sending ? cancel(tab.id) : send(tab.id))}
-        title={sending ? undefined : "Send (⌘↵)"}
-        className={cn(
-          "flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          sending
-            ? "border bg-background text-foreground hover:bg-muted"
-            : "bg-primary text-primary-foreground hover:bg-primary/85",
-        )}
-      >
-        {sending ? (
-          <Square aria-hidden className="size-3 fill-current" />
-        ) : (
-          <SendHorizontal aria-hidden className="size-3.5" />
-        )}
-        {sending ? "Cancel" : "Send"}
-      </button>
+      <Hint content={sending ? null : `Send (${shortcut("↵")})`}>
+        <button
+          type="button"
+          onClick={() => void (sending ? cancel(tab.id) : send(tab.id))}
+          className={cn(
+            "flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            sending
+              ? "border bg-background text-foreground hover:bg-muted"
+              : "bg-primary text-primary-foreground hover:bg-primary/85",
+          )}
+        >
+          {sending ? (
+            <Square aria-hidden className="size-3 fill-current" />
+          ) : (
+            <SendHorizontal aria-hidden className="size-3.5" />
+          )}
+          {sending ? "Cancel" : "Send"}
+        </button>
+      </Hint>
     </div>
   );
 }

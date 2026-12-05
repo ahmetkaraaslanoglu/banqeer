@@ -18,6 +18,7 @@ import { useTabsStore } from "@/features/tabs/store";
 import { Appearance } from "@/features/settings/appearance";
 
 import { ActivityBar } from "./activity-bar";
+import { EmptyTab } from "./empty-tab";
 import { sectionLabel, useNavigationStore } from "./navigation";
 import { SplitPane } from "./split-pane";
 import { retryFailed, startApp, useStartup } from "./startup";
@@ -108,17 +109,9 @@ function Sidebar() {
 
 function ActiveTab() {
   const tab = useTabsStore((state) => state.tabs.find((entry) => entry.id === state.activeTabId));
-  const newTab = useTabsStore((state) => state.newTab);
   const variables = useVariableResolver();
 
-  if (!tab) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3">
-        <p className="text-sm text-muted-foreground">No open requests</p>
-        <Button onClick={() => newTab()}>New request</Button>
-      </div>
-    );
-  }
+  if (!tab) return <EmptyTab />;
   return (
     <VariablesContext.Provider value={variables}>
       <div className="flex min-h-0 flex-1 flex-col">

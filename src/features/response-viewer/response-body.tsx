@@ -1,4 +1,10 @@
-import { CodeEditor, type CodeLanguage } from "@/components/editor/code-editor";
+import type { Ref } from "react";
+
+import {
+  CodeEditor,
+  type CodeEditorHandle,
+  type CodeLanguage,
+} from "@/components/editor/code-editor";
 import type { ResponseBody as Body } from "@/lib/ipc/schemas/http";
 import { formatBytes } from "@/lib/utils/format";
 
@@ -8,10 +14,12 @@ type ResponseBodyProps = {
   /** The text to show (pretty or raw); ignored for binary bodies. */
   text: string;
   language: CodeLanguage;
+  /** Collapse / expand all, for the toolbar. */
+  editorRef?: Ref<CodeEditorHandle>;
 };
 
 /** The body preview: read-only editor, or a note for binary and empty bodies. */
-export function ResponseBody({ body, sizeBytes, text, language }: ResponseBodyProps) {
+export function ResponseBody({ body, sizeBytes, text, language, editorRef }: ResponseBodyProps) {
   if (body.kind === "binary") {
     return (
       <p className="p-3 text-xs text-muted-foreground">
@@ -34,6 +42,8 @@ export function ResponseBody({ body, sizeBytes, text, language }: ResponseBodyPr
         language={language}
         ariaLabel="Response body"
         readOnly
+        folding
+        ref={editorRef}
         className="min-h-0 flex-1"
       />
     </div>
