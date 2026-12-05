@@ -7,6 +7,7 @@ import { CollectionTree } from "@/features/collections/collection-tree";
 import { SaveDialog } from "@/features/collections/save-dialog";
 import { useSaveShortcut } from "@/features/collections/save-tab";
 import { EnvironmentList } from "@/features/environments/environment-list";
+import { HistoryList } from "@/features/history/history-list";
 import { useVariableResolver } from "@/features/environments/variables";
 import { RequestEditor } from "@/features/request-editor/request-editor";
 import { UrlBar } from "@/features/request-editor/url-bar";
@@ -82,6 +83,8 @@ function Sidebar() {
         <CollectionTree />
       ) : section === "environments" ? (
         <EnvironmentList />
+      ) : section === "history" ? (
+        <HistoryList />
       ) : (
         <>
           <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">

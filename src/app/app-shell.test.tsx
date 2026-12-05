@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCollectionsStore } from "@/features/collections/store";
 import { useEnvironmentsStore } from "@/features/environments/store";
+import { useHistoryStore } from "@/features/history/store";
 import { useSettingsStore } from "@/features/settings/store";
 import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
@@ -166,6 +167,22 @@ describe("AppShell", () => {
       ["{{host}}", "resolved"],
       ["{{missing}}", "unresolved"],
     ]);
+  });
+
+  it("shows the history list in the History section", async () => {
+    stubStores();
+    useHistoryStore.setState({
+      entries: [],
+      status: "idle",
+      error: null,
+      load: vi.fn(() => {
+        useHistoryStore.setState({ status: "ready" });
+        return Promise.resolve();
+      }),
+    });
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "History" }));
+    expect(await screen.findByText("No requests sent yet.")).toBeDefined();
   });
 
   it("shows Appearance in the Settings section", async () => {

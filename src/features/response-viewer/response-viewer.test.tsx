@@ -212,6 +212,26 @@ describe("ResponseViewer", () => {
     expect(screen.queryByText("Send a request to see the response here.")).toBeNull();
   });
 
+  it("marks a recorded response and hides its save actions", () => {
+    const createdAt = new Date(2026, 11, 3, 14, 5).toISOString();
+    show({ status: "done", response: response(), fromHistory: createdAt, savedPath: "/x" });
+    expect(screen.getByText("From history, Dec 3, 2026, 14:05")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Save to file" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show in Folder" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeDefined();
+  });
+
+  it("marks a recorded failure", () => {
+    const createdAt = new Date(2026, 11, 3, 14, 5).toISOString();
+    show({
+      status: "error",
+      error: { code: "io", message: "Could not read the body." },
+      fromHistory: createdAt,
+    });
+    expect(screen.getByText("From history, Dec 3, 2026, 14:05")).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toBe("Could not read the body.");
+  });
+
   it("colors status codes by class", () => {
     expect(statusColor(204)).toContain("emerald");
     expect(statusColor(301)).toContain("sky");

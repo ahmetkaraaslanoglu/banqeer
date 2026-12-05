@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEnvironmentsStore } from "@/features/environments/store";
 import { useHistoryStore } from "@/features/history/store";
 import { IpcError } from "@/lib/ipc/errors";
+import type { HistoryEntry } from "@/lib/ipc/schemas/history";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
 import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
@@ -126,6 +127,7 @@ describe("tab execution", () => {
       response: null,
       error: null,
       savedPath: null,
+      fromHistory: null,
     });
   });
 
@@ -153,6 +155,7 @@ describe("tab execution", () => {
       response: response("e1"),
       error: null,
       savedPath: null,
+      fromHistory: null,
     });
   });
 
@@ -184,6 +187,7 @@ describe("tab execution", () => {
       response: null,
       error: networkError.appError,
       savedPath: null,
+      fromHistory: null,
     });
   });
 
@@ -276,5 +280,146 @@ describe("tab execution", () => {
   it("ignores unknown tabs", async () => {
     await state().send("missing");
     expect(httpIpc.executeRequest).not.toHaveBeenCalled();
+  });
+
+  describe("history entries", () => {
+    function historyEntry(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
+      return {
+        id: "h7",
+        method: "POST",
+        url: "https://api.example.com/users?page=2",
+        statusCode: 201,
+        durationMs: 40,
+        errorCode: null,
+        createdAt: "2026-12-05T06:00:00.000Z",
+        requestId: null,
+        environmentId: null,
+        request: {
+          ...createEmptyDraft(),
+          method: "POST",
+          url: "https://api.example.com/users?page=2",
+        },
+        statusText: "Created",
+        sizeBytes: 11,
+        responseHeaders: [{ key: "content-type", value: "application/json" }],
+        contentType: "application/json",
+        responseBody: '{"id":1}',
+        responseBodyTruncated: false,
+        errorMessage: null,
+        ...overrides,
+      };
+    }
+
+    it("opens an entry in a new tab with its recorded response", async () => {
+      historyIpc.getHistoryEntry.mockResolvedValue(historyEntry());
+      const id = await state().openHistoryEntry("h7");
+      expect(historyIpc.getHistoryEntry).toHaveBeenCalledWith("h7");
+      const tab = state().tabs.find((entry) => entry.id === id);
+      expect(tab?.title).toBe("api.example.com/users");
+      expect(tab?.draft.method).toBe("POST");
+      expect(state().activeTabId).toBe(id);
+      expect(execution(id ?? "")).toEqual({
+        status: "done",
+        executionId: null,
+        error: null,
+        savedPath: null,
+        fromHistory: "2026-12-05T06:00:00.000Z",
+        response: {
+          executionId: "history:h7",
+          status: 201,
+          statusText: "Created",
+          headers: [{ key: "content-type", value: "application/json" }],
+          contentType: "application/json",
+          body: { kind: "text", text: '{"id":1}', truncated: false },
+          sizeBytes: 11,
+          durationMs: 40,
+          unresolvedVariables: [],
+          tlsVerificationDisabled: false,
+          historyEntryId: "h7",
+        },
+      });
+      expect(httpIpc.executeRequest).not.toHaveBeenCalled();
+    });
+
+    it("builds truncated, binary, and failed results", async () => {
+      historyIpc.getHistoryEntry.mockResolvedValueOnce(
+        historyEntry({ responseBodyTruncated: true }),
+      );
+      const truncated = await state().openHistoryEntry("h7");
+      expect(execution(truncated ?? "").response?.body).toEqual({
+        kind: "text",
+        text: '{"id":1}',
+        truncated: true,
+      });
+
+      historyIpc.getHistoryEntry.mockResolvedValueOnce(historyEntry({ responseBody: null }));
+      const binary = await state().openHistoryEntry("h7");
+      expect(execution(binary ?? "").response?.body).toEqual({ kind: "binary" });
+
+      historyIpc.getHistoryEntry.mockResolvedValueOnce(
+        historyEntry({
+          statusCode: null,
+          statusText: null,
+          responseHeaders: null,
+          responseBody: null,
+          errorCode: "network",
+          errorMessage: "Could not connect to the server.",
+        }),
+      );
+      const failed = await state().openHistoryEntry("h7");
+      expect(execution(failed ?? "")).toMatchObject({
+        status: "error",
+        response: null,
+        error: { code: "network", message: "Could not connect to the server." },
+        fromHistory: "2026-12-05T06:00:00.000Z",
+      });
+
+      historyIpc.getHistoryEntry.mockResolvedValueOnce(
+        historyEntry({ statusCode: null, errorCode: "weird", errorMessage: null }),
+      );
+      const unknown = await state().openHistoryEntry("h7");
+      expect(execution(unknown ?? "").error).toEqual({
+        code: "internal",
+        message: "The request failed.",
+      });
+    });
+
+    it("a live send clears the history marker", async () => {
+      historyIpc.getHistoryEntry.mockResolvedValue(historyEntry());
+      const id = (await state().openHistoryEntry("h7")) ?? "";
+      httpIpc.executeRequest.mockResolvedValue(response("e1"));
+      const pending = state().send(id);
+      expect(execution(id).fromHistory).toBeNull();
+      await pending;
+      expect(execution(id)).toMatchObject({ status: "done", fromHistory: null });
+    });
+
+    it("replays an entry in a new tab", async () => {
+      historyIpc.getHistoryEntry.mockResolvedValue(historyEntry());
+      httpIpc.executeRequest.mockResolvedValue(response("e1"));
+      const id = await state().replayHistoryEntry("h7");
+      await vi.waitFor(() => {
+        expect(execution(id ?? "").status).toBe("done");
+      });
+      expect(httpIpc.executeRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          request: historyEntry().request,
+          environmentId: null,
+          requestId: null,
+        }),
+      );
+      expect(execution(id ?? "").fromHistory).toBeNull();
+    });
+
+    it("records a failure to load the entry", async () => {
+      historyIpc.getHistoryEntry.mockRejectedValue(
+        new IpcError({ code: "not_found", message: "The history entry was not found." }),
+      );
+      const before = state().tabs.length;
+      await expect(state().openHistoryEntry("missing")).resolves.toBeNull();
+      await expect(state().replayHistoryEntry("missing")).resolves.toBeNull();
+      expect(state().tabs).toHaveLength(before);
+      expect(state().error?.code).toBe("not_found");
+    });
   });
 });

@@ -9,6 +9,8 @@ type ResponseActionsProps = {
   /** The shown text; `null` hides Copy (binary body). */
   copyText: string | null;
   savedPath: string | null;
+  /** A response recorded in history: no temporary body, so no save actions. */
+  recorded?: boolean;
   disabled: boolean;
   /** Reports a failed action's message (`null` clears it). */
   onError: (message: string | null) => void;
@@ -21,6 +23,7 @@ export function ResponseActions({
   tabId,
   copyText,
   savedPath,
+  recorded = false,
   disabled,
   onError,
 }: ResponseActionsProps) {
@@ -78,10 +81,16 @@ export function ResponseActions({
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         </ActionButton>
       )}
-      <ActionButton label="Save to file" disabled={disabled || saving} onClick={() => void save()}>
-        <Download aria-hidden />
-      </ActionButton>
-      {savedPath !== null && (
+      {!recorded && (
+        <ActionButton
+          label="Save to file"
+          disabled={disabled || saving}
+          onClick={() => void save()}
+        >
+          <Download aria-hidden />
+        </ActionButton>
+      )}
+      {!recorded && savedPath !== null && (
         <ActionButton
           label="Show in Folder"
           title={savedPath}

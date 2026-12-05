@@ -5,6 +5,7 @@ import { selectTabExecution, useTabsStore } from "@/features/tabs/store";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
 import { cn } from "@/lib/utils";
 import { formatBytes, formatDuration } from "@/lib/utils/format";
+import { dateTimeLabel } from "@/features/history/history-view";
 
 import { bodyView } from "./pretty";
 import { ResponseActions } from "./response-actions";
@@ -24,6 +25,9 @@ export function ResponseViewer({ tabId }: { tabId: string }) {
     <section aria-label="Response" className="flex min-h-0 flex-1 flex-col">
       {status === "sending" && <Notice>Sending…</Notice>}
       {status === "cancelled" && <Notice>Request cancelled</Notice>}
+      {status === "error" && execution.fromHistory !== null && (
+        <Notice>{historyNote(execution.fromHistory)}</Notice>
+      )}
       {status === "error" && error && (
         <p role="alert" className="border-b px-3 py-1.5 text-xs text-destructive">
           {error.message}
@@ -34,6 +38,7 @@ export function ResponseViewer({ tabId }: { tabId: string }) {
           tabId={tabId}
           response={response}
           savedPath={execution.savedPath}
+          fromHistory={execution.fromHistory}
           sending={status === "sending"}
         />
       ) : (
@@ -47,6 +52,10 @@ export function ResponseViewer({ tabId }: { tabId: string }) {
   );
 }
 
+function historyNote(createdAt: string): string {
+  return `From history, ${dateTimeLabel(createdAt)}`;
+}
+
 function Notice({ children }: { children: ReactNode }) {
   return <p className="border-b px-3 py-1.5 text-xs text-muted-foreground">{children}</p>;
 }
@@ -55,10 +64,12 @@ type DetailsProps = {
   tabId: string;
   response: HttpResponse;
   savedPath: string | null;
+  /** `createdAt` of the history entry when the response is a recorded one. */
+  fromHistory: string | null;
   sending: boolean;
 };
 
-function ResponseDetails({ tabId, response, savedPath, sending }: DetailsProps) {
+function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: DetailsProps) {
   // Per tab, in memory only.
   const [sections, setSections] = useState<Record<string, Section>>({});
   const section = sections[tabId] ?? "body";
@@ -82,6 +93,9 @@ function ResponseDetails({ tabId, response, savedPath, sending }: DetailsProps) 
         </span>
         <span className="text-muted-foreground">{formatDuration(response.durationMs)}</span>
         <span className="text-muted-foreground">{formatBytes(response.sizeBytes)}</span>
+        {fromHistory !== null && (
+          <span className="text-muted-foreground">{historyNote(fromHistory)}</span>
+        )}
         {response.tlsVerificationDisabled && (
           <span className="text-amber-600 dark:text-amber-400">TLS verification is off</span>
         )}
@@ -123,6 +137,7 @@ function ResponseDetails({ tabId, response, savedPath, sending }: DetailsProps) 
               tabId={tabId}
               copyText={body.kind === "text" ? shownText : null}
               savedPath={savedPath}
+              recorded={fromHistory !== null}
               disabled={sending}
               onError={(message) => {
                 setActionError(message === null ? null : { id: response.executionId, message });
