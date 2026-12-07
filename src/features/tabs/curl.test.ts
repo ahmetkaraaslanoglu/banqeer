@@ -110,4 +110,27 @@ describe("cURL tab actions", () => {
     await expect(state().exportTabAsCurl(tabId, true)).resolves.toBeNull();
     expect(state().error?.code).toBe("not_found");
   });
+
+  it("applyCurl replaces the tab's draft in place and returns the warnings", async () => {
+    const tabId = state().newTab();
+    const draft = importedDraft();
+    curlIpc.importCurl.mockResolvedValue({ draft, warnings: ["Ignored option -L."] });
+
+    await expect(
+      state().applyCurl(tabId, "curl -L https://api.example.com/items"),
+    ).resolves.toEqual({ warnings: ["Ignored option -L."] });
+    expect(state().tabs).toHaveLength(1);
+    expect(state().tabs[0]?.draft).toEqual(draft);
+  });
+
+  it("applyCurl keeps the draft and sets the error on a parse failure", async () => {
+    const tabId = state().newTab();
+    const before = state().tabs[0]?.draft;
+    curlIpc.importCurl.mockRejectedValue(parseError);
+
+    await expect(state().applyCurl(tabId, "curl '")).resolves.toBeNull();
+    expect(state().tabs[0]?.draft).toEqual(before);
+    expect(state().error?.code).toBe("parse");
+    await expect(state().applyCurl("missing", "curl x")).resolves.toBeNull();
+  });
 });

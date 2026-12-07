@@ -225,6 +225,9 @@ tree above:
   Task 0024 added `db/data.rs` and `commands/data.rs` (Rust),
   `lib/ipc/commands/data.ts`, `features/settings/data-store.ts`, and the
   Editor and Data pages in `features/settings/pages/`.
+  Task 0025 filled `features/import-export/` (cURL paste / import / copy,
+  collection export / import UI) and added
+  `features/collections/collections-add-menu.tsx`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

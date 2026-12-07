@@ -1,8 +1,12 @@
-import { ChevronRight, Folder, Library, Plus } from "lucide-react";
+import { ChevronRight, FileDown, Folder, Library, Plus } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { Hint } from "@/components/ui/hint";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
+import { collectionFiles } from "@/features/import-export/collection-files";
+import { CollectionsNotice } from "@/features/import-export/collections-notice";
+import { ExportCollectionDialog } from "@/features/import-export/export-collection-dialog";
+import { useImportExportState } from "@/features/import-export/import-export-state";
 import { useTabsStore } from "@/features/tabs/store";
 import type {
   CollectionTree as Tree,
@@ -10,7 +14,9 @@ import type {
   RequestSummary,
 } from "@/lib/ipc/schemas/collection";
 import { cn } from "@/lib/utils";
+import { shortcut } from "@/lib/utils/shortcut";
 
+import { CollectionsAddMenu } from "./collections-add-menu";
 import { DeleteDialog } from "./delete-dialog";
 import { itemActions } from "./item-actions";
 import { RowContextMenu, RowMenuButton, type MenuEntry } from "./item-menu";
@@ -31,17 +37,9 @@ export function CollectionTree() {
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Collections
         </h2>
-        <Hint content="New collection">
-          <button
-            type="button"
-            aria-label="New collection"
-            onClick={() => void itemActions.newCollection()}
-            className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-          >
-            <Plus aria-hidden className="size-3.5" />
-          </button>
-        </Hint>
+        <CollectionsAddMenu />
       </div>
+      <CollectionsNotice />
       {error && (
         <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
           {error.message}
@@ -59,9 +57,17 @@ export function CollectionTree() {
             New collection
             <Plus aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
           </button>
+          <button
+            type="button"
+            onClick={() => void collectionFiles.importFile()}
+            className="flex h-7 w-full items-center gap-2 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <FileDown aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            Import collection
+          </button>
           <p className="text-[11px] leading-snug text-muted-foreground/80">
-            Collections keep saved requests, organized in folders. Press ⌘S in a tab to save it into
-            one.
+            Collections keep saved requests, organized in folders. Press {shortcut("S")} in a tab to
+            save it into one.
           </p>
         </div>
       ) : (
@@ -77,6 +83,7 @@ export function CollectionTree() {
       )}
       <DeleteDialog />
       <MoveDialog />
+      <ExportCollectionDialog />
     </div>
   );
 }
@@ -110,7 +117,19 @@ function CollectionItem({ collection }: { collection: Tree }) {
       level={1}
       expanded={expanded}
       icon={<Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
-      entries={[...containerEntries(collection.id, null), ...commonEntries(item, false)]}
+      entries={[
+        ...containerEntries(collection.id, null),
+        ...commonEntries(item, false).slice(0, -1),
+        {
+          label: "Export…",
+          onSelect: () => {
+            useImportExportState
+              .getState()
+              .setExporting({ id: collection.id, name: collection.name });
+          },
+        },
+        ...commonEntries(item, false).slice(-1),
+      ]}
     >
       {collection.folders.map((folder) => (
         <FolderItem key={folder.id} folder={folder} level={2} />

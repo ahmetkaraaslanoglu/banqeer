@@ -84,9 +84,7 @@ describe("CollectionTree", () => {
     useCollectionsStore.setState({ collections: [] });
     render(<CollectionTree />);
     expect(screen.getByText("No collections yet.")).toBeDefined();
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "New collection" })[1] as HTMLElement,
-    );
+    await userEvent.click(screen.getByRole("button", { name: "New collection" }));
     expect(actions.createCollection).toHaveBeenCalledWith("New collection");
     expect(useTreeState.getState().renaming).toBe("c9");
   });
@@ -159,7 +157,14 @@ describe("CollectionTree", () => {
     const items = () => screen.getAllByRole("menuitem").map((item) => item.textContent);
 
     await openMenu("API");
-    expect(items()).toEqual(["New request", "New folder", "Rename", "Duplicate", "Delete"]);
+    expect(items()).toEqual([
+      "New request",
+      "New folder",
+      "Rename",
+      "Duplicate",
+      "Export…",
+      "Delete",
+    ]);
     await userEvent.keyboard("{Escape}");
 
     await openMenu("Users");
