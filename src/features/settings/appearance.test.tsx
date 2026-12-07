@@ -17,19 +17,21 @@ describe("Appearance", () => {
     cleanup();
   });
 
-  it("shows the three choices with the current one checked", () => {
+  it("shows the current theme in one select with the three choices", async () => {
     render(<Appearance />);
-    const group = screen.getByRole("radiogroup", { name: "Theme" });
-    expect(group).toBeDefined();
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((radio) => radio.textContent)).toEqual(["Light", "Dark", "System"]);
-    expect(screen.getByRole("radio", { name: "System" }).getAttribute("aria-checked")).toBe("true");
+    const select = screen.getByRole("button", { name: "Theme" });
+    expect(select.textContent).toBe("System");
     expect(screen.getByText("Follows your system appearance.")).toBeDefined();
+    await userEvent.click(select);
+    const items = screen.getAllByRole("menuitemradio");
+    expect(items.map((item) => item.textContent)).toEqual(["System", "Light", "Dark"]);
+    expect(items[0]?.getAttribute("aria-checked")).toBe("true");
   });
 
   it("sets the chosen theme", async () => {
     render(<Appearance />);
-    await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    await userEvent.click(screen.getByRole("button", { name: "Theme" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(setTheme).toHaveBeenCalledWith("dark");
   });
 

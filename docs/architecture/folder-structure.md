@@ -216,6 +216,12 @@ tree above:
   (`history-list.tsx`, `history-view.ts`).
   Task 0022 added `components/editor/folding.ts`, `app/empty-tab.tsx`, and
   `lib/utils/shortcut.ts`.
+  Task 0023 added `components/ui/switch.tsx` and, in `features/settings/`,
+  `http-settings.tsx`, `tls-banner.tsx`, `timeout.ts`, `settings-nav.tsx`,
+  `settings-view.tsx`, `settings-layout.tsx`, `shortcut-list.ts`, and
+  `pages/` (settings pages shown in the main area); `src-tauri/src/menu.rs`
+  (macOS menu: Cmd+W closes the active tab) and
+  `features/tabs/close-tab-shortcut.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

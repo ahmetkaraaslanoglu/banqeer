@@ -13,7 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hint } from "@/components/ui/hint";
-import { buttonVariants } from "@/components/ui/button";
 import type { StoredEnvironment, StoredEnvironmentGroup } from "@/lib/ipc/schemas/environment";
 
 import { EnvironmentEditor, type EditorTarget } from "./environment-editor";
@@ -228,7 +227,7 @@ export function EnvironmentList() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
+              variant="destructive"
               onClick={() => {
                 if (deleting?.kind === "group") void removeGroup(deleting.group.id);
                 else if (deleting) void remove(deleting.environment.id);

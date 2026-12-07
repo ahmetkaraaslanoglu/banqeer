@@ -5,7 +5,7 @@ import { Hint } from "@/components/ui/hint";
 import { VariableInput } from "@/components/editor/variable-input";
 import { selectTabExecution, useTabsStore, type Tab } from "@/features/tabs/store";
 import { cn } from "@/lib/utils";
-import { shortcut } from "@/lib/utils/shortcut";
+import { enterKey, shortcut } from "@/lib/utils/shortcut";
 
 import { MethodPicker } from "./method-picker";
 import { applyUrlText, formatUrl, urlTextMatches } from "./url-sync";
@@ -56,7 +56,7 @@ export function UrlBar({ tab }: { tab: Tab }) {
           className="min-w-0 flex-1 bg-transparent px-2.5 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground/70"
         />
       </div>
-      <Hint content={sending ? null : `Send (${shortcut("↵")})`}>
+      <Hint content={sending ? null : `Send (${shortcut(enterKey())})`}>
         <button
           type="button"
           onClick={() => void (sending ? cancel(tab.id) : send(tab.id))}

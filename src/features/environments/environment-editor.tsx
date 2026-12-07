@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hint } from "@/components/ui/hint";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -228,10 +228,7 @@ function EditorBody({ target, onClose }: { target: EditorTarget; onClose: () => 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={onClose}
-            >
+            <AlertDialogAction variant="destructive" onClick={onClose}>
               Discard
             </AlertDialogAction>
           </AlertDialogFooter>

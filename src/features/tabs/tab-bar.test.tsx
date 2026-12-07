@@ -11,6 +11,26 @@ import { TabBar } from "./tab-bar";
 
 vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
 
+const menuEvents = vi.hoisted(() => ({ handler: null as (() => void) | null }));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn((_event: string, handler: () => void) => {
+    menuEvents.handler = handler;
+    return Promise.resolve(() => {
+      menuEvents.handler = null;
+    });
+  }),
+}));
+
+/** The native menu's "Close Tab" (Cmd+W on macOS). */
+async function menuCloseTab() {
+  await vi.waitFor(() => {
+    expect(menuEvents.handler).not.toBeNull();
+  });
+  act(() => {
+    menuEvents.handler?.();
+  });
+}
+
 function tab(id: string, title: string, overrides: Partial<Tab> = {}): Tab {
   return {
     id,
@@ -90,7 +110,11 @@ describe("TabBar", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Close Create user" }));
-    await userEvent.click(screen.getByRole("button", { name: "Don't save" }));
+    // An outline button: its own text color, not the primary button's.
+    const dontSave = screen.getByRole("button", { name: "Don't save" });
+    expect(dontSave.className).toContain("border");
+    expect(dontSave.className).not.toContain("text-primary-foreground");
+    await userEvent.click(dontSave);
     expect(state().tabs.map((item) => item.id)).toEqual(["t1"]);
   });
 
@@ -135,5 +159,36 @@ describe("TabBar", () => {
     useEnvironmentsStore.setState({ environments: [] });
     render(<TabBar />);
     expect(screen.getByRole("button", { name: "Environment" }).textContent).toBe("No environment");
+  });
+
+  describe("Cmd+W / Ctrl+W", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("closes the active clean tab from the macOS menu", async () => {
+      render(<TabBar />);
+      await menuCloseTab();
+      expect(state().tabs.map((item) => item.id)).toEqual(["t2"]);
+    });
+
+    it("asks before closing an active dirty tab", async () => {
+      useTabsStore.setState({ activeTabId: "t2" });
+      render(<TabBar />);
+      await menuCloseTab();
+      expect(screen.getByRole("alertdialog", { name: "Close without saving?" })).toBeDefined();
+      expect(state().tabs).toHaveLength(2);
+    });
+
+    it("closes with Ctrl+W on Windows and Linux, not on macOS", async () => {
+      vi.stubGlobal("navigator", { ...navigator, platform: "Linux x86_64" });
+      render(<TabBar />);
+      fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+      expect(state().tabs.map((item) => item.id)).toEqual(["t2"]);
+
+      vi.stubGlobal("navigator", { ...navigator, platform: "MacIntel" });
+      fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+      expect(state().tabs.map((item) => item.id)).toEqual(["t2"]);
+    });
   });
 });

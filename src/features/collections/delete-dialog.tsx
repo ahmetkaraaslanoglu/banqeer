@@ -8,7 +8,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 
 import { itemActions } from "./item-actions";
 import { useTreeState } from "./tree-state";
@@ -37,7 +36,7 @@ export function DeleteDialog() {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className={buttonVariants({ variant: "destructive" })}
+            variant="destructive"
             onClick={() => {
               if (item) void itemActions.remove(item);
             }}
