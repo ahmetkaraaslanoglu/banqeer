@@ -228,6 +228,9 @@ tree above:
   Task 0025 filled `features/import-export/` (cURL paste / import / copy,
   collection export / import UI) and added
   `features/collections/collections-add-menu.tsx`.
+  Task 0026 added `features/drag/` (`use-pointer-drag.ts`,
+  `drag-preview.tsx`) and `features/collections/tree-drop.ts`,
+  `tree-drag-context.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
