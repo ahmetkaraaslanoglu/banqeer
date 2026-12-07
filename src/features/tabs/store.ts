@@ -137,6 +137,11 @@ export type TabsState = {
   /** Imports a cURL command into a new scratch tab; `null` on failure (`error` set). */
   openFromCurl: (command: string) => Promise<{ tabId: string; warnings: string[] } | null>;
   /**
+   * Replaces the tab's draft with a parsed cURL command (URL-field paste);
+   * the warnings, or `null` with `error` set when it cannot be parsed.
+   */
+  applyCurl: (id: string, command: string) => Promise<{ warnings: string[] } | null>;
+  /**
    * The tab's current draft as a cURL command, with the active environment.
    * The UI warns about secrets before passing `resolveVariables: true`
    * (ADR-0008). `null` on failure (`error` set).
@@ -600,6 +605,18 @@ export const useTabsStore = create<TabsState>()((set, get) => {
         const { draft, warnings } = await importCurl(command);
         const tabId = open(scratchTab(crypto.randomUUID(), IMPORTED, draft));
         return { tabId, warnings };
+      } catch (error: unknown) {
+        set({ error: toAppError(error) });
+        return null;
+      }
+    },
+
+    applyCurl: async (id, command) => {
+      if (!get().tabs.some((tab) => tab.id === id)) return null;
+      try {
+        const { draft, warnings } = await importCurl(command);
+        get().updateDraft(id, draft);
+        return { warnings };
       } catch (error: unknown) {
         set({ error: toAppError(error) });
         return null;

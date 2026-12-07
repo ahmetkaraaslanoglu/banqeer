@@ -5,6 +5,7 @@ import { VariablesContext } from "@/components/editor/variables";
 import { Button } from "@/components/ui/button";
 import { CollectionTree } from "@/features/collections/collection-tree";
 import { SaveDialog } from "@/features/collections/save-dialog";
+import { CurlImportDialog } from "@/features/import-export/curl-import-dialog";
 import { useSaveShortcut } from "@/features/collections/save-tab";
 import { EnvironmentList } from "@/features/environments/environment-list";
 import { HistoryList } from "@/features/history/history-list";
@@ -79,6 +80,7 @@ export function AppShell() {
         )}
       </main>
       <SaveDialog />
+      <CurlImportDialog />
     </div>
   );
 }

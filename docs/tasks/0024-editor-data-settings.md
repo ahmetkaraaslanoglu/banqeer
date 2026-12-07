@@ -1,6 +1,6 @@
 # 0024. Editor and Data settings pages
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Rust settings and commands, CodeMirror)
 - Related ADRs: 0008, 0009, 0013, 0016
 - Related docs: `docs/product/mvp.md` (Settings),
