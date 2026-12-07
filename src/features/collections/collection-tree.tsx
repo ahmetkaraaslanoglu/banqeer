@@ -1,5 +1,5 @@
 import { ChevronRight, FileDown, Folder, Library, Plus } from "lucide-react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Hint } from "@/components/ui/hint";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
@@ -16,6 +16,9 @@ import type {
 import { cn } from "@/lib/utils";
 import { shortcut } from "@/lib/utils/shortcut";
 
+import { DragPreview } from "@/features/drag/drag-preview";
+import { usePointerDrag, type Point } from "@/features/drag/use-pointer-drag";
+
 import { CollectionsAddMenu } from "./collections-add-menu";
 import { DeleteDialog } from "./delete-dialog";
 import { itemActions } from "./item-actions";
@@ -24,12 +27,22 @@ import { MoveDialog } from "./move-dialog";
 import { RenameInput } from "./rename-input";
 import { useCollectionsStore } from "./store";
 import type { TreeItem } from "./tree";
+import {
+  HOVER_EXPAND_MS,
+  TreeDragContext,
+  targetKey,
+  useTreeDrag,
+  type DropIndicator,
+  type TreeDragApi,
+} from "./tree-drag-context";
+import { dropZone, planDrop, type DragItem, type DropTarget } from "./tree-drop";
 import { useTreeState } from "./tree-state";
 
 /** The Collections section of the sidebar. */
 export function CollectionTree() {
   const collections = useCollectionsStore((state) => state.collections);
   const error = useCollectionsStore((state) => state.error);
+  const drag = useTreeDragState();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -71,21 +84,110 @@ export function CollectionTree() {
           </p>
         </div>
       ) : (
-        <div
-          role="tree"
-          aria-label="Collections"
-          className="mt-1 min-h-0 flex-1 overflow-auto px-1.5 pb-2"
-        >
-          {collections.map((collection) => (
-            <CollectionItem key={collection.id} collection={collection} />
-          ))}
-        </div>
+        <TreeDragContext.Provider value={drag.api}>
+          <div
+            role="tree"
+            aria-label="Collections"
+            className="mt-1 min-h-0 flex-1 overflow-auto px-1.5 pb-2"
+          >
+            {collections.map((collection) => (
+              <CollectionItem key={collection.id} collection={collection} />
+            ))}
+          </div>
+        </TreeDragContext.Provider>
       )}
+      <DragPreview point={drag.preview?.point ?? null}>
+        {drag.preview?.kind === "folder" ? (
+          <Folder aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        ) : null}
+        <span className="truncate">{drag.preview?.name}</span>
+      </DragPreview>
       <DeleteDialog />
       <MoveDialog />
       <ExportCollectionDialog />
     </div>
   );
+}
+
+/** The drag state of the tree: start, indicator, preview, and the drop. */
+function useTreeDragState() {
+  const [indicator, setIndicator] = useState<DropIndicator | null>(null);
+  const hover = useRef<{ key: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const clearHover = () => {
+    if (hover.current) clearTimeout(hover.current.timer);
+    hover.current = null;
+  };
+
+  const resolve = (item: DragItem, point: Point) => {
+    const element = document
+      .elementFromPoint(point.x, point.y)
+      ?.closest<HTMLElement>("[data-drop-target]");
+    const raw = element?.dataset["dropTarget"];
+    if (!element || !raw) return null;
+    const target = JSON.parse(raw) as DropTarget;
+    const rect = element.getBoundingClientRect();
+    const fraction = rect.height > 0 ? (point.y - rect.top) / rect.height : 0.5;
+    const zone = dropZone(target.kind, item.kind, fraction);
+    const plan = planDrop(useCollectionsStore.getState().collections, item, target, zone);
+    return plan ? { target, zone, plan } : null;
+  };
+
+  const { active, start } = usePointerDrag<DragItem>({
+    onMove: (item, point) => {
+      const found = resolve(item, point);
+      if (!found) {
+        setIndicator(null);
+        clearHover();
+        return;
+      }
+      const key = targetKey(found.target);
+      setIndicator({ key, zone: found.zone });
+      // Hovering a closed container opens it, so deeper targets show up.
+      const containerId =
+        found.target.kind === "collection"
+          ? found.target.collectionId
+          : found.target.kind === "folder"
+            ? found.target.id
+            : null;
+      if (found.zone !== "into" || containerId === null) {
+        clearHover();
+        return;
+      }
+      if (hover.current?.key === key) return;
+      clearHover();
+      if (useTreeState.getState().expanded.has(containerId)) return;
+      hover.current = {
+        key,
+        timer: setTimeout(() => {
+          useTreeState.getState().expand(containerId);
+        }, HOVER_EXPAND_MS),
+      };
+    },
+    onDrop: (item, point) => {
+      const found = resolve(item, point);
+      if (!found) return;
+      void useCollectionsStore
+        .getState()
+        .moveItem(found.plan.input)
+        .then((moved) => {
+          if (moved) useTreeState.getState().expand(...found.plan.expand);
+        });
+    },
+    onEnd: () => {
+      setIndicator(null);
+      clearHover();
+    },
+  });
+
+  const api = useMemo<TreeDragApi>(
+    () => ({ start, indicator, draggingId: active?.payload.id ?? null }),
+    [start, indicator, active?.payload.id],
+  );
+  const preview = active
+    ? { point: active.point, name: active.payload.name, kind: active.payload.kind }
+    : null;
+  return { api, preview };
 }
 
 function containerEntries(collectionId: string, folderId: string | null): MenuEntry[] {
@@ -116,6 +218,7 @@ function CollectionItem({ collection }: { collection: Tree }) {
       item={item}
       level={1}
       expanded={expanded}
+      drop={{ kind: "collection", collectionId: collection.id }}
       icon={<Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
       entries={[
         ...containerEntries(collection.id, null),
@@ -135,7 +238,13 @@ function CollectionItem({ collection }: { collection: Tree }) {
         <FolderItem key={folder.id} folder={folder} level={2} />
       ))}
       {collection.requests.map((request) => (
-        <RequestItem key={request.id} request={request} collectionId={collection.id} level={2} />
+        <RequestItem
+          key={request.id}
+          request={request}
+          collectionId={collection.id}
+          folderId={null}
+          level={2}
+        />
       ))}
     </ContainerRow>
   );
@@ -154,6 +263,19 @@ function FolderItem({ folder, level }: { folder: FolderNode; level: number }) {
       item={item}
       level={level}
       expanded={expanded}
+      drop={{
+        kind: "folder",
+        id: folder.id,
+        collectionId: folder.collectionId,
+        parentFolderId: folder.parentFolderId,
+      }}
+      drag={{
+        kind: "folder",
+        id: folder.id,
+        name: folder.name,
+        collectionId: folder.collectionId,
+        parentFolderId: folder.parentFolderId,
+      }}
       icon={<Folder aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
       entries={[...containerEntries(folder.collectionId, folder.id), ...commonEntries(item, true)]}
     >
@@ -165,6 +287,7 @@ function FolderItem({ folder, level }: { folder: FolderNode; level: number }) {
           key={request.id}
           request={request}
           collectionId={folder.collectionId}
+          folderId={folder.id}
           level={level + 1}
         />
       ))}
@@ -178,10 +301,21 @@ type ContainerRowProps = {
   expanded: boolean;
   icon: ReactNode;
   entries: MenuEntry[];
+  drop: DropTarget;
+  drag?: DragItem;
   children: ReactNode;
 };
 
-function ContainerRow({ item, level, expanded, icon, entries, children }: ContainerRowProps) {
+function ContainerRow({
+  item,
+  level,
+  expanded,
+  icon,
+  entries,
+  drop,
+  drag,
+  children,
+}: ContainerRowProps) {
   const toggle = useTreeState((state) => state.toggle);
   return (
     <div role="none">
@@ -191,6 +325,8 @@ function ContainerRow({ item, level, expanded, icon, entries, children }: Contai
         expanded={expanded}
         selected={false}
         entries={entries}
+        drop={drop}
+        drag={drag}
         onActivate={() => {
           toggle(item.id);
         }}
@@ -212,10 +348,13 @@ function ContainerRow({ item, level, expanded, icon, entries, children }: Contai
 function RequestItem({
   request,
   collectionId,
+  folderId,
   level,
 }: {
   request: RequestSummary;
   collectionId: string;
+  /** The folder the request is in; `null` at the top of the collection. */
+  folderId: string | null;
   level: number;
 }) {
   const selected = useTabsStore(
@@ -232,6 +371,14 @@ function RequestItem({
       selected={selected}
       entries={[{ label: "Open", onSelect: open }, ...commonEntries(item, true)]}
       onActivate={open}
+      drop={{ kind: "request", id: request.id, collectionId, parentFolderId: folderId }}
+      drag={{
+        kind: "request",
+        id: request.id,
+        name: request.name,
+        collectionId,
+        parentFolderId: folderId,
+      }}
     >
       <span className="size-3 shrink-0" />
       <span
@@ -253,10 +400,27 @@ type RowProps = {
   selected: boolean;
   entries: MenuEntry[];
   onActivate: () => void;
+  /** What a drop on this row means. */
+  drop: DropTarget;
+  /** Set for rows that can be dragged (folders and requests). */
+  drag?: DragItem;
   children: ReactNode;
 };
 
-function Row({ item, level, expanded, selected, entries, onActivate, children }: RowProps) {
+function Row({
+  item,
+  level,
+  expanded,
+  selected,
+  entries,
+  onActivate,
+  drop,
+  drag,
+  children,
+}: RowProps) {
+  const dragApi = useTreeDrag();
+  const zone = dragApi?.indicator?.key === targetKey(drop) ? dragApi.indicator.zone : null;
+  const dragged = drag !== undefined && dragApi?.draggingId === drag.id;
   const renaming = useTreeState((state) => state.renaming === item.id);
   const setRenaming = useTreeState((state) => state.setRenaming);
 
@@ -280,6 +444,10 @@ function Row({ item, level, expanded, selected, entries, onActivate, children }:
         aria-expanded={expanded}
         aria-selected={selected}
         aria-label={item.name}
+        data-drop-target={JSON.stringify(drop)}
+        onPointerDown={(event) => {
+          if (drag && !renaming) dragApi?.start(drag, event);
+        }}
         onClick={(event) => {
           // Clicks in the row's menu bubble here through the React portal;
           // only clicks on the row itself activate it.
@@ -288,9 +456,15 @@ function Row({ item, level, expanded, selected, entries, onActivate, children }:
         onKeyDown={onKeyDown}
         style={{ paddingLeft: `${String((level - 1) * 12 + 4)}px` }}
         className={cn(
-          "group flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1 text-xs outline-none select-none",
+          "group relative flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1 text-xs outline-none select-none",
           "hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring/50",
           selected && "bg-foreground/10 hover:bg-foreground/10",
+          dragged && "opacity-50",
+          zone === "into" && "bg-primary/10 ring-2 ring-primary/60 hover:bg-primary/10",
+          zone === "before" &&
+            "before:absolute before:inset-x-1 before:-top-px before:h-0.5 before:rounded-full before:bg-primary",
+          zone === "after" &&
+            "after:absolute after:inset-x-1 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary",
         )}
       >
         {children}

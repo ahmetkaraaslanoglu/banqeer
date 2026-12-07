@@ -1,6 +1,6 @@
 # 0025. cURL and collection import / export UI
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (menus, dialogs, store actions)
 - Related ADRs: 0007, 0008, 0010
 - Related docs: `docs/product/mvp.md` (Import and export),

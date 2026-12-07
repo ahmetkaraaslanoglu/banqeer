@@ -116,6 +116,8 @@ export type TabsState = {
   /** Opens a history entry in a new tab and sends it with the active environment. */
   replayHistoryEntry: (id: string) => Promise<string | null>;
   closeTab: (id: string) => void;
+  /** Moves tab `id` so it ends at `toIndex` (counted without it); the active tab stays. */
+  moveTab: (id: string, toIndex: number) => void;
   setActiveTab: (id: string) => void;
   updateDraft: (id: string, draft: RequestDraft) => void;
   /** Saves a linked tab in place; returns the stored request or `null`. */
@@ -401,6 +403,17 @@ export const useTabsStore = create<TabsState>()((set, get) => {
       );
       void get().send(tabId);
       return tabId;
+    },
+
+    moveTab: (id, toIndex) => {
+      const tabs = get().tabs;
+      const from = tabs.findIndex((tab) => tab.id === id);
+      if (from === -1) return;
+      const rest = tabs.filter((tab) => tab.id !== id);
+      const to = Math.max(0, Math.min(toIndex, rest.length));
+      if (to === from) return;
+      const moved = tabs[from] as Tab;
+      set({ tabs: [...rest.slice(0, to), moved, ...rest.slice(to)] });
     },
 
     closeTab: (id) => {

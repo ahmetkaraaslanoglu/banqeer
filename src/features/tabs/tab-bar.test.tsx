@@ -191,4 +191,63 @@ describe("TabBar", () => {
       expect(state().tabs.map((item) => item.id)).toEqual(["t2"]);
     });
   });
+
+  describe("drag to reorder", () => {
+    const third = tab("t3", "Orders");
+
+    function dragTab(from: string, overIndex: number, x: number) {
+      const tabs = document.querySelectorAll<HTMLElement>("[data-tab-index]");
+      const target = tabs[overIndex] as HTMLElement;
+      vi.spyOn(target, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 0, 100, 32));
+      document.elementFromPoint = vi.fn(() => target);
+      fireEvent.pointerDown(screen.getByRole("tab", { name: new RegExp(from) }), {
+        button: 0,
+        clientX: 0,
+        clientY: 0,
+      });
+      act(() => {
+        window.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: 10 }));
+      });
+    }
+
+    function release(x: number) {
+      act(() => {
+        window.dispatchEvent(new MouseEvent("pointerup", { clientX: x, clientY: 10 }));
+      });
+    }
+
+    it("moves a tab right, showing the line first, and keeps the active tab", () => {
+      useTabsStore.setState({ tabs: [clean, dirty, third] });
+      render(<TabBar />);
+      dragTab("Health", 2, 180); // right half of the last tab
+      const last = document.querySelectorAll<HTMLElement>("[data-tab-index]")[2] as HTMLElement;
+      expect(last.className).toContain("after:bg-primary");
+      release(180);
+      expect(state().tabs.map((item) => item.id)).toEqual(["t2", "t3", "t1"]);
+      expect(state().activeTabId).toBe("t1");
+    });
+
+    it("moves a tab left", () => {
+      useTabsStore.setState({ tabs: [clean, dirty, third] });
+      render(<TabBar />);
+      dragTab("Orders", 0, 110); // left half of the first tab
+      release(110);
+      expect(state().tabs.map((item) => item.id)).toEqual(["t3", "t1", "t2"]);
+    });
+
+    it("changes nothing when dropped where it was", () => {
+      render(<TabBar />);
+      dragTab("Health", 0, 110);
+      release(110);
+      expect(state().tabs.map((item) => item.id)).toEqual(["t1", "t2"]);
+    });
+  });
+
+  it("moveTab clamps and ignores unknown tabs", () => {
+    useTabsStore.setState({ tabs: [clean, dirty] });
+    state().moveTab("t1", 9);
+    expect(state().tabs.map((item) => item.id)).toEqual(["t2", "t1"]);
+    state().moveTab("missing", 0);
+    expect(state().tabs.map((item) => item.id)).toEqual(["t2", "t1"]);
+  });
 });
