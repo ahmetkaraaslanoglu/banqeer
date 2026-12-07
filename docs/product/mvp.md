@@ -69,6 +69,9 @@ their own machine.
   (added with user approval, 2026-11-27)
 - Appearance: light or dark theme, or follow the operating system (default)
   (ADR-0013, added with user approval, 2026-12-03)
+- Settings pages in the main area, listed in the sidebar: General (HTTP),
+  Appearance, Shortcuts (a read-only list of keyboard shortcuts), and About
+  (version, license, privacy note) (added with user approval, 2026-12-07)
 
 ### Persistence
 - All collections, environments, history, and open tabs persist locally in

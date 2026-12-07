@@ -2,8 +2,9 @@ import { HistoryIcon, Library, Plus, SendHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { KeyCombo } from "@/components/ui/kbd";
 import { useTabsStore } from "@/features/tabs/store";
-import { shortcut } from "@/lib/utils/shortcut";
+import { enterKey, modKey } from "@/lib/utils/shortcut";
 
 import { useNavigationStore } from "./navigation";
 
@@ -13,7 +14,7 @@ export function EmptyTab() {
   const select = useNavigationStore((state) => state.select);
 
   return (
-    <div className="flex flex-1 items-center justify-center p-6">
+    <div className="flex flex-1 items-center justify-center p-6 select-none">
       <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center">
         <div className="flex size-12 items-center justify-center rounded-xl border bg-muted/40">
           <SendHorizontal aria-hidden className="size-5 text-muted-foreground" />
@@ -48,11 +49,15 @@ export function EmptyTab() {
             History
           </Shortcut>
         </div>
-        <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+        <dl className="grid grid-cols-[auto_auto] items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
           <dt className="text-right">Send</dt>
-          <dd className="text-left font-mono">{shortcut("↵")}</dd>
+          <dd className="text-left">
+            <KeyCombo keys={[modKey(), enterKey()]} />
+          </dd>
           <dt className="text-right">Save</dt>
-          <dd className="text-left font-mono">{shortcut("S")}</dd>
+          <dd className="text-left">
+            <KeyCombo keys={[modKey(), "S"]} />
+          </dd>
         </dl>
       </div>
     </div>

@@ -5,6 +5,7 @@ pub mod commands;
 pub mod db;
 pub mod error;
 pub mod http;
+pub mod menu;
 pub mod models;
 pub mod state;
 pub mod variables;
@@ -15,7 +16,12 @@ use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // macOS: our own menu, so Cmd+W closes the active request tab, not the
+    // window. Windows and Linux keep no native menu.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu::build);
+    let result = builder
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -25,6 +31,7 @@ pub fn run() {
         // Used from Rust only (reveal saved files); no `opener:*` permission
         // is granted to the webview.
         .plugin(tauri_plugin_opener::init())
+        .on_menu_event(|app, event| menu::handle(app, &event))
         .setup(|app| {
             log::info!("startup: begin");
             let paths = app.path();

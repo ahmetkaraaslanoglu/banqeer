@@ -512,6 +512,18 @@ Collection file notes (task 0013):
   store actions of the same names (native file dialogs) and
   `collectionFileName`.
 
+## Events (Rust → webview)
+
+| Event | Payload | Sent when |
+| --- | --- | --- |
+| `menu://close-tab` | none | macOS menu "Close Tab" (Cmd+W) |
+
+Added in task 0023. The macOS menu (`src-tauri/src/menu.rs`) binds Cmd+W to
+"Close Tab" instead of the default "Close Window" (now Cmd+Shift+W); the
+webview closes its active tab (`src/features/tabs/close-tab-shortcut.ts`).
+Windows and Linux have no native menu: the webview handles Ctrl+W itself.
+Listening needs only `core:default`.
+
 ## Tauri capabilities
 
 The webview's `capabilities/default.json` grants only:

@@ -10,11 +10,33 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
+/** The pages of the Settings section, shown in the main area. */
+export const SETTINGS_PAGES = [
+  { id: "general", label: "General" },
+  { id: "appearance", label: "Appearance" },
+  { id: "shortcuts", label: "Shortcuts" },
+  { id: "about", label: "About" },
+] as const;
+
+export type SettingsPageId = (typeof SETTINGS_PAGES)[number]["id"];
+
+/** What the main area shows: the request tabs or a settings page. */
+export type MainView = "tabs" | "settings";
+
 export type NavigationState = {
   section: SectionId;
   sidebarOpen: boolean;
-  /** Shows `section` in the sidebar (opening it if hidden). */
+  /**
+   * Shows `section` in the sidebar (opening it if hidden). Settings fills
+   * the main area, starting at General; any other section shows the
+   * request tabs.
+   */
   select: (section: SectionId) => void;
+  /** Follows the section: "settings" exactly while Settings is selected. */
+  mainView: MainView;
+  settingsPage: SettingsPageId;
+  /** Opens a settings page (and the Settings section). */
+  openSettings: (page?: SettingsPageId) => void;
   /** Hides or shows the sidebar. */
   toggleSidebar: () => void;
   /** The request editor's share of the editor / response split (memory only). */
@@ -36,7 +58,16 @@ export const useNavigationStore = create<NavigationState>()((set, get) => ({
   section: "collections",
   sidebarOpen: true,
   select: (section) => {
-    set({ section, sidebarOpen: true });
+    if (section === "settings") {
+      set({ section, sidebarOpen: true, mainView: "settings", settingsPage: "general" });
+    } else {
+      set({ section, sidebarOpen: true, mainView: "tabs" });
+    }
+  },
+  mainView: "tabs",
+  settingsPage: "general",
+  openSettings: (page = "general") => {
+    set({ section: "settings", sidebarOpen: true, mainView: "settings", settingsPage: page });
   },
   toggleSidebar: () => {
     set({ sidebarOpen: !get().sidebarOpen });
@@ -49,4 +80,8 @@ export const useNavigationStore = create<NavigationState>()((set, get) => ({
 
 export function sectionLabel(section: SectionId): string {
   return SECTIONS.find((entry) => entry.id === section)?.label ?? "";
+}
+
+export function settingsPageLabel(page: SettingsPageId): string {
+  return SETTINGS_PAGES.find((entry) => entry.id === page)?.label ?? "";
 }

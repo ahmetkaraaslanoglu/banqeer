@@ -12,7 +12,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hint } from "@/components/ui/hint";
-import { buttonVariants } from "@/components/ui/button";
 import { RowContextMenu, RowMenuButton, type MenuEntry } from "@/features/collections/item-menu";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { statusColor } from "@/features/response-viewer/status-style";
@@ -133,10 +132,7 @@ export function HistoryList() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
-              onClick={() => void clear()}
-            >
+            <AlertDialogAction variant="destructive" onClick={() => void clear()}>
               Clear history
             </AlertDialogAction>
           </AlertDialogFooter>

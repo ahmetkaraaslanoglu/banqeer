@@ -1,62 +1,47 @@
-import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 
+import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
 import type { Theme } from "@/lib/ipc/schemas/settings";
-import { cn } from "@/lib/utils";
 
+import { SettingRow, SettingsCard } from "./settings-layout";
 import { useUiSettingsStore } from "./ui-store";
 
-const OPTIONS: { value: Theme; label: string; icon: LucideIcon }[] = [
+const OPTIONS: SelectOption<Theme>[] = [
+  { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
 ];
 
-/** The Appearance group of the Settings section: Light / Dark / System. */
+/** The Theme card of the Appearance page: one row with a select. */
 export function Appearance() {
   const theme = useUiSettingsStore((state) => state.uiSettings.theme);
   const setTheme = useUiSettingsStore((state) => state.setTheme);
   const error = useUiSettingsStore((state) => state.error);
 
   return (
-    <section aria-labelledby="appearance-heading" className="flex flex-col gap-2 px-3 py-2">
-      <h3 id="appearance-heading" className="text-xs font-medium text-foreground">
-        Appearance
-      </h3>
-      <div
-        role="radiogroup"
-        aria-label="Theme"
-        className="grid grid-cols-3 gap-0.5 rounded-md border bg-muted/50 p-0.5"
+    <SettingsCard title="Theme">
+      <SettingRow
+        label="Color theme"
+        description={
+          theme === "system"
+            ? "Follows your system appearance."
+            : "Switch quickly with the sun / moon button in the left bar."
+        }
+        control={
+          <SelectMenu
+            label="Theme"
+            value={theme}
+            options={OPTIONS}
+            onChange={(value) => void setTheme(value)}
+          />
+        }
       >
-        {OPTIONS.map(({ value, label, icon: Icon }) => {
-          const checked = theme === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              onClick={() => void setTheme(value)}
-              className={cn(
-                "flex h-7 items-center justify-center gap-1.5 rounded-[5px] text-xs transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                checked
-                  ? "bg-background font-medium text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Icon aria-hidden className="size-3.5" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-      {theme === "system" && (
-        <p className="text-xs text-muted-foreground">Follows your system appearance.</p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
-    </section>
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error.message}
+          </p>
+        )}
+      </SettingRow>
+    </SettingsCard>
   );
 }

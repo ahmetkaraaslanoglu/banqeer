@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,7 +61,12 @@ function stubStores({ failCollections = false } = {}) {
 describe("AppShell", () => {
   beforeEach(() => {
     resetStartup();
-    useNavigationStore.setState({ section: "collections", sidebarOpen: true });
+    useNavigationStore.setState({
+      section: "collections",
+      sidebarOpen: true,
+      mainView: "tabs",
+      settingsPage: "general",
+    });
     getAppInfoMock.mockReset();
     getAppInfoMock.mockResolvedValue({ name: "Banqeer", version: "0.1.0" });
   });
@@ -194,13 +199,85 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show Collections" }));
     expect(useNavigationStore.getState().section).toBe("collections");
     expect(screen.getByText("Send")).toBeDefined();
+    // The keys are shown in boxes.
+    expect(screen.getByText("Save").nextElementSibling?.querySelectorAll("kbd")).toHaveLength(2);
   });
 
-  it("shows Appearance in the Settings section", async () => {
+  it("lists settings pages in the sidebar and shows the page in the main area", async () => {
     stubStores();
+    useSettingsStore.setState({
+      settings: { timeoutMs: 0, followRedirects: true, verifyTls: true },
+    });
     render(<AppShell />);
     await userEvent.click(await screen.findByRole("button", { name: "Settings" }));
-    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeDefined();
+
+    const nav = screen.getByRole("navigation", { name: "Settings pages" });
+    expect(
+      within(nav)
+        .getAllByRole("button")
+        .map((item) => item.textContent),
+    ).toEqual(["General", "Appearance", "Shortcuts", "About"]);
+    const main = screen.getByRole("region", { name: "Settings" });
+    expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe("General");
+    expect(within(main).getByRole("switch", { name: "Verify TLS certificates" })).toBeDefined();
+    expect(within(nav).getByRole("button", { name: "General" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+
+    await userEvent.click(within(nav).getByRole("button", { name: "Appearance" }));
+    expect(screen.getByRole("button", { name: "Theme" })).toBeDefined();
+    await userEvent.click(within(nav).getByRole("button", { name: "Shortcuts" }));
+    const save = screen.getByRole("group", { name: "Save the request" });
+    expect([...save.querySelectorAll("kbd")].map((key) => key.textContent)).toHaveLength(2);
+    await userEvent.click(within(nav).getByRole("button", { name: "About" }));
+    expect(screen.getByText(/Your data stays on this device/)).toBeDefined();
+  });
+
+  it("hides the request tabs while Settings is open and shows them in other sections", async () => {
+    stubStores();
+    render(<AppShell />);
+    await userEvent.click(await screen.findByRole("button", { name: "New tab" }));
+    expect(screen.getByRole("textbox", { name: "URL" })).toBeDefined();
+
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("region", { name: "Settings" })).toBeDefined();
+    // No tabs and no "+" to open a request from here.
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("button", { name: "New tab" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "URL" })).toBeNull();
+
+    // Opening Settings again starts at General.
+    const nav = screen.getByRole("navigation", { name: "Settings pages" });
+    await userEvent.click(within(nav).getByRole("button", { name: "About" }));
+    await userEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "URL" })).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(
+      within(screen.getByRole("region", { name: "Settings" })).getByRole("heading", { level: 1 })
+        .textContent,
+    ).toBe("General");
+
+    for (const section of ["Collections", "Environments", "History"]) {
+      await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+      await userEvent.click(screen.getByRole("button", { name: section }));
+      expect(screen.getByRole("tablist", { name: "Open requests" })).toBeDefined();
+    }
+  });
+
+  it("shows the TLS warning under the tab bar while verification is off", async () => {
+    stubStores();
+    useSettingsStore.setState({
+      settings: { timeoutMs: 0, followRedirects: true, verifyTls: false },
+    });
+    render(<AppShell />);
+    expect(await screen.findByText("TLS certificate verification is off.")).toBeDefined();
+    useSettingsStore.setState({
+      settings: { timeoutMs: 0, followRedirects: true, verifyTls: true },
+    });
+    await vi.waitFor(() => {
+      expect(screen.queryByText("TLS certificate verification is off.")).toBeNull();
+    });
   });
 
   it("hides the version when app_info fails", async () => {

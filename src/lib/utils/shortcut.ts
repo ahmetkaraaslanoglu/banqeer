@@ -7,3 +7,13 @@ export function isMac(): boolean {
 export function shortcut(key: string): string {
   return isMac() ? `⌘${key}` : `Ctrl+${key}`;
 }
+
+/** The Enter key's label: "↵" on macOS, "Enter" on Windows and Linux. */
+export function enterKey(): string {
+  return isMac() ? "↵" : "Enter";
+}
+
+/** The modifier key's label: "⌘" on macOS, "Ctrl" on Windows and Linux. */
+export function modKey(): string {
+  return isMac() ? "⌘" : "Ctrl";
+}

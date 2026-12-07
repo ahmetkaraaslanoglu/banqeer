@@ -15,11 +15,13 @@ import { ResponseViewer } from "@/features/response-viewer/response-viewer";
 import { TabBar } from "@/features/tabs/tab-bar";
 import { useTabsStore } from "@/features/tabs/store";
 
-import { Appearance } from "@/features/settings/appearance";
+import { SettingsNav } from "@/features/settings/settings-nav";
+import { SettingsView } from "@/features/settings/settings-view";
+import { TlsBanner } from "@/features/settings/tls-banner";
 
 import { ActivityBar } from "./activity-bar";
 import { EmptyTab } from "./empty-tab";
-import { sectionLabel, useNavigationStore } from "./navigation";
+import { useNavigationStore } from "./navigation";
 import { SplitPane } from "./split-pane";
 import { retryFailed, startApp, useStartup } from "./startup";
 import { useThemeSync } from "./theme";
@@ -30,6 +32,8 @@ export function AppShell() {
   const startup = useStartup();
   useThemeSync();
   useSaveShortcut();
+  // Settings fill the main area: no request tabs (and no "+") meanwhile.
+  const settingsOpen = useNavigationStore((state) => state.mainView === "settings");
 
   useEffect(() => {
     void startApp();
@@ -60,9 +64,19 @@ export function AppShell() {
       <ActivityBar />
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
-        <TabBar />
-        <TabsError />
-        <ActiveTab />
+        {settingsOpen ? (
+          <>
+            <TlsBanner />
+            <SettingsView />
+          </>
+        ) : (
+          <>
+            <TabBar />
+            <TlsBanner />
+            <TabsError />
+            <ActiveTab />
+          </>
+        )}
       </main>
       <SaveDialog />
     </div>
@@ -87,16 +101,7 @@ function Sidebar() {
       ) : section === "history" ? (
         <HistoryList />
       ) : (
-        <>
-          <h2 className="px-3 pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {sectionLabel(section)}
-          </h2>
-          {section === "settings" ? (
-            <Appearance />
-          ) : (
-            <p className="px-3 py-2 text-sm text-muted-foreground">Coming soon</p>
-          )}
-        </>
+        <SettingsNav />
       )}
       {info && (
         <p data-testid="app-info" className="mt-auto px-3 py-2 text-xs text-muted-foreground">

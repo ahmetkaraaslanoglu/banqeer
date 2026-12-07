@@ -12,12 +12,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hint } from "@/components/ui/hint";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { saveOrAsk } from "@/features/collections/save-tab";
 import { EnvironmentPicker } from "@/features/environments/environment-picker";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { cn } from "@/lib/utils";
 
+import { useCloseTabShortcut } from "./close-tab-shortcut";
 import { isTabDirty, useTabsStore, type Tab } from "./store";
 
 /** Open tabs, new tab, and close with an unsaved-changes confirmation. */
@@ -33,6 +34,15 @@ export function TabBar() {
     if (isTabDirty(tab)) setConfirming(tab);
     else closeTab(tab.id);
   };
+
+  // Cmd+W / Ctrl+W: close the active tab (asking first when it has unsaved
+  // changes). The tab bar is not shown on settings pages, so it does
+  // nothing there.
+  useCloseTabShortcut(() => {
+    if (confirming !== null) return;
+    const active = tabs.find((tab) => tab.id === activeTabId);
+    if (active) requestClose(active);
+  });
 
   return (
     <div className="flex h-8 shrink-0 items-stretch border-b bg-muted/40">
@@ -78,7 +88,7 @@ export function TabBar() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className={buttonVariants({ variant: "outline" })}
+              variant="outline"
               onClick={() => {
                 if (confirming) closeTab(confirming.id);
               }}

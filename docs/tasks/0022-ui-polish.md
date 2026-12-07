@@ -1,6 +1,6 @@
 # 0022. UI polish: folding, empty states, copy, tooltips, menu fix
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (CodeMirror extension, React)
 - Related ADRs: 0011
 - Related docs: `docs/tasks/0016-request-editor.md`,
