@@ -1,11 +1,32 @@
 [
   {
-    "theme": "light"
+    "theme": "light",
+    "editor": {
+      "fontSize": 12,
+      "tabSize": 2,
+      "wordWrap": false,
+      "autoPretty": true,
+      "autoCloseBrackets": true
+    }
   },
   {
-    "theme": "dark"
+    "theme": "dark",
+    "editor": {
+      "fontSize": 14,
+      "tabSize": 4,
+      "wordWrap": true,
+      "autoPretty": false,
+      "autoCloseBrackets": false
+    }
   },
   {
-    "theme": "system"
+    "theme": "system",
+    "editor": {
+      "fontSize": 12,
+      "tabSize": 2,
+      "wordWrap": false,
+      "autoPretty": true,
+      "autoCloseBrackets": true
+    }
   }
 ]

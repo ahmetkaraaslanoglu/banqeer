@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUiSettingsStore } from "@/features/settings/ui-store";
 
 import { applyInitialTheme, applyTheme, resolveTheme, useThemeSync } from "./theme";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 
 type Listener = () => void;
 
@@ -63,7 +64,9 @@ describe("theme", () => {
 
   it("follows system changes only for the system theme", () => {
     const system = mockSystem(false);
-    useUiSettingsStore.setState({ uiSettings: { theme: "system" } });
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "system", editor: DEFAULT_EDITOR_SETTINGS },
+    });
     const { result } = renderHook(() => useThemeSync());
     expect(result.current).toBe("light");
 
@@ -74,7 +77,9 @@ describe("theme", () => {
     expect(root.classList.contains("dark")).toBe(true);
 
     act(() => {
-      useUiSettingsStore.setState({ uiSettings: { theme: "light" } });
+      useUiSettingsStore.setState({
+        uiSettings: { theme: "light", editor: DEFAULT_EDITOR_SETTINGS },
+      });
     });
     expect(root.classList.contains("dark")).toBe(false);
     act(() => {

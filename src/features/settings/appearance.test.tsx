@@ -4,13 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Appearance } from "./appearance";
 import { useUiSettingsStore } from "./ui-store";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 
 const setTheme = vi.fn(() => Promise.resolve());
 
 describe("Appearance", () => {
   beforeEach(() => {
     setTheme.mockClear();
-    useUiSettingsStore.setState({ uiSettings: { theme: "system" }, error: null, setTheme });
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "system", editor: DEFAULT_EDITOR_SETTINGS },
+      error: null,
+      setTheme,
+    });
   });
 
   afterEach(() => {

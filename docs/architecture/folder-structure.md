@@ -222,6 +222,9 @@ tree above:
   `pages/` (settings pages shown in the main area); `src-tauri/src/menu.rs`
   (macOS menu: Cmd+W closes the active tab) and
   `features/tabs/close-tab-shortcut.ts`.
+  Task 0024 added `db/data.rs` and `commands/data.rs` (Rust),
+  `lib/ipc/commands/data.ts`, `features/settings/data-store.ts`, and the
+  Editor and Data pages in `features/settings/pages/`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

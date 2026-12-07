@@ -17,3 +17,10 @@ export function enterKey(): string {
 export function modKey(): string {
   return isMac() ? "⌘" : "Ctrl";
 }
+
+/** The desktop platform, for labels (macOS, Windows, or Linux / other). */
+export function platform(): "mac" | "windows" | "linux" {
+  if (isMac()) return "mac";
+  if (typeof navigator !== "undefined" && /^Win/.test(navigator.platform)) return "windows";
+  return "linux";
+}

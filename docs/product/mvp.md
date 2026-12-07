@@ -72,6 +72,10 @@ their own machine.
 - Settings pages in the main area, listed in the sidebar: General (HTTP),
   Appearance, Shortcuts (a read-only list of keyboard shortcuts), and About
   (version, license, privacy note) (added with user approval, 2026-12-07)
+- Editor settings (font size, tab width, line wrapping, JSON pretty-print by
+  default, auto-closing brackets) and Data settings (history limit, data
+  folder, clear history, reset all data) (ADR-0016, added with user
+  approval, 2026-12-07)
 
 ### Persistence
 - All collections, environments, history, and open tabs persist locally in

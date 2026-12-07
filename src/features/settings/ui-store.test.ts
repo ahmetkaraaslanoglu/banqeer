@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IpcError } from "@/lib/ipc/errors";
 
 import { useUiSettingsStore } from "./ui-store";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 
 const ipc = vi.hoisted(() => ({
   getSettings: vi.fn(),
@@ -21,13 +22,20 @@ function state() {
 describe("ui settings store", () => {
   beforeEach(() => {
     for (const mock of Object.values(ipc)) mock.mockReset();
-    useUiSettingsStore.setState({ uiSettings: { theme: "system" }, status: "idle", error: null });
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "system", editor: DEFAULT_EDITOR_SETTINGS },
+      status: "idle",
+      error: null,
+    });
   });
 
   it("loads the settings", async () => {
-    ipc.getUiSettings.mockResolvedValue({ theme: "dark" });
+    ipc.getUiSettings.mockResolvedValue({ theme: "dark", editor: DEFAULT_EDITOR_SETTINGS });
     await state().load();
-    expect(state()).toMatchObject({ uiSettings: { theme: "dark" }, status: "ready" });
+    expect(state()).toMatchObject({
+      uiSettings: { theme: "dark", editor: DEFAULT_EDITOR_SETTINGS },
+      status: "ready",
+    });
   });
 
   it("records a load failure", async () => {
@@ -45,9 +53,12 @@ describe("ui settings store", () => {
     );
     const done = state().setTheme("dark");
     expect(state().uiSettings.theme).toBe("dark");
-    finish({ theme: "dark" });
+    finish({ theme: "dark", editor: DEFAULT_EDITOR_SETTINGS });
     await done;
-    expect(ipc.updateUiSettings).toHaveBeenCalledWith({ theme: "dark" });
+    expect(ipc.updateUiSettings).toHaveBeenCalledWith({
+      theme: "dark",
+      editor: DEFAULT_EDITOR_SETTINGS,
+    });
     expect(state().error).toBeNull();
   });
 
@@ -66,12 +77,30 @@ describe("ui settings store", () => {
           failFirst = reject;
         }),
       )
-      .mockResolvedValueOnce({ theme: "light" });
+      .mockResolvedValueOnce({ theme: "light", editor: DEFAULT_EDITOR_SETTINGS });
     const first = state().setTheme("dark");
     await state().setTheme("light");
     failFirst(dbError);
     await first;
     expect(state().uiSettings.theme).toBe("light");
     expect(state().error).toBeNull();
+  });
+
+  it("applies an editor change at once, stores the whole settings, and rolls back on failure", async () => {
+    ipc.updateUiSettings.mockImplementation((settings) => Promise.resolve(settings));
+    await useUiSettingsStore.getState().setEditor({ fontSize: 14 });
+    expect(ipc.updateUiSettings).toHaveBeenLastCalledWith({
+      theme: "system",
+      editor: { ...DEFAULT_EDITOR_SETTINGS, fontSize: 14 },
+    });
+    expect(useUiSettingsStore.getState().uiSettings.editor.fontSize).toBe(14);
+
+    ipc.updateUiSettings.mockRejectedValueOnce(dbError);
+    await useUiSettingsStore.getState().setEditor({ wordWrap: true });
+    expect(useUiSettingsStore.getState().uiSettings.editor).toMatchObject({
+      fontSize: 14,
+      wordWrap: false,
+    });
+    expect(useUiSettingsStore.getState().error?.code).toBe("database");
   });
 });

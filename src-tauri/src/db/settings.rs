@@ -6,7 +6,10 @@ use sqlx::SqlitePool;
 
 use crate::error::AppError;
 use crate::models::settings::{
-    HttpSettings, KEY_FOLLOW_REDIRECTS, KEY_THEME, KEY_TIMEOUT_MS, KEY_VERIFY_TLS, UiSettings,
+    DataSettings, EditorSettings, FONT_SIZES, HttpSettings, KEY_EDITOR_AUTO_CLOSE_BRACKETS,
+    KEY_EDITOR_AUTO_PRETTY, KEY_EDITOR_FONT_SIZE, KEY_EDITOR_TAB_SIZE, KEY_EDITOR_WORD_WRAP,
+    KEY_FOLLOW_REDIRECTS, KEY_HISTORY_LIMIT, KEY_THEME, KEY_TIMEOUT_MS, KEY_VERIFY_TLS, TAB_SIZES,
+    UiSettings,
 };
 
 /// Reads the HTTP settings. Each key that is missing, whose stored JSON does
@@ -59,29 +62,113 @@ pub async fn update_http(pool: &SqlitePool, settings: &HttpSettings) -> Result<(
     Ok(())
 }
 
-/// Reads the interface settings; a missing or unreadable theme is `system`.
+/// Reads the interface settings; each missing or unreadable key (or an
+/// unsupported editor value) uses its default.
 pub async fn get_ui(pool: &SqlitePool) -> Result<UiSettings, AppError> {
-    let value_json: Option<String> =
-        sqlx::query_scalar("SELECT value_json FROM app_settings WHERE key = ?")
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT key, value_json FROM app_settings WHERE key IN (?, ?, ?, ?, ?, ?)")
             .bind(KEY_THEME)
-            .fetch_optional(pool)
+            .bind(KEY_EDITOR_FONT_SIZE)
+            .bind(KEY_EDITOR_TAB_SIZE)
+            .bind(KEY_EDITOR_WORD_WRAP)
+            .bind(KEY_EDITOR_AUTO_PRETTY)
+            .bind(KEY_EDITOR_AUTO_CLOSE_BRACKETS)
+            .fetch_all(pool)
             .await?;
+
     let mut settings = UiSettings::default();
-    if let Some(value_json) = value_json {
-        read_value(KEY_THEME, &value_json, &mut settings.theme);
+    let editor = &mut settings.editor;
+    for (key, value_json) in &rows {
+        match key.as_str() {
+            KEY_THEME => read_value(key, value_json, &mut settings.theme),
+            KEY_EDITOR_FONT_SIZE => read_value(key, value_json, &mut editor.font_size),
+            KEY_EDITOR_TAB_SIZE => read_value(key, value_json, &mut editor.tab_size),
+            KEY_EDITOR_WORD_WRAP => read_value(key, value_json, &mut editor.word_wrap),
+            KEY_EDITOR_AUTO_PRETTY => read_value(key, value_json, &mut editor.auto_pretty),
+            KEY_EDITOR_AUTO_CLOSE_BRACKETS => {
+                read_value(key, value_json, &mut editor.auto_close_brackets);
+            }
+            _ => {}
+        }
+    }
+    // Values from an older or edited database that the UI does not offer.
+    let defaults = EditorSettings::default();
+    if !FONT_SIZES.contains(&settings.editor.font_size) {
+        settings.editor.font_size = defaults.font_size;
+    }
+    if !TAB_SIZES.contains(&settings.editor.tab_size) {
+        settings.editor.tab_size = defaults.tab_size;
     }
     Ok(settings)
 }
 
-/// Writes the interface settings.
+/// Writes the interface settings, in one transaction.
 pub async fn update_ui(pool: &SqlitePool, settings: &UiSettings) -> Result<(), AppError> {
+    settings.validate()?;
+    let editor = &settings.editor;
+    let values = [
+        (KEY_THEME, to_json(&settings.theme)?),
+        (KEY_EDITOR_FONT_SIZE, to_json(&editor.font_size)?),
+        (KEY_EDITOR_TAB_SIZE, to_json(&editor.tab_size)?),
+        (KEY_EDITOR_WORD_WRAP, to_json(&editor.word_wrap)?),
+        (KEY_EDITOR_AUTO_PRETTY, to_json(&editor.auto_pretty)?),
+        (
+            KEY_EDITOR_AUTO_CLOSE_BRACKETS,
+            to_json(&editor.auto_close_brackets)?,
+        ),
+    ];
+    let mut tx = pool.begin().await?;
+    for (key, value_json) in values {
+        upsert(&mut tx, key, &value_json).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Reads the data settings; a missing, unreadable, or unsupported limit
+/// uses the default.
+pub async fn get_data(pool: &SqlitePool) -> Result<DataSettings, AppError> {
+    let value_json: Option<String> =
+        sqlx::query_scalar("SELECT value_json FROM app_settings WHERE key = ?")
+            .bind(KEY_HISTORY_LIMIT)
+            .fetch_optional(pool)
+            .await?;
+    let mut settings = DataSettings::default();
+    if let Some(value_json) = value_json {
+        read_value(KEY_HISTORY_LIMIT, &value_json, &mut settings.history_limit);
+    }
+    if settings.validate().is_err() {
+        settings = DataSettings::default();
+    }
+    Ok(settings)
+}
+
+/// Writes the data settings.
+pub async fn update_data(pool: &SqlitePool, settings: &DataSettings) -> Result<(), AppError> {
+    settings.validate()?;
+    let mut tx = pool.begin().await?;
+    upsert(
+        &mut tx,
+        KEY_HISTORY_LIMIT,
+        &to_json(&settings.history_limit)?,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn upsert(
+    conn: &mut sqlx::SqliteConnection,
+    key: &str,
+    value_json: &str,
+) -> Result<(), AppError> {
     sqlx::query(
         "INSERT INTO app_settings (key, value_json) VALUES (?, ?) \
          ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
     )
-    .bind(KEY_THEME)
-    .bind(to_json(&settings.theme)?)
-    .execute(pool)
+    .bind(key)
+    .bind(value_json)
+    .execute(conn)
     .await?;
     Ok(())
 }
@@ -216,10 +303,19 @@ mod tests {
         assert_eq!(row_count(&pool).await, 0);
 
         for theme in [Theme::Dark, Theme::Light, Theme::System] {
-            update_ui(&pool, &UiSettings { theme }).await.unwrap();
+            update_ui(
+                &pool,
+                &UiSettings {
+                    theme,
+                    ..UiSettings::default()
+                },
+            )
+            .await
+            .unwrap();
             assert_eq!(get_ui(&pool).await.unwrap().theme, theme);
         }
-        assert_eq!(row_count(&pool).await, 1);
+        // The theme and the five editor keys.
+        assert_eq!(row_count(&pool).await, 6);
 
         sqlx::query("UPDATE app_settings SET value_json = '\"purple\"' WHERE key = ?")
             .bind(KEY_THEME)
@@ -229,5 +325,63 @@ mod tests {
         assert_eq!(get_ui(&pool).await.unwrap().theme, Theme::System);
         // HTTP settings are not affected by the theme row.
         assert_eq!(get_http(&pool).await.unwrap(), HttpSettings::default());
+    }
+
+    #[tokio::test]
+    async fn editor_settings_round_trip_and_fall_back_per_key() {
+        let pool = test_pool().await;
+        let settings = UiSettings {
+            editor: EditorSettings {
+                font_size: 14,
+                tab_size: 4,
+                word_wrap: true,
+                auto_pretty: false,
+                auto_close_brackets: false,
+            },
+            ..UiSettings::default()
+        };
+        update_ui(&pool, &settings).await.unwrap();
+        assert_eq!(get_ui(&pool).await.unwrap(), settings);
+
+        // Unsupported or unreadable stored values fall back one by one.
+        sqlx::query("UPDATE app_settings SET value_json = '15' WHERE key = ?")
+            .bind(KEY_EDITOR_FONT_SIZE)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE app_settings SET value_json = '\"x\"' WHERE key = ?")
+            .bind(KEY_EDITOR_WORD_WRAP)
+            .execute(&pool)
+            .await
+            .unwrap();
+        let read = get_ui(&pool).await.unwrap();
+        assert_eq!(read.editor.font_size, 12);
+        assert!(!read.editor.word_wrap);
+        assert_eq!(read.editor.tab_size, 4);
+
+        let mut bad = settings;
+        bad.editor.tab_size = 3;
+        assert!(update_ui(&pool, &bad).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn data_settings_default_round_trip_and_fallback() {
+        let pool = test_pool().await;
+        assert_eq!(get_data(&pool).await.unwrap(), DataSettings::default());
+        update_data(&pool, &DataSettings { history_limit: 100 })
+            .await
+            .unwrap();
+        assert_eq!(get_data(&pool).await.unwrap().history_limit, 100);
+        assert!(
+            update_data(&pool, &DataSettings { history_limit: 7 })
+                .await
+                .is_err()
+        );
+        sqlx::query("UPDATE app_settings SET value_json = '42' WHERE key = ?")
+            .bind(KEY_HISTORY_LIMIT)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(get_data(&pool).await.unwrap(), DataSettings::default());
     }
 }

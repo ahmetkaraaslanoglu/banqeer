@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSettings, getUiSettings, updateSettings, updateUiSettings } from "./settings";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 
 const invokeMock = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
@@ -33,13 +34,16 @@ describe("settings commands", () => {
   });
 
   it("ui settings wrappers call their commands", async () => {
-    invokeMock.mockResolvedValue({ theme: "dark" });
-    await expect(getUiSettings()).resolves.toEqual({ theme: "dark" });
+    invokeMock.mockResolvedValue({ theme: "dark", editor: DEFAULT_EDITOR_SETTINGS });
+    await expect(getUiSettings()).resolves.toEqual({
+      theme: "dark",
+      editor: DEFAULT_EDITOR_SETTINGS,
+    });
     expect(invokeMock).toHaveBeenCalledWith("ui_settings_get", undefined);
 
-    await updateUiSettings({ theme: "dark" });
+    await updateUiSettings({ theme: "dark", editor: DEFAULT_EDITOR_SETTINGS });
     expect(invokeMock).toHaveBeenLastCalledWith("ui_settings_update", {
-      settings: { theme: "dark" },
+      settings: { theme: "dark", editor: DEFAULT_EDITOR_SETTINGS },
     });
 
     invokeMock.mockResolvedValue({ theme: "blue" });

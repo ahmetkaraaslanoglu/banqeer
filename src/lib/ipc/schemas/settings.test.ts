@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { HttpSettingsSchema, UiSettingsSchema } from "./settings";
+import {
+  DEFAULT_EDITOR_SETTINGS,
+  DataLocationSchema,
+  DataSettingsSchema,
+  HttpSettingsSchema,
+  UiSettingsSchema,
+} from "./settings";
 
 const valid = { timeoutMs: 0, followRedirects: true, verifyTls: true };
 
@@ -26,10 +32,39 @@ describe("HttpSettingsSchema", () => {
 
 describe("UiSettingsSchema", () => {
   it("accepts the three themes and is strict", () => {
+    const editor = DEFAULT_EDITOR_SETTINGS;
     for (const theme of ["light", "dark", "system"]) {
-      expect(UiSettingsSchema.parse({ theme })).toEqual({ theme });
+      expect(UiSettingsSchema.parse({ theme, editor })).toEqual({ theme, editor });
     }
-    expect(UiSettingsSchema.safeParse({ theme: "Dark" }).success).toBe(false);
-    expect(UiSettingsSchema.safeParse({ theme: "dark", accent: "red" }).success).toBe(false);
+    expect(UiSettingsSchema.safeParse({ theme: "Dark", editor }).success).toBe(false);
+    expect(UiSettingsSchema.safeParse({ theme: "dark" }).success).toBe(false);
+    expect(UiSettingsSchema.safeParse({ theme: "dark", editor, accent: "red" }).success).toBe(
+      false,
+    );
+  });
+
+  it("accepts only the offered editor values", () => {
+    const base = { theme: "dark", editor: DEFAULT_EDITOR_SETTINGS };
+    expect(
+      UiSettingsSchema.safeParse({ ...base, editor: { ...base.editor, fontSize: 15 } }).success,
+    ).toBe(false);
+    expect(
+      UiSettingsSchema.safeParse({ ...base, editor: { ...base.editor, tabSize: 8 } }).success,
+    ).toBe(false);
+    expect(
+      UiSettingsSchema.safeParse({ ...base, editor: { ...base.editor, fontSize: 16, tabSize: 4 } })
+        .success,
+    ).toBe(true);
+  });
+});
+
+describe("DataSettingsSchema / DataLocationSchema", () => {
+  it("accepts the offered history limits only", () => {
+    for (const historyLimit of [0, 100, 500, 1000]) {
+      expect(DataSettingsSchema.parse({ historyLimit })).toEqual({ historyLimit });
+    }
+    expect(DataSettingsSchema.safeParse({ historyLimit: 50 }).success).toBe(false);
+    expect(DataLocationSchema.parse({ dataDir: "/x" })).toEqual({ dataDir: "/x" });
+    expect(DataLocationSchema.safeParse({ dataDir: "/x", extra: 1 }).success).toBe(false);
   });
 });

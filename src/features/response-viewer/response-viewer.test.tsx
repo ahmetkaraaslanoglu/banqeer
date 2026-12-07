@@ -2,7 +2,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { IDLE_EXECUTION, useTabsStore, type TabExecution } from "@/features/tabs/store";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
 
 import { ResponseViewer } from "./response-viewer";
@@ -286,6 +288,20 @@ describe("ResponseViewer", () => {
       }),
     });
     expect(screen.queryByRole("button", { name: "Collapse all" })).toBeNull();
+  });
+
+  it("opens JSON raw when Pretty-print is off in the editor settings", async () => {
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "system", editor: { ...DEFAULT_EDITOR_SETTINGS, autoPretty: false } },
+    });
+    show({ status: "done", response: response() });
+    expect(screen.getByRole("button", { name: "Raw" }).getAttribute("aria-pressed")).toBe("true");
+    expect(bodyText()).toBe('{"ok":true}');
+    await userEvent.click(screen.getByRole("button", { name: "Pretty" }));
+    expect(bodyText()).toContain('"ok": true');
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "system", editor: DEFAULT_EDITOR_SETTINGS },
+    });
   });
 
   it("colors status codes by class", () => {

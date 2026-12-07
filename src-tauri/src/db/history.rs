@@ -50,9 +50,19 @@ fn to_i64(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
 }
 
-/// Inserts an entry and prunes to the newest `MAX_ENTRIES`, in one
-/// transaction. Returns the new id.
+/// Inserts an entry and prunes to the newest `MAX_ENTRIES` (the default
+/// limit), in one transaction. Returns the new id.
 pub async fn insert(pool: &SqlitePool, entry: &NewHistoryEntry<'_>) -> Result<String, AppError> {
+    insert_with_limit(pool, entry, MAX_ENTRIES).await
+}
+
+/// Inserts an entry and prunes to the newest `limit` (at least 1), in one
+/// transaction. Returns the new id.
+pub async fn insert_with_limit(
+    pool: &SqlitePool,
+    entry: &NewHistoryEntry<'_>,
+    limit: i64,
+) -> Result<String, AppError> {
     let id = Uuid::now_v7().to_string();
     let snapshot = encode(entry.request)?;
 
@@ -130,15 +140,27 @@ pub async fn insert(pool: &SqlitePool, entry: &NewHistoryEntry<'_>) -> Result<St
     .bind(error_message)
     .execute(&mut *tx)
     .await?;
+    prune_in(&mut tx, limit.max(1)).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// Keeps the newest `limit` entries (`limit` ≥ 1); used when the history
+/// limit is lowered (ADR-0016).
+pub async fn prune(pool: &SqlitePool, limit: i64) -> Result<(), AppError> {
+    let mut conn = pool.acquire().await?;
+    prune_in(&mut conn, limit.max(1)).await
+}
+
+async fn prune_in(conn: &mut sqlx::SqliteConnection, limit: i64) -> Result<(), AppError> {
     sqlx::query(
         "DELETE FROM history_entries WHERE id NOT IN \
          (SELECT id FROM history_entries ORDER BY id DESC LIMIT ?)",
     )
-    .bind(MAX_ENTRIES)
-    .execute(&mut *tx)
+    .bind(limit)
+    .execute(conn)
     .await?;
-    tx.commit().await?;
-    Ok(id)
+    Ok(())
 }
 
 fn method(row: &SqliteRow) -> Result<HttpMethod, AppError> {
@@ -454,6 +476,25 @@ mod tests {
         let entry = get(&pool, &id).await.unwrap();
         assert_eq!(entry.request_id, None);
         assert_eq!(entry.environment_id, environment.id);
+    }
+
+    #[tokio::test]
+    async fn prune_keeps_the_newest_up_to_a_lower_limit() {
+        let pool = test_pool().await;
+        let request = draft("https://x");
+        let body = text("", false);
+        let mut ids = Vec::new();
+        for _ in 0..5 {
+            ids.push(insert_response(&pool, &request, &body).await);
+        }
+        prune(&pool, 2).await.unwrap();
+        assert_eq!(count(&pool).await, 2);
+        assert!(get(&pool, &ids[4]).await.is_ok());
+        assert!(get(&pool, &ids[3]).await.is_ok());
+        assert_eq!(
+            get(&pool, &ids[2]).await.unwrap_err().code,
+            ErrorCode::NotFound
+        );
     }
 
     #[tokio::test]

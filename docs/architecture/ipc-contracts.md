@@ -433,6 +433,11 @@ draft for scratch and dirty tabs; a clean linked tab is restored from
 | `settings_update` | `HttpSettings` | `HttpSettings` |
 | `ui_settings_get` | none | `UiSettings` |
 | `ui_settings_update` | `UiSettings` | `UiSettings` |
+| `data_settings_get` | none | `DataSettings` |
+| `data_settings_update` | `{ settings: DataSettings }` | `DataSettings` |
+| `data_location` | none | `{ dataDir: string }` |
+| `data_reveal` | none | `void` |
+| `data_reset` | none | `void` |
 
 Changing `followRedirects` or `verifyTls` rebuilds the shared HTTP client.
 Executions already in flight finish with the old client.
@@ -458,6 +463,24 @@ returned. `ui_settings_get` reads the database (missing or unreadable →
 Frontend: `src/lib/ipc/commands/settings.ts`, `schemas/settings.ts`,
 `src/features/settings/ui-store.ts`, `src/app/theme.ts`. Fixture:
 `fixtures/ipc/ui_settings.json`.
+
+Editor and data settings (ADR-0016, task 0024): `UiSettings` gains
+`editor: EditorSettings { fontSize: 11 | 12 | 13 | 14 | 16; tabSize: 2 | 4;
+wordWrap; autoPretty; autoCloseBrackets }` (keys `ui.editor.*`; an
+unsupported value → `validation` with `details.field = "editor.fontSize"`
+/ `"editor.tabSize"`; stored values that are missing or unsupported read
+as defaults). `DataSettings { historyLimit: 0 | 100 | 500 | 1000 }` (key
+`history.limit`, default 500; 0 = `http_execute` records nothing and
+returns `historyEntryId: null`); `data_settings_update` prunes to a lower
+limit at once. `data_location` returns the app data directory;
+`data_reveal` shows `banqeer.db` in the file manager from Rust (no opener
+permission for the webview); `data_reset` deletes collections (folders,
+requests), environment groups, environments, history, and the tab session
+in one transaction, keeping `app_settings`. Rust: `models/settings.rs`,
+`db/settings.rs`, `db/history.rs`, `db/data.rs`, `commands/data.rs`.
+Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
+`src/features/settings/data-store.ts`. Fixtures: `ui_settings.json`,
+`data_settings.json`.
 
 ### Import and export
 | Command | Input | Output |

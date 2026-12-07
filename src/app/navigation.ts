@@ -13,7 +13,9 @@ export type SectionId = (typeof SECTIONS)[number]["id"];
 /** The pages of the Settings section, shown in the main area. */
 export const SETTINGS_PAGES = [
   { id: "general", label: "General" },
+  { id: "editor", label: "Editor" },
   { id: "appearance", label: "Appearance" },
+  { id: "data", label: "Data" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "about", label: "About" },
 ] as const;
