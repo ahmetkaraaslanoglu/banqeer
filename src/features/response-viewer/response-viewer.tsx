@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { CodeEditorHandle } from "@/components/editor/code-editor";
 import { Hint } from "@/components/ui/hint";
 
+import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { selectTabExecution, useTabsStore } from "@/features/tabs/store";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,9 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
   // Per tab, in memory only.
   const [sections, setSections] = useState<Record<string, Section>>({});
   const section = sections[tabId] ?? "body";
-  const [view, setView] = useState<View>("pretty");
+  // Pretty unless the user turned it off (Editor settings); the switch still works.
+  const autoPretty = useUiSettingsStore((state) => state.uiSettings.editor.autoPretty);
+  const [view, setView] = useState<View>(autoPretty ? "pretty" : "raw");
   // An action error belongs to the response it happened on.
   const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
 

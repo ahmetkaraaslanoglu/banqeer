@@ -1,0 +1,14 @@
+[
+  {
+    "historyLimit": 0
+  },
+  {
+    "historyLimit": 100
+  },
+  {
+    "historyLimit": 500
+  },
+  {
+    "historyLimit": 1000
+  }
+]

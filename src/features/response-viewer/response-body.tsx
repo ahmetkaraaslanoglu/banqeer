@@ -5,6 +5,7 @@ import {
   type CodeEditorHandle,
   type CodeLanguage,
 } from "@/components/editor/code-editor";
+import { useEditorSettings } from "@/features/settings/ui-store";
 import type { ResponseBody as Body } from "@/lib/ipc/schemas/http";
 import { formatBytes } from "@/lib/utils/format";
 
@@ -20,6 +21,7 @@ type ResponseBodyProps = {
 
 /** The body preview: read-only editor, or a note for binary and empty bodies. */
 export function ResponseBody({ body, sizeBytes, text, language, editorRef }: ResponseBodyProps) {
+  const editorSettings = useEditorSettings();
   if (body.kind === "binary") {
     return (
       <p className="p-3 text-xs text-muted-foreground">
@@ -43,6 +45,7 @@ export function ResponseBody({ body, sizeBytes, text, language, editorRef }: Res
         ariaLabel="Response body"
         readOnly
         folding
+        settings={editorSettings}
         ref={editorRef}
         className="min-h-0 flex-1"
       />

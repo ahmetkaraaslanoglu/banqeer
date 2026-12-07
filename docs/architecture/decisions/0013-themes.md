@@ -1,6 +1,6 @@
 # 0013. Light and dark themes
 
-- Status: Accepted
+- Status: Accepted (`UiSettings` extended with `editor` by 0016)
 - Date: 2026-12-03
 
 ## Context

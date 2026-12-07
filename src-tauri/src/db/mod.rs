@@ -11,6 +11,7 @@ use crate::error::AppError;
 
 pub mod collection_files;
 pub mod collections;
+pub mod data;
 pub mod environments;
 pub mod history;
 pub mod settings;

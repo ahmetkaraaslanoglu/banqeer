@@ -9,7 +9,7 @@ import {
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { Annotation, Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Prec, type Extension } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -20,6 +20,7 @@ import {
   placeholder as placeholderExtension,
 } from "@codemirror/view";
 
+import type { EditorSettings } from "@/lib/ipc/schemas/settings";
 import { cn } from "@/lib/utils";
 
 import { autoClosePairs } from "./auto-close";
@@ -41,6 +42,8 @@ type CodeEditorProps = {
   variables?: VariableResolver | null;
   /** Fold arrows for JSON, HTML, and XML blocks (no effect on plain text). */
   folding?: boolean;
+  /** Font size, tab width, wrapping, auto-close; defaults when omitted. */
+  settings?: CodeEditorSettings;
   ref?: Ref<CodeEditorHandle>;
 };
 
@@ -56,10 +59,23 @@ function foldingFor(enabled: boolean, language: CodeLanguage): Extension {
   return enabled && language !== "text" ? foldingExtension() : [];
 }
 
-function languageExtension(language: CodeLanguage): Extension {
+/** The editor settings a `CodeEditor` follows (ADR-0016). */
+export type CodeEditorSettings = Pick<
+  EditorSettings,
+  "fontSize" | "tabSize" | "wordWrap" | "autoCloseBrackets"
+>;
+
+const DEFAULT_SETTINGS: CodeEditorSettings = {
+  fontSize: 12,
+  tabSize: 2,
+  wordWrap: false,
+  autoCloseBrackets: true,
+};
+
+function languageExtension(language: CodeLanguage, autoClose: boolean): Extension {
   switch (language) {
     case "json":
-      return [json(), autoClosePairs()];
+      return autoClose ? [json(), autoClosePairs()] : json();
     case "xml":
       return xml();
     case "html":
@@ -67,6 +83,16 @@ function languageExtension(language: CodeLanguage): Extension {
     case "text":
       return [];
   }
+}
+
+/** Font size, tab width / indent unit, and line wrapping, as one swappable extension. */
+function settingsExtension(fontSize: number, tabSize: number, wordWrap: boolean): Extension {
+  return [
+    EditorState.tabSize.of(tabSize),
+    indentUnit.of(" ".repeat(tabSize)),
+    Prec.highest(EditorView.theme({ "&": { fontSize: `${String(fontSize)}px` } })),
+    wordWrap ? EditorView.lineWrapping : [],
+  ];
 }
 
 /** Marks changes that came from the `value` prop (not reported back). */
@@ -118,6 +144,7 @@ export function CodeEditor({
   className,
   variables = null,
   folding = false,
+  settings = DEFAULT_SETTINGS,
   ref,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -127,6 +154,8 @@ export function CodeEditor({
   const readOnlySlot = useRef(new Compartment());
   const variablesSlot = useRef(new Compartment());
   const foldingSlot = useRef(new Compartment());
+  const settingsSlot = useRef(new Compartment());
+  const { fontSize, tabSize, wordWrap, autoCloseBrackets } = settings;
 
   useImperativeHandle(
     ref,
@@ -159,13 +188,12 @@ export function CodeEditor({
           // Our own cursor and selection: WebKit's native caret is drawn
           // twice after tab characters.
           drawSelection(),
-          EditorState.tabSize.of(2),
-          indentUnit.of("  "),
+          settingsSlot.current.of(settingsExtension(fontSize, tabSize, wordWrap)),
           indentOnInput(),
           bracketMatching(),
           syntaxHighlighting(themedHighlightStyle),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          languageSlot.current.of(languageExtension(language)),
+          languageSlot.current.of(languageExtension(language, autoCloseBrackets)),
           readOnlySlot.current.of(EditorState.readOnly.of(readOnly)),
           variablesSlot.current.of(variables ? variableHighlighting(variables) : []),
           foldingSlot.current.of(foldingFor(folding, language)),
@@ -201,9 +229,15 @@ export function CodeEditor({
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: languageSlot.current.reconfigure(languageExtension(language)),
+      effects: languageSlot.current.reconfigure(languageExtension(language, autoCloseBrackets)),
     });
-  }, [language]);
+  }, [language, autoCloseBrackets]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: settingsSlot.current.reconfigure(settingsExtension(fontSize, tabSize, wordWrap)),
+    });
+  }, [fontSize, tabSize, wordWrap]);
 
   useEffect(() => {
     viewRef.current?.dispatch({

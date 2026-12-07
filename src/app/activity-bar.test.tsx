@@ -6,6 +6,7 @@ import { useUiSettingsStore } from "@/features/settings/ui-store";
 
 import { ActivityBar } from "./activity-bar";
 import { useNavigationStore } from "./navigation";
+import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
 
 const setTheme = vi.fn(() => Promise.resolve());
 
@@ -16,7 +17,10 @@ function pressed(name: string) {
 describe("ActivityBar", () => {
   beforeEach(() => {
     useNavigationStore.setState({ section: "collections", sidebarOpen: true });
-    useUiSettingsStore.setState({ uiSettings: { theme: "light" }, setTheme });
+    useUiSettingsStore.setState({
+      uiSettings: { theme: "light", editor: DEFAULT_EDITOR_SETTINGS },
+      setTheme,
+    });
     setTheme.mockClear();
   });
 
@@ -81,7 +85,7 @@ describe("ActivityBar", () => {
     expect(setTheme).toHaveBeenCalledWith("dark");
     cleanup();
 
-    useUiSettingsStore.setState({ uiSettings: { theme: "dark" } });
+    useUiSettingsStore.setState({ uiSettings: { theme: "dark", editor: DEFAULT_EDITOR_SETTINGS } });
     render(<ActivityBar />);
     await userEvent.click(screen.getByRole("button", { name: "Switch to light theme" }));
     expect(setTheme).toHaveBeenLastCalledWith("light");

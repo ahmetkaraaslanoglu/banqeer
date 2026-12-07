@@ -1,6 +1,6 @@
 # 0023. Settings pages and TLS warning banner
 
-- Status: In review
+- Status: Done
 - Assigned agent: implementer (React form, one store)
 - Related ADRs: 0006, 0009, 0013
 - Related docs: `docs/product/mvp.md` (Settings),

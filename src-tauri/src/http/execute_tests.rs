@@ -638,3 +638,29 @@ async fn a_history_failure_does_not_fail_the_request() {
     assert_eq!(response.status, 200);
     assert_eq!(response.history_entry_id, None);
 }
+
+#[tokio::test]
+async fn the_history_limit_is_honored_and_zero_records_nothing() {
+    use crate::models::settings::DataSettings;
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("ok"))
+        .mount(&server)
+        .await;
+    let (_cache, state) = test_state().await;
+
+    db::settings::update_data(&state.db, &DataSettings { history_limit: 0 })
+        .await
+        .unwrap();
+    let response = execute(&state, input(get(server.uri()))).await.unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(response.history_entry_id, None);
+    assert_eq!(history_count(&state).await, 0);
+
+    db::settings::update_data(&state.db, &DataSettings { history_limit: 100 })
+        .await
+        .unwrap();
+    let response = execute(&state, input(get(server.uri()))).await.unwrap();
+    assert!(response.history_entry_id.is_some());
+    assert_eq!(history_count(&state).await, 1);
+}

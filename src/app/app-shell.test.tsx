@@ -216,7 +216,7 @@ describe("AppShell", () => {
       within(nav)
         .getAllByRole("button")
         .map((item) => item.textContent),
-    ).toEqual(["General", "Appearance", "Shortcuts", "About"]);
+    ).toEqual(["General", "Editor", "Appearance", "Data", "Shortcuts", "About"]);
     const main = screen.getByRole("region", { name: "Settings" });
     expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe("General");
     expect(within(main).getByRole("switch", { name: "Verify TLS certificates" })).toBeDefined();

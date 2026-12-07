@@ -51,3 +51,4 @@ What becomes easier or harder. Follow-up work.
 | [0013](0013-themes.md) | Light and dark themes | Accepted |
 | [0014](0014-environment-groups.md) | Environment groups with inherited variables | Accepted |
 | [0015](0015-single-migration-until-release.md) | One editable migration until the first release | Accepted |
+| [0016](0016-editor-and-data-settings.md) | Editor and data settings | Accepted |

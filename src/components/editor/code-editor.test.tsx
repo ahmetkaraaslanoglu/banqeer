@@ -48,4 +48,27 @@ describe("CodeEditor", () => {
     const view = viewOf(screen.getByRole("textbox", { name: "Response" }));
     expect(view.state.readOnly).toBe(true);
   });
+
+  it("follows the editor settings without rebuilding the editor", () => {
+    const base = { fontSize: 12, tabSize: 2, wordWrap: false, autoCloseBrackets: true } as const;
+    const { rerender } = render(
+      <CodeEditor value="{}" language="json" ariaLabel="Body" settings={base} />,
+    );
+    const view = viewOf(screen.getByRole("textbox", { name: "Body" }));
+    expect(view.state.tabSize).toBe(2);
+    expect(view.contentDOM.classList.contains("cm-lineWrapping")).toBe(false);
+
+    rerender(
+      <CodeEditor
+        value="{}"
+        language="json"
+        ariaLabel="Body"
+        settings={{ fontSize: 16, tabSize: 4, wordWrap: true, autoCloseBrackets: false }}
+      />,
+    );
+    expect(viewOf(screen.getByRole("textbox", { name: "Body" }))).toBe(view);
+    expect(view.state.tabSize).toBe(4);
+    expect(view.contentDOM.classList.contains("cm-lineWrapping")).toBe(true);
+    expect(getComputedStyle(view.dom).fontSize).toBe("16px");
+  });
 });

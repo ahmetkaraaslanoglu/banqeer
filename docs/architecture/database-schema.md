@@ -197,6 +197,12 @@ MVP keys:
 | `http.followRedirects` | boolean | `true` |
 | `http.verifyTls` | boolean | `true` |
 | `ui.theme` | `"light"`, `"dark"`, or `"system"` (ADR-0013, task 0015) | `"system"` |
+| `ui.editor.fontSize` | 11, 12, 13, 14, or 16 (ADR-0016) | `12` |
+| `ui.editor.tabSize` | 2 or 4 | `2` |
+| `ui.editor.wordWrap` | boolean | `false` |
+| `ui.editor.autoPretty` | boolean | `true` |
+| `ui.editor.autoCloseBrackets` | boolean | `true` |
+| `history.limit` | 0, 100, 500, or 1000; 0 = no history (ADR-0016) | `500` |
 
 Missing keys fall back to defaults in Rust; defaults are not seeded.
 

@@ -1,11 +1,21 @@
-import { Info, Keyboard, Palette, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import {
+  Code,
+  Database,
+  Info,
+  Keyboard,
+  Palette,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 
 import { SETTINGS_PAGES, useNavigationStore, type SettingsPageId } from "@/app/navigation";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<SettingsPageId, LucideIcon> = {
   general: SlidersHorizontal,
+  editor: Code,
   appearance: Palette,
+  data: Database,
   shortcuts: Keyboard,
   about: Info,
 };

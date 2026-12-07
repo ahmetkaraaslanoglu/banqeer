@@ -63,12 +63,104 @@ pub enum Theme {
     System,
 }
 
+/// `app_settings` keys of [`EditorSettings`] (ADR-0016).
+pub const KEY_EDITOR_FONT_SIZE: &str = "ui.editor.fontSize";
+pub const KEY_EDITOR_TAB_SIZE: &str = "ui.editor.tabSize";
+pub const KEY_EDITOR_WORD_WRAP: &str = "ui.editor.wordWrap";
+pub const KEY_EDITOR_AUTO_PRETTY: &str = "ui.editor.autoPretty";
+pub const KEY_EDITOR_AUTO_CLOSE_BRACKETS: &str = "ui.editor.autoCloseBrackets";
+
+/// Allowed editor font sizes, in pixels.
+pub const FONT_SIZES: [u8; 5] = [11, 12, 13, 14, 16];
+/// Allowed editor tab widths, in spaces.
+pub const TAB_SIZES: [u8; 2] = [2, 4];
+
+/// How code editors look and behave (ADR-0016). Rust only stores these;
+/// the webview applies them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EditorSettings {
+    pub font_size: u8,
+    pub tab_size: u8,
+    pub word_wrap: bool,
+    pub auto_pretty: bool,
+    pub auto_close_brackets: bool,
+}
+
+impl Default for EditorSettings {
+    fn default() -> Self {
+        Self {
+            font_size: 12,
+            tab_size: 2,
+            word_wrap: false,
+            auto_pretty: true,
+            auto_close_brackets: true,
+        }
+    }
+}
+
 /// Interface settings, kept apart from [`HttpSettings`] so a change never
 /// rebuilds the HTTP client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UiSettings {
     pub theme: Theme,
+    pub editor: EditorSettings,
+}
+
+impl UiSettings {
+    /// Checks the values serde cannot express (`details.field` names it).
+    pub fn validate(&self) -> Result<(), AppError> {
+        if !FONT_SIZES.contains(&self.editor.font_size) {
+            return Err(AppError::validation(
+                "editor.fontSize",
+                "Unsupported font size.",
+            ));
+        }
+        if !TAB_SIZES.contains(&self.editor.tab_size) {
+            return Err(AppError::validation(
+                "editor.tabSize",
+                "Unsupported tab width.",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// `app_settings` key for [`DataSettings::history_limit`].
+pub const KEY_HISTORY_LIMIT: &str = "history.limit";
+/// Allowed history limits; `0` records nothing.
+pub const HISTORY_LIMITS: [u32; 4] = [0, 100, 500, 1000];
+/// The default history limit (ADR-0009, ADR-0016).
+pub const DEFAULT_HISTORY_LIMIT: u32 = 500;
+
+/// Local data settings (ADR-0016).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DataSettings {
+    /// Newest history entries kept; `0` = do not record history.
+    pub history_limit: u32,
+}
+
+impl Default for DataSettings {
+    fn default() -> Self {
+        Self {
+            history_limit: DEFAULT_HISTORY_LIMIT,
+        }
+    }
+}
+
+impl DataSettings {
+    pub fn validate(&self) -> Result<(), AppError> {
+        if HISTORY_LIMITS.contains(&self.history_limit) {
+            Ok(())
+        } else {
+            Err(AppError::validation(
+                "historyLimit",
+                "Unsupported history limit.",
+            ))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -148,8 +240,12 @@ mod tests {
             (Theme::Dark, "dark"),
             (Theme::System, "system"),
         ] {
-            let value = serde_json::to_value(UiSettings { theme }).unwrap();
-            assert_eq!(value, json!({ "theme": text }));
+            let settings = UiSettings {
+                theme,
+                ..UiSettings::default()
+            };
+            let value = serde_json::to_value(settings).unwrap();
+            assert_eq!(value["theme"], json!(text));
             assert_eq!(
                 serde_json::from_value::<UiSettings>(value).unwrap().theme,
                 theme
@@ -163,5 +259,57 @@ mod tests {
         ] {
             assert!(serde_json::from_value::<UiSettings>(bad).is_err());
         }
+    }
+
+    #[test]
+    fn ui_settings_have_editor_defaults_and_validate_choices() {
+        let settings = UiSettings::default();
+        assert_eq!(
+            serde_json::to_value(settings).unwrap(),
+            json!({
+                "theme": "system",
+                "editor": {
+                    "fontSize": 12, "tabSize": 2, "wordWrap": false,
+                    "autoPretty": true, "autoCloseBrackets": true
+                }
+            })
+        );
+        assert!(settings.validate().is_ok());
+
+        let mut bad = settings;
+        bad.editor.font_size = 15;
+        assert_eq!(
+            bad.validate().unwrap_err().details.unwrap()["field"],
+            json!("editor.fontSize")
+        );
+        let mut bad = settings;
+        bad.editor.tab_size = 8;
+        assert_eq!(
+            bad.validate().unwrap_err().details.unwrap()["field"],
+            json!("editor.tabSize")
+        );
+        let no_editor = json!({ "theme": "dark" });
+        assert!(serde_json::from_value::<UiSettings>(no_editor).is_err());
+    }
+
+    #[test]
+    fn data_settings_accept_only_the_offered_limits() {
+        assert_eq!(DataSettings::default().history_limit, 500);
+        for limit in HISTORY_LIMITS {
+            assert!(
+                DataSettings {
+                    history_limit: limit
+                }
+                .validate()
+                .is_ok()
+            );
+        }
+        let error = DataSettings { history_limit: 50 }.validate().unwrap_err();
+        assert_eq!(error.code, ErrorCode::Validation);
+        assert_eq!(error.details.unwrap()["field"], json!("historyLimit"));
+        assert_eq!(
+            serde_json::to_value(DataSettings::default()).unwrap(),
+            json!({ "historyLimit": 500 })
+        );
     }
 }
