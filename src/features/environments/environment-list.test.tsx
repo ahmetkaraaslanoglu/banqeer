@@ -316,12 +316,6 @@ describe("EnvironmentList", () => {
     ]);
   });
 
-  it("shows the store error", () => {
-    useEnvironmentsStore.setState({ error: { code: "database", message: "Disk full." } });
-    render(<EnvironmentList />);
-    expect(screen.getByRole("alert").textContent).toBe("Disk full.");
-  });
-
   it("does not open the editor when a row menu item is clicked", async () => {
     render(<EnvironmentList />);
     await openEnvironmentMenu(null, "Local");

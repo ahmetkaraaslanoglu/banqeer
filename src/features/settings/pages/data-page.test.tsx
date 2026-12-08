@@ -81,13 +81,4 @@ describe("DataPage", () => {
     await userEvent.click(confirm);
     expect(actions.reset).toHaveBeenCalled();
   });
-
-  it("shows the store error", () => {
-    cleanup();
-    useDataStore.setState({
-      error: { code: "io", message: "The data folder could not be shown." },
-    });
-    render(<DataPage />);
-    expect(screen.getByRole("alert").textContent).toBe("The data folder could not be shown.");
-  });
 });

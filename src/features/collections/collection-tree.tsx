@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "r
 import { Hint } from "@/components/ui/hint";
 import { METHOD_COLOR, METHOD_SHORT } from "@/features/request-editor/method-style";
 import { collectionFiles } from "@/features/import-export/collection-files";
-import { CollectionsNotice } from "@/features/import-export/collections-notice";
 import { ExportCollectionDialog } from "@/features/import-export/export-collection-dialog";
 import { useImportExportState } from "@/features/import-export/import-export-state";
 import { useTabsStore } from "@/features/tabs/store";
@@ -41,7 +40,6 @@ import { useTreeState } from "./tree-state";
 /** The Collections section of the sidebar. */
 export function CollectionTree() {
   const collections = useCollectionsStore((state) => state.collections);
-  const error = useCollectionsStore((state) => state.error);
   const drag = useTreeDragState();
 
   return (
@@ -52,12 +50,6 @@ export function CollectionTree() {
         </h2>
         <CollectionsAddMenu />
       </div>
-      <CollectionsNotice />
-      {error && (
-        <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
       {collections.length === 0 ? (
         <div className="flex flex-col items-start gap-2 px-3 py-2">
           <p className="text-xs text-muted-foreground">No collections yet.</p>

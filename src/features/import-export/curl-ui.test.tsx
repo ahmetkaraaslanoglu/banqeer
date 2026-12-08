@@ -7,6 +7,7 @@ import { UrlBar } from "@/features/request-editor/url-bar";
 import { useTabsStore, type Tab } from "@/features/tabs/store";
 import type { StoredEnvironment } from "@/lib/ipc/schemas/environment";
 import { createEmptyDraft } from "@/lib/ipc/schemas/request";
+import { useToastStore } from "@/lib/toast";
 
 import { CurlImportDialog } from "./curl-import-dialog";
 import { useImportExportState } from "./import-export-state";
@@ -42,6 +43,8 @@ const store = {
 };
 const writeText = vi.fn<(text: string) => Promise<void>>();
 
+const lastToast = () => useToastStore.getState().toasts.at(-1);
+
 function ConnectedUrlBar() {
   const current = useTabsStore((state) => state.tabs[0]);
   return current ? <UrlBar tab={current} /> : null;
@@ -69,7 +72,8 @@ describe("cURL in the UI", () => {
       ...store,
     });
     useEnvironmentsStore.setState({ environments: [env], groups: [] });
-    useImportExportState.setState({ curlDialogOpen: false, tabNotice: null });
+    useImportExportState.setState({ curlDialogOpen: false });
+    useToastStore.setState({ toasts: [] });
   });
 
   afterEach(() => {
@@ -83,19 +87,25 @@ describe("cURL in the UI", () => {
       const event = paste("  curl -L https://api.test/items");
       expect(event.defaultPrevented).toBe(true);
       expect(store.applyCurl).toHaveBeenCalledWith("t1", "  curl -L https://api.test/items");
-      expect((await screen.findByRole("status")).textContent).toBe(
-        "Imported from cURL. Ignored option -L.",
-      );
+      await vi.waitFor(() => {
+        expect(lastToast()).toMatchObject({
+          kind: "info",
+          title: "Imported from cURL",
+          detail: "Ignored option -L.",
+        });
+      });
     });
 
-    it("shows a parse error in the notice", async () => {
+    it("shows a parse error as a notification", async () => {
       store.applyCurl.mockImplementation(() => {
         useTabsStore.setState({ error: { code: "parse", message: "Unclosed quote." } });
         return Promise.resolve(null);
       });
       render(<ConnectedUrlBar />);
       paste("curl 'https://x");
-      expect((await screen.findByRole("alert")).textContent).toBe("Unclosed quote.");
+      await vi.waitFor(() => {
+        expect(lastToast()).toMatchObject({ kind: "error", detail: "Unclosed quote." });
+      });
       expect(useTabsStore.getState().error).toBeNull();
     });
 
@@ -124,13 +134,15 @@ describe("cURL in the UI", () => {
       expect(store.exportTabAsCurl).toHaveBeenCalledTimes(2);
     });
 
-    it("shows a failure to copy in the notice", async () => {
+    it("shows a failure to copy as a notification", async () => {
       store.exportTabAsCurl.mockResolvedValue("curl x");
       writeText.mockRejectedValue(new Error("NotAllowedError"));
       render(<ConnectedUrlBar />);
       await userEvent.click(screen.getByRole("button", { name: "Copy as cURL" }));
       await userEvent.click(screen.getByRole("menuitem", { name: "Copy as cURL" }));
-      expect((await screen.findByRole("alert")).textContent).toBe("Could not copy.");
+      await vi.waitFor(() => {
+        expect(lastToast()).toMatchObject({ kind: "error", title: "Couldn't copy as cURL" });
+      });
     });
 
     it("asks before copying secret values, naming only the variables", async () => {
@@ -181,9 +193,11 @@ describe("cURL in the UI", () => {
       await userEvent.type(within(dialog).getByRole("textbox", { name: "cURL command" }), "curl x");
       await userEvent.click(importButton);
       expect(store.openFromCurl).toHaveBeenCalledWith("curl x");
-      expect(useImportExportState.getState()).toMatchObject({
-        curlDialogOpen: false,
-        tabNotice: { tabId: "t9", message: "Imported from cURL.", tone: "info" },
+      expect(useImportExportState.getState().curlDialogOpen).toBe(false);
+      expect(lastToast()).toMatchObject({
+        kind: "info",
+        title: "Imported from cURL",
+        detail: null,
       });
     });
 

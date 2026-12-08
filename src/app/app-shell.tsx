@@ -1,8 +1,9 @@
-import { X } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useEffect } from "react";
 
 import { VariablesContext } from "@/components/editor/variables";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/toaster";
 import { CollectionTree } from "@/features/collections/collection-tree";
 import { SaveDialog } from "@/features/collections/save-dialog";
 import { CurlImportDialog } from "@/features/import-export/curl-import-dialog";
@@ -22,6 +23,7 @@ import { TlsBanner } from "@/features/settings/tls-banner";
 
 import { ActivityBar } from "./activity-bar";
 import { EmptyTab } from "./empty-tab";
+import { useStoreErrorToasts } from "./error-toasts";
 import { useNavigationStore } from "./navigation";
 import { SplitPane } from "./split-pane";
 import { retryFailed, startApp, useStartup } from "./startup";
@@ -33,6 +35,7 @@ export function AppShell() {
   const startup = useStartup();
   useThemeSync();
   useSaveShortcut();
+  useStoreErrorToasts(startup.status === "ready");
   // Settings fill the main area: no request tabs (and no "+") meanwhile.
   const settingsOpen = useNavigationStore((state) => state.mainView === "settings");
 
@@ -49,13 +52,20 @@ export function AppShell() {
   }
   if (startup.status === "error") {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <p role="alert" className="text-sm text-destructive">
-          {startup.error.message}
-        </p>
-        <Button variant="outline" size="sm" onClick={() => void retryFailed()}>
-          Retry
-        </Button>
+      <div className="flex h-full items-center justify-center p-6">
+        <div
+          role="alert"
+          className="flex w-full max-w-md flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/30 p-6 text-center"
+        >
+          <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <CircleAlert aria-hidden className="size-5" />
+          </span>
+          <h1 className="text-sm font-semibold">Banqeer couldn&apos;t start</h1>
+          <p className="text-xs text-muted-foreground">{startup.error.message}</p>
+          <Button variant="outline" size="sm" onClick={() => void retryFailed()}>
+            Retry
+          </Button>
+        </div>
       </div>
     );
   }
@@ -74,12 +84,12 @@ export function AppShell() {
           <>
             <TabBar />
             <TlsBanner />
-            <TabsError />
             <ActiveTab />
           </>
         )}
       </main>
       <SaveDialog />
+      <Toaster />
       <CurlImportDialog />
     </div>
   );
@@ -126,28 +136,5 @@ function ActiveTab() {
         <SplitPane top={<RequestEditor tab={tab} />} bottom={<ResponseViewer tabId={tab.id} />} />
       </div>
     </VariablesContext.Provider>
-  );
-}
-
-/** The last failed tab action (e.g. a save), until dismissed. */
-function TabsError() {
-  const error = useTabsStore((state) => state.error);
-  if (!error) return null;
-  return (
-    <div className="flex items-center gap-2 border-b bg-destructive/10 px-3 py-1 text-xs text-destructive">
-      <p role="alert" className="min-w-0 flex-1 truncate">
-        {error.message}
-      </p>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        onClick={() => {
-          useTabsStore.setState({ error: null });
-        }}
-        className="flex size-5 items-center justify-center rounded-sm outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring/50"
-      >
-        <X aria-hidden className="size-3.5" />
-      </button>
-    </div>
   );
 }

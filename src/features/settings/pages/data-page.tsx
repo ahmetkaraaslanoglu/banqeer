@@ -46,7 +46,6 @@ export function DataPage() {
   const settings = useDataStore((state) => state.settings);
   const dataDir = useDataStore((state) => state.dataDir);
   const busy = useDataStore((state) => state.busy);
-  const error = useDataStore((state) => state.error);
   const load = useDataStore((state) => state.load);
   const setHistoryLimit = useDataStore((state) => state.setHistoryLimit);
   const reveal = useDataStore((state) => state.reveal);
@@ -135,12 +134,6 @@ export function DataPage() {
           }
         />
       </SettingsCard>
-
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
 
       <AlertDialog
         open={dialog !== null}

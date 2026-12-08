@@ -28,7 +28,6 @@ export function HistoryList() {
   const status = useHistoryStore((state) => state.status);
   const hasMore = useHistoryStore((state) => state.hasMore);
   const loadingMore = useHistoryStore((state) => state.loadingMore);
-  const error = useHistoryStore((state) => state.error);
   const load = useHistoryStore((state) => state.load);
   const loadMore = useHistoryStore((state) => state.loadMore);
   const clear = useHistoryStore((state) => state.clear);
@@ -62,11 +61,6 @@ export function HistoryList() {
           </button>
         </Hint>
       </div>
-      {error && (
-        <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
 
       {status === "loading" && entries.length === 0 ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">Loading…</p>

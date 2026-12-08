@@ -98,6 +98,9 @@ function SaveContent({ tab, onCancel }: { tab: Tab; onCancel: () => void }) {
         useCollectionsStore.getState().error?.message ??
         "The request could not be saved.";
       setError(message);
+      // Shown in the dialog, not as a notification.
+      useTabsStore.setState({ error: null });
+      useCollectionsStore.setState({ error: null });
       return;
     }
     useTreeState.getState().expand(saved.collectionId, ...(saved.folderId ? [saved.folderId] : []));

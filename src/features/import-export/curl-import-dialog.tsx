@@ -11,7 +11,9 @@ import {
 import { useNavigationStore } from "@/app/navigation";
 import { useTabsStore } from "@/features/tabs/store";
 
-import { curlImportMessage, useImportExportState } from "./import-export-state";
+import { toast } from "@/lib/toast";
+
+import { curlWarnings, useImportExportState } from "./import-export-state";
 
 /** "Import cURL": paste a command, open it in a new tab. */
 export function CurlImportDialog() {
@@ -31,7 +33,6 @@ export function CurlImportDialog() {
 
 function DialogBody({ onClose }: { onClose: () => void }) {
   const openFromCurl = useTabsStore((state) => state.openFromCurl);
-  const setTabNotice = useImportExportState((state) => state.setTabNotice);
   const [command, setCommand] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,11 +46,7 @@ function DialogBody({ onClose }: { onClose: () => void }) {
       useTabsStore.setState({ error: null });
       return;
     }
-    setTabNotice({
-      tabId: result.tabId,
-      message: curlImportMessage(result.warnings),
-      tone: "info",
-    });
+    toast.info("Imported from cURL", curlWarnings(result.warnings));
     useNavigationStore.getState().select("collections");
     onClose();
   };

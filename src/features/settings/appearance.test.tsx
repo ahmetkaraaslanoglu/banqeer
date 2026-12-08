@@ -39,10 +39,4 @@ describe("Appearance", () => {
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Dark" }));
     expect(setTheme).toHaveBeenCalledWith("dark");
   });
-
-  it("shows a storing error", () => {
-    useUiSettingsStore.setState({ error: { code: "database", message: "Could not save." } });
-    render(<Appearance />);
-    expect(screen.getByRole("alert").textContent).toBe("Could not save.");
-  });
 });

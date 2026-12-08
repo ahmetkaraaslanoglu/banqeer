@@ -2,10 +2,14 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useNavigationStore } from "@/app/navigation";
+import { useEnvironmentsStore } from "@/features/environments/store";
 import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { IDLE_EXECUTION, useTabsStore, type TabExecution } from "@/features/tabs/store";
 import { DEFAULT_EDITOR_SETTINGS } from "@/lib/ipc/schemas/settings";
+import { useToastStore } from "@/lib/toast";
 import type { HttpResponse } from "@/lib/ipc/schemas/http";
+import { createEmptyDraft } from "@/lib/ipc/schemas/request";
 
 import { ResponseViewer } from "./response-viewer";
 import { statusColor } from "./status-style";
@@ -34,6 +38,8 @@ function show(execution: Partial<TabExecution>) {
   render(<ResponseViewer tabId="t1" />);
 }
 
+const lastToast = () => useToastStore.getState().toasts.at(-1);
+
 const bodyText = () => screen.getByRole("textbox", { name: "Response body" }).textContent;
 
 describe("ResponseViewer", () => {
@@ -42,6 +48,7 @@ describe("ResponseViewer", () => {
   const writeText = vi.fn<(text: string) => Promise<void>>();
 
   beforeEach(() => {
+    useToastStore.setState({ toasts: [] });
     saveResponseBody.mockReset();
     revealSavedResponse.mockReset();
     writeText.mockReset();
@@ -163,7 +170,7 @@ describe("ResponseViewer", () => {
     writeText.mockRejectedValueOnce(new Error("denied"));
     await userEvent.click(screen.getByRole("button", { name: "Raw" }));
     await userEvent.click(screen.getByRole("button", { name: /Cop/ }));
-    expect(screen.getByRole("alert").textContent).toBe("Could not copy.");
+    expect(lastToast()).toMatchObject({ kind: "error", title: "Couldn't copy" });
   });
 
   it("copies the headers on the Headers tab, without save actions there", async () => {
@@ -202,14 +209,19 @@ describe("ResponseViewer", () => {
     show({ status: "done", response: response() });
     await userEvent.click(screen.getByRole("button", { name: "Save to file" }));
     expect(saveResponseBody).toHaveBeenCalledWith("t1");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(lastToast()).toBeUndefined();
 
     saveResponseBody.mockImplementationOnce(() => {
       useTabsStore.setState({ error: { code: "not_found", message: "Send the request again." } });
       return Promise.resolve(null);
     });
     await userEvent.click(screen.getByRole("button", { name: "Save to file" }));
-    expect(screen.getByRole("alert").textContent).toBe("Send the request again.");
+    expect(lastToast()).toMatchObject({
+      kind: "error",
+      title: "Couldn't save the response",
+      detail: "Send the request again.",
+    });
+    expect(useTabsStore.getState().error).toBeNull();
   });
 
   it("reveals a saved file", async () => {
@@ -223,9 +235,9 @@ describe("ResponseViewer", () => {
     expect((await screen.findByRole("tooltip")).textContent).toBe("/tmp/response.json");
     await userEvent.click(button);
     expect(revealSavedResponse).toHaveBeenCalledWith("t1");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(lastToast()).toBeUndefined();
     await userEvent.click(button);
-    expect(screen.getByRole("alert").textContent).toBe("Could not open the folder.");
+    expect(lastToast()).toMatchObject({ kind: "error", detail: "Could not open the folder." });
   });
 
   it("shows sending (actions disabled), cancelled, and error states", () => {
@@ -242,8 +254,91 @@ describe("ResponseViewer", () => {
     cleanup();
 
     show({ status: "error", error: { code: "network", message: "Could not connect." } });
-    expect(screen.getByRole("alert").textContent).toBe("Could not connect.");
+    expect(screen.getByRole("alert").textContent).toContain("Could not connect.");
     expect(screen.queryByText("Send a request to see the response here.")).toBeNull();
+  });
+
+  describe("request error card", () => {
+    const send = vi.fn(() => Promise.resolve());
+
+    function showError(kind: string, url: string) {
+      useTabsStore.setState({
+        tabs: [
+          {
+            id: "t1",
+            requestId: null,
+            collectionId: null,
+            folderId: null,
+            title: "T",
+            draft: { ...createEmptyDraft(), url },
+            savedDraft: null,
+          },
+        ],
+        send,
+      });
+      show({
+        status: "error",
+        error: {
+          code: "network",
+          message: "The host name could not be resolved.",
+          details: { kind },
+        },
+      });
+    }
+
+    afterEach(() => {
+      useEnvironmentsStore.setState({ environments: [], groups: [] });
+      useTabsStore.setState({ tabs: [] });
+    });
+
+    it("reads as Banqeer's message with no status code, and retries", async () => {
+      showError("dns", "https://nowhere.invalid/x");
+      expect(screen.getByText("No response")).toBeDefined();
+      expect(screen.queryByTestId("response-status")).toBeNull();
+      const card = screen.getByRole("alert");
+      expect(card.textContent).toContain("Couldn't find the server");
+      expect(card.textContent).toContain("nothing here comes from the server");
+      expect(card.textContent).toContain("The host name could not be resolved.");
+      expect(screen.queryByRole("button", { name: /settings|timeout/i })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(send).toHaveBeenCalledWith("t1");
+    });
+
+    it("shows the attempted address with variables filled and secrets masked", () => {
+      useEnvironmentsStore.setState({
+        environments: [
+          {
+            id: "e1",
+            groupId: null,
+            name: "Local",
+            isActive: true,
+            variables: [
+              { id: "v1", key: "URL", value: "https://api.test", isSecret: false, enabled: true },
+              { id: "v2", key: "TOKEN", value: "s3cr3t", isSecret: true, enabled: true },
+            ],
+          },
+        ],
+        groups: [],
+      });
+      showError("dns", "http://{{URL}}/posts/{{TOKEN}}/{{missing}}");
+      expect(screen.getByTestId("attempted-address").textContent).toBe(
+        "http://https://api.test/posts/••••••/{{missing}}",
+      );
+      expect(screen.getByRole("alert").textContent).not.toContain("s3cr3t");
+    });
+
+    it("offers settings for timeouts and certificate errors", async () => {
+      showError("timeout", "https://x");
+      expect(screen.getByRole("alert").textContent).toContain("The request timed out");
+      await userEvent.click(screen.getByRole("button", { name: "Change timeout" }));
+      expect(useNavigationStore.getState()).toMatchObject({
+        mainView: "settings",
+        settingsPage: "general",
+      });
+      cleanup();
+      showError("tls", "https://x");
+      expect(screen.getByRole("button", { name: "Open settings" })).toBeDefined();
+    });
   });
 
   it("marks a recorded response and hides its save actions", () => {
@@ -263,7 +358,7 @@ describe("ResponseViewer", () => {
       fromHistory: createdAt,
     });
     expect(screen.getByText("From history, Dec 3, 2026, 14:05")).toBeDefined();
-    expect(screen.getByRole("alert").textContent).toBe("Could not read the body.");
+    expect(screen.getByRole("alert").textContent).toContain("Could not read the body.");
   });
 
   it("offers collapse and expand for JSON, not for plain text", async () => {

@@ -285,10 +285,4 @@ describe("CollectionTree", () => {
     });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
-
-  it("shows the store error", () => {
-    useCollectionsStore.setState({ error: { code: "database", message: "Broken." } });
-    render(<CollectionTree />);
-    expect(screen.getByRole("alert").textContent).toBe("Broken.");
-  });
 });
