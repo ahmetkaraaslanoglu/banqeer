@@ -5,10 +5,18 @@ It is an independent, MIT-licensed open-source project.
 
 ## Current phase
 
-Architecture accepted (ADRs 0001–0012). Next: bootstrap, specified in
-`docs/tasks/0001-project-bootstrap.md`. No application code exists yet. Do not scaffold, install
-dependencies, or run bootstrap commands (npm, pnpm, cargo, tauri) until the user
-explicitly starts the implementation phase.
+The MVP is complete and released as **v1.0.0** (tasks 0001–0031, ADRs
+0001–0016). The user is trying it at work before planning the next
+version. Now: bug fixes and small improvements within `docs/product/mvp.md`.
+Next-version features (OS keychain for secrets, Postman import, proxy and
+certificates, environment export, update notice) need the user's go-ahead
+and an ADR first.
+
+- Branches: `task/NNNN-*` from `development`; `main` holds released
+  versions only. Releases: `README.md` → Development → Releasing.
+- Database: migration `0001` is frozen (ADR-0015); a schema change is a new
+  migration that keeps user data (ADR-0009).
+- The product name is written in lowercase: "banqeer".
 
 ## Where things live
 
