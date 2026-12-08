@@ -500,7 +500,7 @@ Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
 | `collection_export` | `{ collectionId, filePath }` | `void` |
 | `collection_import` | `{ filePath }` | `CollectionTree` |
 
-File paths come from the native file dialog. Collection files use the Banqeer
+File paths come from the native file dialog. Collection files use the banqeer
 JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
 
 cURL notes (task 0012):
@@ -562,7 +562,7 @@ Listening needs only `core:default`.
 The webview's `capabilities/default.json` grants only:
 
 - `core:default`
-- Banqeer's own commands (listed above)
+- banqeer's own commands (listed above)
 - `dialog:allow-open`, `dialog:allow-save`
 
 `tauri-plugin-opener` is registered for Rust-side use only (revealing files,

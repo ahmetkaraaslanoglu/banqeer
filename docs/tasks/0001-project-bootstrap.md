@@ -104,7 +104,7 @@ Changes outside this list require stopping and asking the main session.
 ## Acceptance criteria
 
 - [ ] `pnpm install` succeeds on a clean checkout with the committed lockfile.
-- [ ] `pnpm tauri dev` opens a Banqeer window showing the empty shell and the
+- [ ] `pnpm tauri dev` opens a banqeer window showing the empty shell and the
       app name and version received through `app_info`.
 - [ ] On first start, `banqeer.db` is created in the app data directory with
       WAL mode and foreign keys on; migrations run without error.

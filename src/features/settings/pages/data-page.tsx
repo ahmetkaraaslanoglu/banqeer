@@ -59,7 +59,7 @@ export function DataPage() {
   }, [load]);
 
   return (
-    <SettingsPage title="Data" description="Everything Banqeer stores lives on this device.">
+    <SettingsPage title="Data" description="Everything banqeer stores lives on this device.">
       <SettingsCard title="History">
         <SettingRow
           label="Request history"

@@ -9,7 +9,7 @@ type HeadersSectionProps = {
   onChange: (headers: KeyValue[]) => void;
 };
 
-/** Headers: the ones Banqeer adds first (read-only), then the user's. */
+/** Headers: the ones banqeer adds first (read-only), then the user's. */
 export function HeadersSection({ draft, onChange }: HeadersSectionProps) {
   const info = useAppInfo();
   const auto = autoHeaders(draft, info?.version ?? null);
@@ -22,7 +22,7 @@ export function HeadersSection({ draft, onChange }: HeadersSectionProps) {
       keyPlaceholder="Header"
       notes={auto.notes}
       fixedRows={auto.rows.map((row) => ({ key: row.name, value: row.value }))}
-      fixedRowsLabel="Added by Banqeer"
+      fixedRowsLabel="Added by banqeer"
     />
   );
 }

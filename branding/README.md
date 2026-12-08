@@ -1,4 +1,4 @@
-# Banqeer brand assets
+# banqeer brand assets
 
 Vector sources are in `svg/`; everything else is rendered from them. The
 outlines were traced from the original JPEG logo (2026-12-08) with potrace.

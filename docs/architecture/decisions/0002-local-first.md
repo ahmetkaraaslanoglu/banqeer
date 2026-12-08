@@ -5,7 +5,7 @@
 
 ## Context
 
-Banqeer is positioned as a private, lightweight alternative to account-based
+banqeer is positioned as a private, lightweight alternative to account-based
 API clients.
 
 ## Decision

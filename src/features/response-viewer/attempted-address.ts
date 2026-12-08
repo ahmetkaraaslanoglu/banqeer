@@ -3,7 +3,7 @@ import type { Environment, EnvironmentGroup } from "@/lib/ipc/schemas/environmen
 import { tokenize } from "@/lib/variables/tokenize";
 
 /**
- * The address as Banqeer would send it, for the request error card: each
+ * The address as banqeer would send it, for the request error card: each
  * `{{name}}` replaced by its value from the active environment (secret
  * values masked, unknown ones kept as written). A preview only: Rust
  * resolves what is sent (ADR-0007).

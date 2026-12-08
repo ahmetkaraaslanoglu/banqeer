@@ -1,4 +1,4 @@
-# Builds Banqeer for macOS, Windows, and Linux when a version tag (v1.2.3)
+# Builds banqeer for macOS, Windows, and Linux when a version tag (v1.2.3)
 # is pushed, and attaches the installers to a draft GitHub release.
 # The release stays a draft until it is published by hand on GitHub.
 # Builds are not code-signed (task 0029).
@@ -59,7 +59,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: Banqeer ${{ github.ref_name }}
+          releaseName: banqeer ${{ github.ref_name }}
           releaseBody: See the README for install steps. These builds are not code-signed.
           releaseDraft: true
           prerelease: false

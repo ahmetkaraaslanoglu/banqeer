@@ -21,7 +21,7 @@ questions Q4 (format) and Q14 (where cURL parsing lives).
   - Export produces a single-line POSIX shell command with single-quote
     escaping, optionally with variables resolved.
   - Tokenizing uses `shell-words`.
-- **Collections: Banqeer-native JSON only**, with a header
+- **Collections: banqeer-native JSON only**, with a header
   `{ "format": "banqeer.collection", "version": 1 }` and the collection tree
   using the IPC `RequestDraft` shape. Import always creates a new collection
   with new ids.

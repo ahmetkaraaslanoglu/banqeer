@@ -5,7 +5,7 @@
 
 ## Context
 
-Banqeer is a cross-platform desktop API client that must stay lightweight and
+banqeer is a cross-platform desktop API client that must stay lightweight and
 local-first. It needs a native layer that can send arbitrary HTTP requests
 without browser restrictions and store data locally.
 

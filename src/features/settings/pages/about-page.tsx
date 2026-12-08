@@ -40,7 +40,7 @@ export function AboutPage() {
           <BanqeerMark className="h-8" />
         </div>
         <div className="flex flex-col gap-0.5">
-          <p className="text-base font-semibold">Banqeer</p>
+          <p className="text-base font-semibold">banqeer</p>
           <p
             data-testid="about-version"
             className="font-mono text-xs text-muted-foreground select-text"
@@ -59,7 +59,7 @@ export function AboutPage() {
       <SettingsCard title="Project">
         <SettingRow
           label="Source code"
-          description="Banqeer is developed in the open on GitHub."
+          description="banqeer is developed in the open on GitHub."
           control={<LinkButton link="repository">Open on GitHub</LinkButton>}
         />
         <SettingRow
@@ -72,7 +72,7 @@ export function AboutPage() {
         <div className="flex items-start gap-3 px-4 py-3">
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-500" />
           <p className="text-sm">
-            Your data stays on this device. Banqeer has no account, no telemetry, and no cloud sync;
+            Your data stays on this device. banqeer has no account, no telemetry, and no cloud sync;
             requests go only to the servers you send them to.
           </p>
         </div>

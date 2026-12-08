@@ -15,7 +15,7 @@ type KeyValueTableProps = {
   valuePlaceholder?: string;
   /** Extra note under a row's value, by row index. */
   notes?: Partial<Record<number, string>>;
-  /** Read-only rows shown first (e.g. headers Banqeer adds). */
+  /** Read-only rows shown first (e.g. headers banqeer adds). */
   fixedRows?: readonly { key: string; value: string }[];
   fixedRowsLabel?: string;
 };

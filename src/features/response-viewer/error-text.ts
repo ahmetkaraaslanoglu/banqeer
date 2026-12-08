@@ -46,7 +46,7 @@ export function describeRequestError(error: AppError): RequestErrorText {
       case "bodyTooLarge":
         return {
           title: "The response is too large",
-          hint: "Banqeer stopped reading it to protect your memory.",
+          hint: "banqeer stopped reading it to protect your memory.",
           action: null,
         };
       case "other":

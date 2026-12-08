@@ -1,4 +1,4 @@
-//! Banqeer collection file, JSON format v1 (ADR-0010,
+//! banqeer collection file, JSON format v1 (ADR-0010,
 //! `ipc-contracts.md#import-and-export`).
 //!
 //! The file has no ids, timestamps, or sort orders: array order is the order
@@ -68,13 +68,13 @@ pub struct FileRequest {
 }
 
 fn not_a_collection() -> AppError {
-    AppError::new(ErrorCode::Parse, "The file is not a Banqeer collection.")
+    AppError::new(ErrorCode::Parse, "The file is not a banqeer collection.")
 }
 
 fn newer_version() -> AppError {
     AppError::new(
         ErrorCode::Parse,
-        "This collection file was made by a newer version of Banqeer.",
+        "This collection file was made by a newer version of banqeer.",
     )
 }
 

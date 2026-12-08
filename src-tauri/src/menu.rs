@@ -19,7 +19,7 @@ pub const CLOSE_TAB_EVENT: &str = "menu://close-tab";
 /// The app, File, Edit, View, and Window menus. Edit keeps the standard
 /// items so copy and paste work in the webview.
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    let app_menu = SubmenuBuilder::new(app, "Banqeer")
+    let app_menu = SubmenuBuilder::new(app, "banqeer")
         .about(None)
         .separator()
         .services()

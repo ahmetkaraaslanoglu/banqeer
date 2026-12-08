@@ -33,9 +33,9 @@ function tree(id: string, name = id): CollectionTree {
 const ioError = new IpcError({ code: "io", message: "The collection file could not be saved." });
 const parseError = new IpcError({
   code: "parse",
-  message: "The file is not a Banqeer collection.",
+  message: "The file is not a banqeer collection.",
 });
-const filters = [{ name: "Banqeer collection", extensions: ["json"] }];
+const filters = [{ name: "banqeer collection", extensions: ["json"] }];
 
 function state() {
   return useCollectionsStore.getState();

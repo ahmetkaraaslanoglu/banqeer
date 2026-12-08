@@ -1,7 +1,7 @@
 import type { Auth, RequestDraft } from "@/lib/ipc/schemas/request";
 
 /**
- * Headers Banqeer adds on its own, mirroring Rust (`http/client.rs`,
+ * Headers banqeer adds on its own, mirroring Rust (`http/client.rs`,
  * `http/build.rs`, `http/auth.rs`) so the user sees what is sent. Auth
  * values are never shown.
  */
@@ -73,7 +73,7 @@ export function autoHeaders(draft: RequestDraft, appVersion: string | null): Aut
   const addDefault = (name: string, value: string) => {
     if (!manual.has(name.toLowerCase())) rows.push({ name, value });
   };
-  addDefault("User-Agent", appVersion === null ? "Banqeer" : `Banqeer/${appVersion}`);
+  addDefault("User-Agent", appVersion === null ? "banqeer" : `banqeer/${appVersion}`);
   addDefault("Accept", "*/*");
   addDefault("Accept-Encoding", "gzip, br, deflate");
 

@@ -5,7 +5,7 @@
 
 ## Context
 
-Banqeer is built with Claude Code. Routing work to the right model keeps cost
+banqeer is built with Claude Code. Routing work to the right model keeps cost
 low for simple tasks while reserving the strongest model for planning and
 critical review.
 

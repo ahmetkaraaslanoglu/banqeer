@@ -114,7 +114,7 @@ fn description_may_be_missing() {
 
 #[test]
 fn rejects_files_that_are_not_collections() {
-    let message = "The file is not a Banqeer collection.";
+    let message = "The file is not a banqeer collection.";
     assert_parse(decode(b"not json"), message);
     assert_parse(decode(b"[]"), message);
     assert_parse(decode(&[0xff, 0xfe]), message);
@@ -142,7 +142,7 @@ fn rejects_files_that_are_not_collections() {
 
 #[test]
 fn checks_the_version() {
-    let message = "The file is not a Banqeer collection.";
+    let message = "The file is not a banqeer collection.";
     for version in [json!(0), json!("1"), json!(1.5), json!(-1)] {
         let mut value = file_value();
         value["version"] = version;
@@ -157,7 +157,7 @@ fn checks_the_version() {
     value["collection"]["futureField"] = json!({ "anything": true });
     assert_parse(
         decode_value(&value),
-        "This collection file was made by a newer version of Banqeer.",
+        "This collection file was made by a newer version of banqeer.",
     );
 }
 
