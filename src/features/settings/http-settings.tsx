@@ -34,7 +34,6 @@ const PRESETS = [
 export function HttpSettings() {
   const settings = useSettingsStore((state) => state.settings);
   const update = useSettingsStore((state) => state.update);
-  const error = useSettingsStore((state) => state.error);
   const [confirmingTls, setConfirmingTls] = useState(false);
   const redirectsId = useId();
   const tlsId = useId();
@@ -96,12 +95,6 @@ export function HttpSettings() {
           }
         />
       </SettingsCard>
-
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
 
       <AlertDialog open={confirmingTls} onOpenChange={setConfirmingTls}>
         <AlertDialogContent>

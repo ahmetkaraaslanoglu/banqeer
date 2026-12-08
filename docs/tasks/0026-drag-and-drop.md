@@ -1,6 +1,6 @@
 # 0026. Drag and drop: collection tree and tabs
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (pointer interactions, tree logic)
 - Related ADRs: 0004, 0011
 - Related docs: `docs/architecture/ipc-contracts.md#collections-folders-requests`

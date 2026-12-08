@@ -44,6 +44,7 @@ function MoveContent({ item, onDone }: { item: TreeItem; onDone: () => void }) {
   const options = locations(collections, item.kind === "folder" ? item.id : undefined);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const target = options.find((option) => locationKey(option) === selected);
 
   const move = async () => {
@@ -51,7 +52,13 @@ function MoveContent({ item, onDone }: { item: TreeItem; onDone: () => void }) {
     setBusy(true);
     const moved = await itemActions.move(item, target);
     setBusy(false);
-    if (moved) onDone();
+    if (moved) {
+      onDone();
+      return;
+    }
+    // Shown in the dialog, not as a notification.
+    setError(useCollectionsStore.getState().error?.message ?? "The item could not be moved.");
+    useCollectionsStore.setState({ error: null });
   };
 
   return (
@@ -61,7 +68,11 @@ function MoveContent({ item, onDone }: { item: TreeItem; onDone: () => void }) {
         Choose a collection or folder. The item goes to its end.
       </DialogDescription>
       <LocationPicker options={options} value={selected} onChange={setSelected} />
-      <MoveError />
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
       <DialogFooter>
         <Button variant="outline" size="sm" onClick={onDone}>
           Cancel
@@ -71,15 +82,5 @@ function MoveContent({ item, onDone }: { item: TreeItem; onDone: () => void }) {
         </Button>
       </DialogFooter>
     </DialogContent>
-  );
-}
-
-function MoveError() {
-  const error = useCollectionsStore((state) => state.error);
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-xs text-destructive">
-      {error.message}
-    </p>
   );
 }

@@ -295,7 +295,7 @@ describe("AppShell", () => {
     stubStores({ failCollections: true });
     render(<AppShell />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(failure.message);
+    expect((await screen.findByRole("alert")).textContent).toContain(failure.message);
     useCollectionsStore.setState({ load: readyLoad(useCollectionsStore as never) });
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("No open requests")).toBeDefined();

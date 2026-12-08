@@ -188,10 +188,4 @@ describe("HistoryList", () => {
     );
     expect(store.clear).toHaveBeenCalled();
   });
-
-  it("shows the store error", () => {
-    setHistory({ error: { code: "database", message: "A database error occurred." } });
-    render(<HistoryList />);
-    expect(screen.getByRole("alert").textContent).toBe("A database error occurred.");
-  });
 });

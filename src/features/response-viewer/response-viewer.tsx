@@ -14,6 +14,7 @@ import { dateTimeLabel } from "@/features/history/history-view";
 
 import { bodyView, formatHeaders } from "./pretty";
 import { ResponseActions } from "./response-actions";
+import { RequestError } from "./request-error";
 import { ResponseBody } from "./response-body";
 import { ResponseHeaders } from "./response-headers";
 import { statusColor } from "./status-style";
@@ -33,11 +34,7 @@ export function ResponseViewer({ tabId }: { tabId: string }) {
       {status === "error" && execution.fromHistory !== null && (
         <Notice>{historyNote(execution.fromHistory)}</Notice>
       )}
-      {status === "error" && error && (
-        <p role="alert" className="border-b px-3 py-1.5 text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
+      {status === "error" && error && <RequestError tabId={tabId} error={error} />}
       {response ? (
         <ResponseDetails
           tabId={tabId}
@@ -81,8 +78,6 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
   // Pretty unless the user turned it off (Editor settings); the switch still works.
   const autoPretty = useUiSettingsStore((state) => state.uiSettings.editor.autoPretty);
   const [view, setView] = useState<View>(autoPretty ? "pretty" : "raw");
-  // An action error belongs to the response it happened on.
-  const [actionError, setActionError] = useState<{ id: string; message: string } | null>(null);
 
   const { body } = response;
   const text = body.kind === "text" ? body.text : "";
@@ -114,11 +109,6 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
           </span>
         )}
       </div>
-      {actionError?.id === response.executionId && (
-        <p role="alert" className="border-b px-3 py-1.5 text-xs text-destructive">
-          {actionError.message}
-        </p>
-      )}
       <Tabs.Root
         value={section}
         onValueChange={(value) => {
@@ -168,9 +158,6 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
               recorded={fromHistory !== null}
               showSave={section === "body"}
               disabled={sending}
-              onError={(message) => {
-                setActionError(message === null ? null : { id: response.executionId, message });
-              }}
             />
           </div>
         </div>

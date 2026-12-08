@@ -16,7 +16,6 @@ const OPTIONS: SelectOption<Theme>[] = [
 export function Appearance() {
   const theme = useUiSettingsStore((state) => state.uiSettings.theme);
   const setTheme = useUiSettingsStore((state) => state.setTheme);
-  const error = useUiSettingsStore((state) => state.error);
 
   return (
     <SettingsCard title="Theme">
@@ -35,13 +34,7 @@ export function Appearance() {
             onChange={(value) => void setTheme(value)}
           />
         }
-      >
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error.message}
-          </p>
-        )}
-      </SettingRow>
+      ></SettingRow>
     </SettingsCard>
   );
 }

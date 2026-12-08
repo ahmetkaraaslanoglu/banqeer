@@ -137,12 +137,4 @@ describe("HttpSettings", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(update).toHaveBeenCalledWith(defaults);
   });
-
-  it("shows the store error", () => {
-    setup();
-    cleanup();
-    useSettingsStore.setState({ error: { code: "database", message: "Disk full." } });
-    render(<HttpSettings />);
-    expect(screen.getByRole("alert").textContent).toBe("Disk full.");
-  });
 });

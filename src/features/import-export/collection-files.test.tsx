@@ -7,6 +7,8 @@ import { useCollectionsStore } from "@/features/collections/store";
 import { useTreeState } from "@/features/collections/tree-state";
 import type { CollectionTree as Tree } from "@/lib/ipc/schemas/collection";
 
+import { useToastStore } from "@/lib/toast";
+
 import { useImportExportState } from "./import-export-state";
 
 vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
@@ -37,12 +39,8 @@ describe("collection import / export", () => {
       importCollection,
     });
     useTreeState.setState({ expanded: new Set() });
-    useImportExportState.setState({
-      curlDialogOpen: false,
-      exporting: null,
-      collectionsNotice: null,
-      tabNotice: null,
-    });
+    useImportExportState.setState({ curlDialogOpen: false, exporting: null });
+    useToastStore.setState({ toasts: [] });
   });
 
   afterEach(() => {
@@ -69,7 +67,13 @@ describe("collection import / export", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Import collection…" }));
     expect(importCollection).toHaveBeenCalled();
     expect(useTreeState.getState().expanded.has("c2")).toBe(true);
-    expect((await screen.findByRole("status")).textContent).toBe("Imported Imported API.");
+    await vi.waitFor(() => {
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
+        kind: "success",
+        title: "Collection imported",
+        detail: "Imported API",
+      });
+    });
   });
 
   it("says nothing when the import is cancelled", async () => {
@@ -77,7 +81,7 @@ describe("collection import / export", () => {
     render(<CollectionTree />);
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Import collection…" }));
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 
   it("imports from the empty state", async () => {
@@ -105,10 +109,12 @@ describe("collection import / export", () => {
     await openExport();
     await userEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(exportCollection).toHaveBeenCalledWith("c1");
-    expect((await screen.findByRole("status")).textContent).toBe(
-      "Exported to public-api.banqeer.json.",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByRole("status")).toBeNull();
+    await vi.waitFor(() => {
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
+        kind: "success",
+        title: "Collection exported",
+        detail: "public-api.banqeer.json",
+      });
+    });
   });
 });

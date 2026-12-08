@@ -30,7 +30,6 @@ type Deleting =
 export function EnvironmentList() {
   const environments = useEnvironmentsStore((state) => state.environments);
   const groups = useEnvironmentsStore((state) => state.groups);
-  const error = useEnvironmentsStore((state) => state.error);
   const save = useEnvironmentsStore((state) => state.save);
   const saveGroup = useEnvironmentsStore((state) => state.saveGroup);
   const remove = useEnvironmentsStore((state) => state.remove);
@@ -136,11 +135,6 @@ export function EnvironmentList() {
           onGroup={() => void createGroup()}
         />
       </div>
-      {error && (
-        <p role="alert" className="mx-3 mt-2 text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
       {empty ? (
         <div className="flex flex-col items-start gap-2 px-3 py-2">
           <p className="text-xs text-muted-foreground">No environments yet.</p>

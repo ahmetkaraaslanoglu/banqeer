@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { Hint } from "@/components/ui/hint";
 import { useTabsStore } from "@/features/tabs/store";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type ResponseActionsProps = {
@@ -17,8 +18,6 @@ type ResponseActionsProps = {
   /** What Copy copies, for its tooltip ("Copy body", "Copy headers"). */
   copyTitle?: string;
   disabled: boolean;
-  /** Reports a failed action's message (`null` clears it). */
-  onError: (message: string | null) => void;
 };
 
 const COPIED_MS = 1500;
@@ -32,7 +31,6 @@ export function ResponseActions({
   showSave = true,
   copyTitle,
   disabled,
-  onError,
 }: ResponseActionsProps) {
   const saveBody = useTabsStore((state) => state.saveResponseBody);
   const reveal = useTabsStore((state) => state.revealSavedResponse);
@@ -49,16 +47,20 @@ export function ResponseActions({
     };
   }, [copied]);
 
-  const storeError = () => useTabsStore.getState().error?.message ?? "Something went wrong.";
+  /** Moves a failed action's store error into a notification with `title`. */
+  const fail = (title: string) => {
+    const message = useTabsStore.getState().error?.message ?? "Something went wrong.";
+    useTabsStore.setState({ error: null });
+    toast.error(title, message);
+  };
 
   const copy = async () => {
     if (copyText === null) return;
     try {
       await navigator.clipboard.writeText(copyText);
-      onError(null);
       setCopied(true);
     } catch {
-      onError("Could not copy.");
+      toast.error("Couldn't copy", "The clipboard is not available.");
     }
   };
 
@@ -68,13 +70,16 @@ export function ResponseActions({
     const saved = await saveBody(tabId);
     setSaving(false);
     // `null` without an error is a cancelled dialog.
-    const error = useTabsStore.getState().error;
-    onError(saved === null && error !== null ? storeError() : null);
+    if (saved === null && useTabsStore.getState().error !== null) {
+      fail("Couldn't save the response");
+    } else if (saved) {
+      toast.success("Response saved", saved.savedPath.split(/[\\/]/).pop() ?? saved.savedPath);
+    }
   };
 
   const showInFolder = async () => {
     const ok = await reveal(tabId);
-    onError(ok ? null : storeError());
+    if (!ok) fail("Couldn't show the file");
   };
 
   return (

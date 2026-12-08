@@ -4,13 +4,10 @@ import { useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Hint } from "@/components/ui/hint";
 import { VariableInput } from "@/components/editor/variable-input";
 import { CopyCurlMenu } from "@/features/import-export/copy-curl-menu";
-import {
-  curlImportMessage,
-  useImportExportState,
-} from "@/features/import-export/import-export-state";
+import { curlWarnings } from "@/features/import-export/import-export-state";
 import { isCurlCommand } from "@/features/import-export/curl-text";
-import { TabNotice } from "@/features/import-export/tab-notice";
 import { selectTabExecution, useTabsStore, type Tab } from "@/features/tabs/store";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { enterKey, shortcut } from "@/lib/utils/shortcut";
 
@@ -24,7 +21,6 @@ export function UrlBar({ tab }: { tab: Tab }) {
   const cancel = useTabsStore((state) => state.cancel);
   const sending = useTabsStore((state) => selectTabExecution(state, tab.id).status === "sending");
   const applyCurl = useTabsStore((state) => state.applyCurl);
-  const setTabNotice = useImportExportState((state) => state.setTabNotice);
   const { draft } = tab;
   // What the user typed, kept while it still describes the draft (so `a=`
   // is not rewritten to `a`); otherwise the field shows the draft.
@@ -40,11 +36,11 @@ export function UrlBar({ tab }: { tab: Tab }) {
       const result = await applyCurl(tab.id, text);
       setTyped(null);
       if (result) {
-        setTabNotice({ tabId: tab.id, message: curlImportMessage(result.warnings), tone: "info" });
+        toast.info("Imported from cURL", curlWarnings(result.warnings));
       } else {
         const message = useTabsStore.getState().error?.message ?? "This is not a cURL command.";
         useTabsStore.setState({ error: null });
-        setTabNotice({ tabId: tab.id, message, tone: "error" });
+        toast.error("Couldn't import cURL", message);
       }
     })();
   };
@@ -106,7 +102,6 @@ export function UrlBar({ tab }: { tab: Tab }) {
           </button>
         </Hint>
       </div>
-      <TabNotice tabId={tab.id} />
     </>
   );
 }

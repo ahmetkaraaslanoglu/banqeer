@@ -19,8 +19,8 @@ import {
   useEnvironmentsStore,
 } from "@/features/environments/store";
 import { useTabsStore, type Tab } from "@/features/tabs/store";
+import { toast } from "@/lib/toast";
 
-import { useImportExportState } from "./import-export-state";
 import { secretVariablesUsed } from "./secret-variables";
 
 const COPIED_MS = 1500;
@@ -35,7 +35,6 @@ export function CopyCurlMenu({ tab }: { tab: Tab }) {
   const exportTabAsCurl = useTabsStore((state) => state.exportTabAsCurl);
   const environment = useEnvironmentsStore(selectActiveEnvironment);
   const group = useEnvironmentsStore(selectActiveGroup);
-  const setTabNotice = useImportExportState((state) => state.setTabNotice);
   const [copied, setCopied] = useState(false);
   const [secrets, setSecrets] = useState<string[] | null>(null);
 
@@ -67,7 +66,7 @@ export function CopyCurlMenu({ tab }: { tab: Tab }) {
   };
 
   const fail = (message: string) => {
-    setTabNotice({ tabId: tab.id, message, tone: "error" });
+    toast.error("Couldn't copy as cURL", message);
   };
 
   /** Writes `command` (synchronously in the click when it is ready). */
@@ -84,9 +83,10 @@ export function CopyCurlMenu({ tab }: { tab: Tab }) {
         navigator.clipboard.writeText(built).then(
           () => {
             setCopied(true);
+            toast.success("Copied as cURL");
           },
           () => {
-            fail("Could not copy.");
+            fail("The clipboard refused the command.");
           },
         );
       });
@@ -95,9 +95,10 @@ export function CopyCurlMenu({ tab }: { tab: Tab }) {
     navigator.clipboard.writeText(command).then(
       () => {
         setCopied(true);
+        toast.success("Copied as cURL");
       },
       () => {
-        fail("Could not copy.");
+        fail("The clipboard refused the command.");
       },
     );
   };

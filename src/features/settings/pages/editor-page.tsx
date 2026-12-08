@@ -23,7 +23,6 @@ const TAB_SIZE_OPTIONS = [
 export function EditorPage() {
   const editor = useUiSettingsStore((state) => state.uiSettings.editor);
   const setEditor = useUiSettingsStore((state) => state.setEditor);
-  const error = useUiSettingsStore((state) => state.error);
 
   return (
     <SettingsPage title="Editor" description="How request and response editors look and behave.">
@@ -79,11 +78,6 @@ export function EditorPage() {
           onChange={(autoCloseBrackets) => void setEditor({ autoCloseBrackets })}
         />
       </SettingsCard>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error.message}
-        </p>
-      )}
     </SettingsPage>
   );
 }
