@@ -1,6 +1,7 @@
 // `pnpm db:fresh`: deletes the local development database so the app
 // recreates it from `src-tauri/migrations/0001_initial_schema.sql` on its
-// next start (ADR-0015, until the first release). Close the app first.
+// next start. Close the app first. Development only: an installed Banqeer
+// with the same identifier uses the same directory, so its data goes too.
 //
 // The location matches Tauri's app data directory for the identifier in
 // `src-tauri/tauri.conf.json` (ADR-0009). Deletes only the database files.

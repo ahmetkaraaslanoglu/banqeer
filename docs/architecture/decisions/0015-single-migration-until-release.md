@@ -1,6 +1,8 @@
 # 0015. One editable migration until the first release
 
-- Status: Accepted
+- Status: Accepted (first release is v1.0.0, 2026-12-08, task 0029: `0001` is
+  frozen; `released_migration_0001_is_frozen` in `db/schema_tests.rs` pins its
+  checksum, and ADR-0009's append-only rule applies again)
 - Date: 2026-12-05
 
 ## Context

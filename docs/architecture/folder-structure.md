@@ -237,11 +237,15 @@ tree above:
   `features/import-export/tab-notice.tsx` and `collections-notice.tsx`.
   Task 0028 removed the theme button from the activity bar and made
   interface text non-selectable (`index.css`).
+  Task 0029 added `branding/` (brand assets), `.github/workflows/release.yml`,
+  `scripts/licenses.mjs`, `THIRD_PARTY_LICENSES.md`, and
+  `components/brand/banqeer-mark.tsx`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
   `src-tauri/.gitignore` (merged into the root `.gitignore`).
-- `src-tauri/icons/` holds the template's placeholder icons.
+- `src-tauri/icons/` holds the app icons, generated from
+  `branding/png/app-icon/banqeer-app-icon-1024.png` with `pnpm tauri icon`.
 - App identifier: `dev.banqeer.desktop`; data and cache directories on macOS
   are `~/Library/Application Support/dev.banqeer.desktop` and
   `~/Library/Caches/dev.banqeer.desktop`.

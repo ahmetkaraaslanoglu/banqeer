@@ -9,7 +9,7 @@ import { RequestEditor } from "./request-editor";
 
 vi.mock("@/lib/ipc/commands/tabs", () => ({ loadTabs: vi.fn(), saveTabs: vi.fn() }));
 vi.mock("@/lib/ipc/commands/app", () => ({
-  getAppInfo: vi.fn(() => Promise.resolve({ name: "Banqeer", version: "0.1.0" })),
+  getAppInfo: vi.fn(() => Promise.resolve({ name: "Banqeer", version: "1.0.0" })),
 }));
 
 function tab(id: string, draft: RequestDraft): Tab {
@@ -71,7 +71,7 @@ describe("RequestEditor", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Headers" }));
     await userEvent.type(screen.getByRole("textbox", { name: "New header key" }), "X");
     expect(current()?.headers).toEqual([{ key: "X", value: "", enabled: true }]);
-    expect(await screen.findByText("Banqeer/0.1.0")).toBeDefined();
+    expect(await screen.findByText("Banqeer/1.0.0")).toBeDefined();
     expect(screen.getByText("Bearer …")).toBeDefined();
     expect(screen.getAllByLabelText("Added by Banqeer")).toHaveLength(5);
     expect(screen.queryByRole("textbox", { name: /User-Agent/ })).toBeNull();
