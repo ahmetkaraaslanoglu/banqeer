@@ -1,0 +1,62 @@
+[
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000b001",
+    "requestId": "0193a6f2-0000-7000-8000-00000000a004",
+    "title": "Health",
+    "draft": null,
+    "position": 0,
+    "isActive": false
+  },
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000b002",
+    "requestId": "0193a6f2-0000-7000-8000-00000000a002",
+    "title": "Create user",
+    "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [
+        {
+          "key": "page",
+          "value": "1",
+          "enabled": true
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "enabled": true
+        }
+      ],
+      "body": {
+        "type": "json",
+        "text": "{\"name\": \"{{name}}\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "{{token}}"
+      }
+    },
+    "position": 1,
+    "isActive": true
+  },
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000b003",
+    "requestId": null,
+    "title": "Untitled request",
+    "draft": {
+      "method": "GET",
+      "url": "",
+      "params": [],
+      "headers": [],
+      "body": {
+        "type": "none"
+      },
+      "auth": {
+        "type": "none"
+      }
+    },
+    "position": 2,
+    "isActive": false
+  }
+]

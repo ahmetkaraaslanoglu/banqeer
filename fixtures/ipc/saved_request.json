@@ -1,0 +1,58 @@
+[
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000a004",
+    "collectionId": "0193a6f2-0000-7000-8000-00000000c001",
+    "folderId": null,
+    "name": "Health",
+    "sortOrder": 0,
+    "draft": {
+      "method": "HEAD",
+      "url": "{{baseUrl}}/health",
+      "params": [],
+      "headers": [],
+      "body": {
+        "type": "none"
+      },
+      "auth": {
+        "type": "none"
+      }
+    },
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "updatedAt": "2026-12-02T10:00:00.000Z"
+  },
+  {
+    "id": "0193a6f2-0000-7000-8000-00000000a002",
+    "collectionId": "0193a6f2-0000-7000-8000-00000000c001",
+    "folderId": "0193a6f2-0000-7000-8000-00000000f001",
+    "name": "Create user",
+    "sortOrder": 1,
+    "draft": {
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "params": [
+        {
+          "key": "page",
+          "value": "1",
+          "enabled": true
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json",
+          "enabled": true
+        }
+      ],
+      "body": {
+        "type": "json",
+        "text": "{\"name\": \"{{name}}\"}"
+      },
+      "auth": {
+        "type": "bearer",
+        "token": "{{token}}"
+      }
+    },
+    "createdAt": "2026-12-02T10:00:00.000Z",
+    "updatedAt": "2026-12-02T10:00:00.000Z"
+  }
+]

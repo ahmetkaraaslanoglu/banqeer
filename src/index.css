@@ -25,6 +25,17 @@
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.922 0 0);
+  /* Code editor syntax colors (components/editor/highlight.ts). */
+  --syntax-property: oklch(0.48 0.16 255);
+  --syntax-string: oklch(0.52 0.14 150);
+  --syntax-number: oklch(0.55 0.15 50);
+  --syntax-atom: oklch(0.5 0.17 300);
+  --syntax-keyword: oklch(0.5 0.17 300);
+  --syntax-escape: oklch(0.55 0.15 50);
+  --syntax-definition: oklch(0.48 0.16 255);
+  --syntax-type: oklch(0.5 0.12 195);
+  --syntax-meta: oklch(0.556 0 0);
+  --syntax-comment: oklch(0.6 0 0);
 }
 
 .dark {
@@ -49,6 +60,16 @@
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --syntax-property: oklch(0.76 0.12 250);
+  --syntax-string: oklch(0.78 0.13 150);
+  --syntax-number: oklch(0.8 0.12 65);
+  --syntax-atom: oklch(0.76 0.13 305);
+  --syntax-keyword: oklch(0.76 0.13 305);
+  --syntax-escape: oklch(0.8 0.12 65);
+  --syntax-definition: oklch(0.76 0.12 250);
+  --syntax-type: oklch(0.78 0.1 195);
+  --syntax-meta: oklch(0.708 0 0);
+  --syntax-comment: oklch(0.6 0 0);
 }
 
 @theme inline {
@@ -77,11 +98,20 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-border: var(--sidebar-border);
+  /* Bundled fonts (OFL-1.1, `@fontsource-variable/*`, imported in
+     main.tsx): no network, allowed by `font-src 'self'`. No `ui-monospace`
+     in the fallbacks: macOS WebKit falls back to Times New Roman for it. */
+  --font-sans: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* Thin, theme-colored scrollbars where the OS draws classic ones
+       (Windows WebView2, Linux WebKitGTK); macOS keeps its overlay bars. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 45%, transparent) transparent;
   }
   html,
   body,
@@ -90,5 +120,16 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* Interface text is not selectable, like a native app. Places that
+       hold the user's data opt back in (fields, editors, select-text). */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable="true"],
+  .cm-editor {
+    user-select: text;
+    -webkit-user-select: text;
   }
 }

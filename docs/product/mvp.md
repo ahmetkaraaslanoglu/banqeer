@@ -51,6 +51,9 @@ their own machine.
 - Key/value variables referenced as `{{name}}` (ADR-0007), with a secret
   flag that masks the value in the UI
 - Variable resolution in URL, params, headers, body, and auth fields
+- Environment groups (ADR-0014): environments can be grouped (e.g. one group
+  per institution); a group's variables are inherited by its environments,
+  and an environment's own variable with the same key wins
 
 ### History
 - Automatic record of sent requests with their responses (metadata at minimum)
@@ -64,6 +67,15 @@ their own machine.
 - Global HTTP settings: request timeout, follow redirects, TLS certificate
   verification (on by default; a prominent warning is shown while it is off)
   (added with user approval, 2026-11-27)
+- Appearance: light or dark theme, or follow the operating system (default)
+  (ADR-0013, added with user approval, 2026-12-03)
+- Settings pages in the main area, listed in the sidebar: General (HTTP),
+  Appearance, Shortcuts (a read-only list of keyboard shortcuts), and About
+  (version, license, privacy note) (added with user approval, 2026-12-07)
+- Editor settings (font size, tab width, line wrapping, JSON pretty-print by
+  default, auto-closing brackets) and Data settings (history limit, data
+  folder, clear history, reset all data) (ADR-0016, added with user
+  approval, 2026-12-07)
 
 ### Persistence
 - All collections, environments, history, and open tabs persist locally in

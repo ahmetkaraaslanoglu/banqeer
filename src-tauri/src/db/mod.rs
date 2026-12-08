@@ -9,6 +9,28 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 
 use crate::error::AppError;
 
+pub mod collection_files;
+pub mod collections;
+pub mod data;
+pub mod environments;
+pub mod history;
+pub mod settings;
+pub mod tabs;
+
+/// SQL expression for the current UTC time as ISO-8601 text with
+/// milliseconds (`2026-11-27T16:38:21.123Z`, `database-schema.md`).
+/// A macro so it can be joined into static query strings with `concat!`
+/// (SQLx only takes `&'static str` queries without an audit wrapper).
+macro_rules! now_sql {
+    () => {
+        "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+    };
+}
+pub(crate) use now_sql;
+
+/// [`now_sql!`] as a constant.
+pub const NOW_SQL: &str = now_sql!();
+
 /// Database file name inside the app data directory.
 pub const DB_FILE_NAME: &str = "banqeer.db";
 
@@ -35,6 +57,30 @@ pub async fn migrate(pool: &SqlitePool) -> Result<(), AppError> {
     sqlx::migrate!().run(pool).await?;
     Ok(())
 }
+
+/// Opens a fresh in-memory database with the production pragmas that matter
+/// for behavior (foreign keys) and runs the real migrations. Shared by every
+/// DB test module.
+#[cfg(test)]
+pub(crate) async fn test_pool() -> SqlitePool {
+    let options = SqliteConnectOptions::new()
+        .in_memory(true)
+        .foreign_keys(true);
+    // Each in-memory connection is a separate database, so keep exactly one.
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .min_connections(1)
+        .idle_timeout(None)
+        .max_lifetime(None)
+        .connect_with(options)
+        .await
+        .expect("open in-memory database");
+    migrate(&pool).await.expect("run migrations");
+    pool
+}
+
+#[cfg(test)]
+mod schema_tests;
 
 #[cfg(test)]
 mod tests {

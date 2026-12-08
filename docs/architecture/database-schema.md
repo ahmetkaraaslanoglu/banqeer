@@ -1,8 +1,11 @@
 # Database Schema
 
-Status: **Accepted** (ADR-0009). This is a design, not a migration.
-Migrations will be written in `src-tauri/migrations/` during implementation,
-following this document.
+Status: **Accepted** (ADR-0009). Implemented by
+`src-tauri/migrations/0001_initial_schema.sql` (task 0002), which follows this
+document table by table and adds `CHECK (col IN (0, 1))` to boolean columns.
+Schema tests: `src-tauri/src/db/schema_tests.rs`. Until the first release,
+changes edit `0001` in place (ADR-0015); after it, they need a new, appended
+migration. Either way, update this document.
 
 ## Storage
 
@@ -13,7 +16,9 @@ following this document.
   the real migrations.
 - Pragmas on every connection: `journal_mode = WAL`, `foreign_keys = ON`,
   `busy_timeout = 5000`.
-- Migrations embedded with `sqlx::migrate!()` and run at startup. Append-only.
+- Migrations embedded with `sqlx::migrate!()` and run at startup. Until the
+  first release there is one migration, edited in place, and a local
+  database is reset with `pnpm db:fresh` (ADR-0015); after it, append-only.
 - Timestamps: ISO-8601 UTC text (`2026-11-27T16:38:21.123Z`).
 - IDs: UUID v7 as text, generated in Rust. Time-ordered, so history and
   recently created items sort naturally.
@@ -30,6 +35,8 @@ following this document.
 ```
 collections 1──* folders (self-nesting via parent_folder_id)
 collections 1──* requests (optionally inside a folder)
+environment_groups 1──* environment_group_variables
+environment_groups 1──* environments (optional, ADR-0014)
 environments 1──* environment_variables
 history_entries (independent snapshot, optional links to request/environment)
 tab_session (open tabs and their unsaved drafts)
@@ -86,18 +93,40 @@ Index: `(collection_id, folder_id, sort_order)`.
 `sort_order`: siblings are renumbered (0, 1, 2, …) in one transaction on move
 or reorder. Collections are small enough that this is cheap and simple.
 
-### environments
+### environment_groups
+ADR-0014.
+
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | TEXT PK | |
 | name | TEXT NOT NULL UNIQUE | |
-| is_active | INTEGER NOT NULL DEFAULT 0 | |
 | sort_order | INTEGER NOT NULL | |
 | created_at / updated_at | TEXT NOT NULL | |
 
+### environment_group_variables
+Same columns as `environment_variables`, with `group_id TEXT NOT NULL FK →
+environment_groups.id` (ON DELETE CASCADE) and `UNIQUE(group_id, key)`.
+`environment_group_save` replaces a group's variable set in one transaction.
+
+### environments
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | TEXT PK | |
+| group_id | TEXT FK → environment_groups.id | NULL = ungrouped; ON DELETE CASCADE |
+| name | TEXT NOT NULL | Unique per group (index below) |
+| is_active | INTEGER NOT NULL DEFAULT 0 | |
+| sort_order | INTEGER NOT NULL | Within the group |
+| created_at / updated_at | TEXT NOT NULL | |
+
+Indexes:
+`CREATE UNIQUE INDEX environments_group_name ON environments (COALESCE(group_id, ''), name);`
+`CREATE INDEX environments_group_idx ON environments (group_id, sort_order);`
 Partial unique index enforces at most one active environment:
 `CREATE UNIQUE INDEX environments_one_active ON environments(is_active) WHERE is_active = 1;`
 `environment_set_active` clears and sets in one transaction.
+
+Resolution (`db::environments::load_variables`): the group's enabled
+variables, then the environment's enabled variables on top.
 
 ### environment_variables
 | Column | Type | Notes |
@@ -167,6 +196,13 @@ MVP keys:
 | `http.timeoutMs` | integer, `0` = no limit | `0` |
 | `http.followRedirects` | boolean | `true` |
 | `http.verifyTls` | boolean | `true` |
+| `ui.theme` | `"light"`, `"dark"`, or `"system"` (ADR-0013, task 0015) | `"system"` |
+| `ui.editor.fontSize` | 11, 12, 13, 14, or 16 (ADR-0016) | `12` |
+| `ui.editor.tabSize` | 2 or 4 | `2` |
+| `ui.editor.wordWrap` | boolean | `false` |
+| `ui.editor.autoPretty` | boolean | `true` |
+| `ui.editor.autoCloseBrackets` | boolean | `true` |
+| `history.limit` | 0, 100, 500, or 1000; 0 = no history (ADR-0016) | `500` |
 
 Missing keys fall back to defaults in Rust; defaults are not seeded.
 

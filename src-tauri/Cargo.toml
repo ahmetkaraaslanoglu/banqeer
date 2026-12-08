@@ -1,6 +1,6 @@
 [package]
 name = "banqeer"
-version = "0.1.0"
+version = "1.0.0"
 description = "A lightweight, local-first desktop API client"
 authors = ["Ahmet Karaaslanoğlu"]
 license = "MIT"

@@ -90,6 +90,7 @@ banqeer/
         └── db/
             ├── mod.rs            # open, pragmas, migrate
             ├── collections.rs    # collections, folders, requests
+            ├── collection_files.rs # collection export read / import insert
             ├── environments.rs
             ├── history.rs
             ├── tabs.rs
@@ -114,8 +115,9 @@ banqeer/
 - **Tests next to code.** Frontend: `*.test.ts(x)` beside the module. Rust:
   `#[cfg(test)]` modules, plus `src-tauri/tests/` for integration tests.
 - **File names:** kebab-case for TS files and folders; snake_case for Rust.
-- **Migrations are append-only.** Never edit an applied migration; add a new
-  one.
+- **Migrations:** until the first release, one migration (`0001`) edited in
+  place, local databases reset with `pnpm db:fresh` (ADR-0015); after it,
+  append-only: never edit an applied migration, add a new one.
 
 ## Bootstrap notes (task 0001)
 
@@ -134,18 +136,116 @@ tree above:
 - `src/lib/ipc/zod-config.ts`: turns on Zod's `jitless` mode (CSP, Q16).
 - `src/app/app-shell.tsx`: the empty shell (sidebar placeholder, main area,
   `app_info` line, an empty CodeMirror editor kept for CSP checks).
-- Empty folders (`src/features/*`, `src/lib/variables`,
-  `src-tauri/migrations`) contain a `.gitkeep` so they survive in git.
-  `sqlx::migrate!()` accepts the empty `migrations/` folder (no no-op
-  migration was needed) and ignores `.gitkeep`.
+- Empty folders (`src/features/*`, `src/lib/variables`) contain a `.gitkeep`
+  so they survive in git. `src-tauri/migrations` had one too until task 0002
+  added `0001_initial_schema.sql`; `sqlx::migrate!()` accepted the empty
+  folder (no no-op migration was needed) and ignores `.gitkeep`.
 - `src-tauri/src/http/` has only `mod.rs` and `body_store.rs` (startup
   cleanup of `responses/`); `codecs/mod.rs` and `variables.rs` are empty
   module stubs; `models/app.rs` and `commands/app.rs` hold `app_info`.
+  Task 0003 added `http/client.rs` and the settings modules
+  (`models`, `db`, `commands`, `features/settings/store.ts`).
+  Task 0004 replaced the `variables.rs` stub with the resolver, added
+  `models/request.rs`, and added `src/lib/variables/tokenize.ts` (its
+  `.gitkeep` was removed).
+  Task 0005 added the environment modules (`models`, `db`, `commands`,
+  `features/environments/store.ts`) and `db::NOW_SQL` / `now_sql!` for
+  timestamps.
+  Task 0006 added the rest of `http/` as planned, plus
+  `http/execute_tests.rs` (end-to-end tests of `execute` against `wiremock`),
+  `models/http.rs`, and `commands/http.rs`.
+  Task 0007 added the history modules (`models`, `db`, `commands`,
+  `features/history/store.ts`).
+  Task 0008 added the collection modules (`models/collection.rs`,
+  `db/collections.rs` with its tests in `db/collections_tests.rs`,
+  `commands/collections.rs`, `features/collections/store.ts`).
+  Task 0009 added the tab session modules (`models/tab.rs`, `db/tabs.rs`,
+  `commands/tabs.rs`, `features/tabs/store.ts`).
+  Task 0010 added sending to the tab store (`features/tabs/execution.test.ts`).
+  Task 0011 added `models/response.rs` (`SavedBody`; `HttpResponse` stays in
+  `models/http.rs` from task 0006), `commands/response.rs`, the save and
+  reveal parts of `http/body_store.rs`, and the tab store's response file
+  actions (`features/tabs/response-files.test.ts`).
+  Task 0012 added `models/curl.rs`, `codecs/curl.rs` (tests in
+  `codecs/curl_tests.rs`), `commands/import_export.rs` (cURL commands; the
+  collection commands follow in the next task), and the tab store's cURL
+  actions (`features/tabs/curl.test.ts`).
+  Task 0013 added `codecs/collection.rs` (tests in
+  `codecs/collection_tests.rs`), `db/collection_files.rs` (tests in
+  `db/collection_files_tests.rs`), the collection commands in
+  `commands/import_export.rs`, the collections store's file actions
+  (`features/collections/files.test.ts`), and the example file
+  `fixtures/collections/example.banqeer.json`.
+  Task 0014 added the first UI: `app/startup.ts` (startup loading),
+  `app/app-shell.tsx` (layout), `features/tabs/tab-bar.tsx`,
+  `features/request-editor/url-bar.tsx` and `method-style.ts`,
+  `features/response-viewer/response-summary.tsx` and `status-style.ts`,
+  `components/ui/input.tsx` and `alert-dialog.tsx` (hand-written in the
+  shadcn style), and `lib/utils/format.ts`.
+  Task 0015 added themes: `app/theme.ts` and `app/initial-theme.ts`,
+  `features/settings/ui-store.ts` and `appearance.tsx`, and `UiSettings` in
+  the Rust settings modules.
+  Task 0016 added the request editor in `features/request-editor/`:
+  `request-editor.tsx` (section tabs), `url-sync.ts` (params ↔ URL),
+  `key-value-table.tsx`, `multipart-table.tsx`, `headers-section.tsx` with
+  `auto-headers.ts`, `body-section.tsx`, `auth-section.tsx`,
+  `option-menu.tsx`, `body-types.ts`, `pick-file.ts`; the controlled
+  `components/editor/code-editor.tsx` with `highlight.ts`; and
+  `app/use-app-info.ts`.
+  Task 0017 replaced `response-summary.tsx` with the response viewer in
+  `features/response-viewer/` (`response-viewer.tsx`, `response-body.tsx`,
+  `response-headers.tsx`, `response-actions.tsx`, `pretty.ts`), added
+  `app/split-pane.tsx` (editor / response split, share in
+  `app/navigation.ts`) and `components/editor/languages.ts`.
+  Task 0018 added the collections sidebar in `features/collections/`
+  (`collection-tree.tsx`, `item-menu.tsx`, `item-actions.ts`,
+  `rename-input.tsx`, `delete-dialog.tsx`, `move-dialog.tsx`,
+  `location-picker.tsx`, `save-dialog.tsx`, `save-tab.ts`, `tree.ts`,
+  `tree-state.ts`) and `components/ui/dialog.tsx`.
+  Task 0019 added the environments UI in `features/environments/`
+  (`environment-list.tsx`, `environment-editor.tsx`, `editor-errors.ts`,
+  `environment-picker.tsx`, `variables.ts`, `names.ts`) and `{{variable}}`
+  highlighting in `components/editor/` (`variable-input.tsx` for
+  single-line fields, `variables.ts` for the shared context, colors, and the
+  CodeMirror extension).
+  Task 0020 added environment groups (tables in `0001_initial_schema.sql`,
+  ADR-0015) and, in `features/environments/`, `environment-tree.tsx`,
+  `filter.ts`, and `move-environment-dialog.tsx`; `scripts/db-fresh.mjs`
+  (`pnpm db:fresh`) resets the local database.
+  Task 0021 added the history list in `features/history/`
+  (`history-list.tsx`, `history-view.ts`).
+  Task 0022 added `components/editor/folding.ts`, `app/empty-tab.tsx`, and
+  `lib/utils/shortcut.ts`.
+  Task 0023 added `components/ui/switch.tsx` and, in `features/settings/`,
+  `http-settings.tsx`, `tls-banner.tsx`, `timeout.ts`, `settings-nav.tsx`,
+  `settings-view.tsx`, `settings-layout.tsx`, `shortcut-list.ts`, and
+  `pages/` (settings pages shown in the main area); `src-tauri/src/menu.rs`
+  (macOS menu: Cmd+W closes the active tab) and
+  `features/tabs/close-tab-shortcut.ts`.
+  Task 0024 added `db/data.rs` and `commands/data.rs` (Rust),
+  `lib/ipc/commands/data.ts`, `features/settings/data-store.ts`, and the
+  Editor and Data pages in `features/settings/pages/`.
+  Task 0025 filled `features/import-export/` (cURL paste / import / copy,
+  collection export / import UI) and added
+  `features/collections/collections-add-menu.tsx`.
+  Task 0026 added `features/drag/` (`use-pointer-drag.ts`,
+  `drag-preview.tsx`) and `features/collections/tree-drop.ts`,
+  `tree-drag-context.ts`.
+  Task 0027 added `lib/toast.ts`, `components/ui/toaster.tsx`,
+  `app/error-toasts.ts`, and in `features/response-viewer/`
+  `request-error.tsx`, `error-text.ts`, `attempted-address.ts`; it removed
+  `features/import-export/tab-notice.tsx` and `collections-notice.tsx`.
+  Task 0028 removed the theme button from the activity bar and made
+  interface text non-selectable (`index.css`).
+  Task 0029 added `branding/` (brand assets), `.github/workflows/release.yml`,
+  `scripts/licenses.mjs`, `THIRD_PARTY_LICENSES.md`, and
+  `components/brand/banqeer-mark.tsx`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
   `src-tauri/.gitignore` (merged into the root `.gitignore`).
-- `src-tauri/icons/` holds the template's placeholder icons.
+- `src-tauri/icons/` holds the app icons, generated from
+  `branding/png/app-icon/banqeer-app-icon-1024.png` with `pnpm tauri icon`.
 - App identifier: `dev.banqeer.desktop`; data and cache directories on macOS
   are `~/Library/Application Support/dev.banqeer.desktop` and
   `~/Library/Caches/dev.banqeer.desktop`.

@@ -5,17 +5,23 @@ pub mod commands;
 pub mod db;
 pub mod error;
 pub mod http;
+pub mod menu;
 pub mod models;
 pub mod state;
 pub mod variables;
 
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let result = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // macOS: our own menu, so Cmd+W closes the active request tab, not the
+    // window. Windows and Linux keep no native menu.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu::build);
+    let result = builder
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -25,6 +31,7 @@ pub fn run() {
         // Used from Rust only (reveal saved files); no `opener:*` permission
         // is granted to the webview.
         .plugin(tauri_plugin_opener::init())
+        .on_menu_event(|app, event| menu::handle(app, &event))
         .setup(|app| {
             log::info!("startup: begin");
             let paths = app.path();
@@ -32,17 +39,90 @@ pub fn run() {
             let cache_dir = paths.app_cache_dir()?;
             let state =
                 tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
+            // Set the window theme before the webview loads its page, so the
+            // first paint already uses the stored theme (ADR-0013).
+            let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.db))
+                .map(|settings| settings.theme)
+                .unwrap_or_else(|_| {
+                    log::warn!("startup: theme could not be read, following the system");
+                    models::settings::Theme::System
+                });
+            commands::settings::apply_window_theme(app, theme);
             app.manage(state);
             log::info!("startup: complete");
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::app::app_info])
-        .run(tauri::generate_context!());
+        .invoke_handler(tauri::generate_handler![
+            commands::app::app_info,
+            commands::app::app_open_link,
+            commands::collections::collection_list,
+            commands::collections::collection_create,
+            commands::collections::collection_update,
+            commands::collections::collection_delete,
+            commands::collections::collection_duplicate,
+            commands::collections::folder_create,
+            commands::collections::folder_update,
+            commands::collections::folder_delete,
+            commands::collections::folder_duplicate,
+            commands::collections::request_get,
+            commands::collections::request_save,
+            commands::collections::request_delete,
+            commands::collections::request_duplicate,
+            commands::collections::item_move,
+            commands::environments::environment_list,
+            commands::environments::environment_save,
+            commands::environments::environment_delete,
+            commands::environments::environment_set_active,
+            commands::environments::environment_group_list,
+            commands::environments::environment_group_save,
+            commands::environments::environment_group_delete,
+            commands::data::data_settings_get,
+            commands::data::data_settings_update,
+            commands::data::data_location,
+            commands::data::data_reveal,
+            commands::data::data_reset,
+            commands::history::history_list,
+            commands::history::history_get,
+            commands::history::history_delete,
+            commands::history::history_clear,
+            commands::http::http_execute,
+            commands::http::http_cancel,
+            commands::import_export::curl_import,
+            commands::import_export::curl_export,
+            commands::import_export::collection_export,
+            commands::import_export::collection_import,
+            commands::response::response_save_body,
+            commands::response::response_reveal_saved_file,
+            commands::settings::settings_get,
+            commands::settings::settings_update,
+            commands::settings::ui_settings_get,
+            commands::settings::ui_settings_update,
+            commands::tabs::tabs_load,
+            commands::tabs::tabs_save,
+        ])
+        .build(tauri::generate_context!());
 
-    if let Err(error) = result {
-        log::error!("Banqeer failed to start: {error}");
-        log::logger().flush();
-        eprintln!("Banqeer failed to start: {error}");
-        std::process::exit(1);
+    match result {
+        Ok(app) => app.run(|handle, event| {
+            if let RunEvent::Exit = event {
+                remove_response_files(handle);
+            }
+        }),
+        Err(error) => {
+            log::error!("Banqeer failed to start: {error}");
+            log::logger().flush();
+            eprintln!("Banqeer failed to start: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+
+/// Deletes the temporary response directory on normal exit (best effort;
+/// the next startup resets it anyway, ADR-0006).
+fn remove_response_files(handle: &tauri::AppHandle) {
+    if let Some(state) = handle.try_state::<AppState>()
+        && http::body_store::remove_responses_dir(state.body_store.dir()).is_err()
+    {
+        log::warn!("exit: could not delete the temporary response directory");
     }
 }

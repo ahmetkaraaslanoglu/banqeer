@@ -63,6 +63,7 @@ packages, `vitest`.
 | `@tauri-apps/plugin-dialog` | Open/save dialogs from the frontend | |
 | `@codemirror/state`, `@codemirror/view`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/lang-json`, `@codemirror/lang-xml`, `@codemirror/lang-html` | Editors and highlighting | Only languages needed for bodies |
 | `sonner` | Toasts (shadcn/ui's toast component) | Added through shadcn |
+| `@fontsource-variable/dm-sans`, `@fontsource-variable/jetbrains-mono` | Bundled UI and monospace fonts (OFL-1.1 font files, MIT packaging), approved by the user in task 0014 | Font files ship with the app (offline, CSP `font-src 'self'`). Alternatives shown to the user: Inter, Geist, IBM Plex Mono, Geist Mono, system fonts |
 
 ### Dev-only
 
@@ -71,6 +72,18 @@ packages, `vitest`.
 | `@tauri-apps/cli` | `tauri dev` / `tauri build` |
 | `@testing-library/react`, `@testing-library/user-event`, `jsdom` | Component tests in Vitest |
 | ESLint + Prettier (exact packages at bootstrap) | Lint and formatting; confirm config at bootstrap |
+
+## CI (`.github/workflows/release.yml`, task 0029)
+
+Not part of the app; used only on GitHub's build machines.
+
+| Action | Why | Approved |
+| --- | --- | --- |
+| `actions/checkout`, `actions/setup-node` | GitHub's own actions: source checkout, Node.js | 2026-12-08 |
+| `tauri-apps/tauri-action` | Official Tauri action: builds each platform and uploads the installers to a draft release | 2026-12-08 (user) |
+
+pnpm comes from Corepack and Rust targets from the runner's `rustup`, so no
+other third-party actions are used.
 
 ## Installed versions (task 0001, 2026-11-27)
 
@@ -96,26 +109,21 @@ Toolchain used: rustc/cargo 1.100.0 (stable), Node 22.21.0, pnpm 10.23.0
 | `serde` | 1.0.229 | `derive` |
 | `serde_json` | 1.0.154 | |
 | `thiserror` | 2.0.21 | |
-| `tokio` | 1.54.1 | `rt`, `time`, `fs`, `io-util`, `sync`, `macros`; only `#[tokio::test]` so far |
-| `uuid` | 1.29.3 | `v7`, `serde`; not used yet |
-| `reqwest` | 0.13.5 | not used yet; default features (`default-tls` = `rustls`, `charset`, `http2`, `system-proxy`) + `gzip`, `brotli`, `deflate`, `multipart`, `stream` (Q7) |
+| `tokio` | 1.54.1 | `rt`, `time`, `fs`, `io-util`, `sync`, `macros` |
+| `uuid` | 1.29.3 | `v7`, `serde` |
+| `reqwest` | 0.13.5 | default features (`default-tls` = `rustls`, `charset`, `http2`, `system-proxy`) + `gzip`, `brotli`, `deflate`, `multipart`, `stream` (Q7) |
 | `sqlx` | 0.9.1 | `default-features = false`; `sqlite`, `runtime-tokio`, `migrate`, `macros` |
-| `shell-words` | 1.1.1 | not used yet |
-| `encoding_rs` | 0.8.44 | not used yet |
-| `percent-encoding` | 2.3.2 | not used yet |
-| `wiremock` (dev) | 0.6.5 | not used yet |
+| `shell-words` | 1.1.1 | cURL import tokenizer (task 0012) |
+| `encoding_rs` | 0.8.44 | |
+| `percent-encoding` | 2.3.2 | not used: the query encoder must keep valid `%XX` sequences, so it is hand-written (task 0006) |
+| `wiremock` (dev) | 0.6.5 | |
 | `tempfile` (dev) | 3.27.0 | |
 
 TLS stack resolved by `reqwest` 0.13: `rustls` 0.23.46 with the `aws-lc-rs`
 provider and `rustls-platform-verifier` 0.7.1.
 
-Not used by application code yet (installed now so versions are fixed at
-bootstrap): `reqwest`, `uuid`, `shell-words`, `encoding_rs`,
-`percent-encoding`, `wiremock`; `tokio` is used only by `#[tokio::test]` so far.
-Cargo 1.100 prints `unused dependency` warnings for `reqwest` and
-`shell-words` only (its lint does not flag every unused crate). These are
-manifest warnings, not compiler warnings; `cargo clippy -- -D warnings`
-passes. They disappear when the tasks that use the crates land.
+Since task 0012 every crate is in use except `percent-encoding` (see the
+table).
 
 ### Frontend
 
@@ -131,7 +139,7 @@ passes. They disappear when the tasks that use the crates land.
 | `class-variance-authority` | 0.7.1 |
 | `clsx` | 2.1.1 |
 | `tailwind-merge` | 3.7.1 |
-| `lucide-react` | 1.82.0 (not used yet) |
+| `lucide-react` | 1.82.0 |
 | `@codemirror/state` | 6.7.6 |
 | `@codemirror/view` | 6.44.2 |
 | `@codemirror/commands` | 6.11.2 |
@@ -139,6 +147,8 @@ passes. They disappear when the tasks that use the crates land.
 | `@codemirror/lang-json` | 6.0.2 |
 | `@codemirror/lang-xml` | 6.1.0 |
 | `@codemirror/lang-html` | 6.4.12 |
+| `@fontsource-variable/dm-sans` | 5.3.0 (task 0014) |
+| `@fontsource-variable/jetbrains-mono` | 5.3.0 (task 0014) |
 
 `sonner` is not installed yet; it is added with the shadcn toast component when
 a task needs it.
