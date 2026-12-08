@@ -13,7 +13,7 @@
 ## Goal
 
 Let the user move a collection between machines or share it: write one
-collection with all its folders and saved requests to a Banqeer collection
+collection with all its folders and saved requests to a banqeer collection
 file (JSON v1, ADR-0010), and read such a file back as a new collection.
 This finishes the MVP's import/export section.
 
@@ -75,10 +75,10 @@ Out of scope:
 - `decode(bytes) -> Result<FileCollection, AppError>`, every failure is
   `parse` with a fixed message and no file content:
   - not JSON, or not the shape above (unknown field, wrong type) → "The
-    file is not a Banqeer collection.";
+    file is not a banqeer collection.";
   - `format` other than `banqeer.collection` → same message;
   - `version` greater than 1 → "This collection file was made by a newer
-    version of Banqeer."; `version` 0 or missing → not a collection;
+    version of banqeer."; `version` 0 or missing → not a collection;
   - folders nested deeper than 32 levels → "The collection file is too
     deeply nested.";
   - an empty (after trim) collection, folder, or request name → "The

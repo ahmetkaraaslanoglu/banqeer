@@ -68,7 +68,7 @@ describe("AppShell", () => {
       settingsPage: "general",
     });
     getAppInfoMock.mockReset();
-    getAppInfoMock.mockResolvedValue({ name: "Banqeer", version: "1.0.0" });
+    getAppInfoMock.mockResolvedValue({ name: "banqeer", version: "1.0.0" });
   });
 
   afterEach(() => {

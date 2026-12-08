@@ -47,19 +47,19 @@ export type CollectionsState = {
   duplicateRequest: (id: string) => Promise<SavedRequest | null>;
   moveItem: (input: MoveItemInput) => Promise<boolean>;
   /**
-   * Asks where to save collection `id` and writes it as a Banqeer collection
+   * Asks where to save collection `id` and writes it as a banqeer collection
    * file; returns the path, or `null` when cancelled or failed (`error` set).
    * The UI warns that auth values are included before calling it.
    */
   exportCollection: (id: string) => Promise<string | null>;
   /**
-   * Asks for a Banqeer collection file and imports it as a new collection;
+   * Asks for a banqeer collection file and imports it as a new collection;
    * `null` when cancelled or failed (`error` set).
    */
   importCollection: () => Promise<CollectionTree | null>;
 };
 
-const COLLECTION_FILE_FILTERS = [{ name: "Banqeer collection", extensions: ["json"] }];
+const COLLECTION_FILE_FILTERS = [{ name: "banqeer collection", extensions: ["json"] }];
 const MAX_FILE_STEM = 100;
 
 /**

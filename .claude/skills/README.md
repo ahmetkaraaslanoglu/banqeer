@@ -1,6 +1,6 @@
 # Project Skills (placeholder)
 
-This folder will hold Banqeer's Claude Code skills, one folder per skill:
+This folder will hold banqeer's Claude Code skills, one folder per skill:
 
 ```
 .claude/skills/<skill-name>/SKILL.md

@@ -1,6 +1,6 @@
-# Banqeer: Claude Code Instructions
+# banqeer: Claude Code Instructions
 
-Banqeer is a lightweight, local-first desktop API client (Tauri 2 + React + Rust).
+banqeer is a lightweight, local-first desktop API client (Tauri 2 + React + Rust).
 It is an independent, MIT-licensed open-source project.
 
 ## Current phase

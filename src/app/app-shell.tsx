@@ -59,7 +59,7 @@ export function AppShell() {
           <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <CircleAlert aria-hidden className="size-5" />
           </span>
-          <h1 className="text-sm font-semibold">Banqeer couldn&apos;t start</h1>
+          <h1 className="text-sm font-semibold">banqeer couldn&apos;t start</h1>
           <p className="text-xs text-muted-foreground select-text">{startup.error.message}</p>
           <Button variant="outline" size="sm" onClick={() => void retryFailed()}>
             Retry

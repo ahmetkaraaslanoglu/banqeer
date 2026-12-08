@@ -10,7 +10,7 @@
 Make errors easy to read and to place (user request, 2026-12-07):
 operation errors become notifications in the bottom right; a request that
 got no response shows a clear card in the response area that reads as
-Banqeer's message, not the server's; form errors stay next to their
+banqeer's message, not the server's; form errors stay next to their
 fields.
 
 ## Scope
@@ -56,8 +56,8 @@ Out of scope:
 ### Request error card (`response-viewer/request-error.tsx`)
 
 - Status row: a neutral "No response" badge instead of a status code.
-- Card: icon (unplugged), title by kind, a line "Banqeer couldn't get a
-  response — this message comes from Banqeer, not from the server.", the
+- Card: icon (unplugged), title by kind, a line "banqeer couldn't get a
+  response — this message comes from banqeer, not from the server.", the
   Rust message, a hint, the attempted address (the URL with variables
   filled from the active environment; secret values shown as `••••••`),
   and actions:
@@ -133,6 +133,6 @@ pnpm typecheck && pnpm lint && pnpm test
   notifications; a saved file also gets a "Response saved" notification.
 - The attempted address is a preview made in the UI (variables filled,
   secrets masked, unknown names kept); Rust still resolves what is sent.
-- The startup error screen uses the same card style ("Banqeer couldn't
+- The startup error screen uses the same card style ("banqeer couldn't
   start", the message, Retry).
 

@@ -13,11 +13,11 @@ const names = (d: RequestDraft) => autoHeaders(d, "1.2.3").rows.map((row) => row
 describe("autoHeaders", () => {
   it("lists the client defaults", () => {
     expect(autoHeaders(draft({}), "1.2.3").rows).toEqual([
-      { name: "User-Agent", value: "Banqeer/1.2.3" },
+      { name: "User-Agent", value: "banqeer/1.2.3" },
       { name: "Accept", value: "*/*" },
       { name: "Accept-Encoding", value: "gzip, br, deflate" },
     ]);
-    expect(autoHeaders(draft({}), null).rows[0]).toEqual({ name: "User-Agent", value: "Banqeer" });
+    expect(autoHeaders(draft({}), null).rows[0]).toEqual({ name: "User-Agent", value: "banqeer" });
   });
 
   it("hides a default that an enabled manual header overrides", () => {

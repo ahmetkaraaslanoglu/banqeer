@@ -15,7 +15,7 @@ import { attemptedAddress } from "./attempted-address";
 import { describeRequestError } from "./error-text";
 
 /**
- * A request that got no response: clearly Banqeer's message, not the
+ * A request that got no response: clearly banqeer's message, not the
  * server's (no status code, its own card), with a hint and next steps.
  */
 export function RequestError({ tabId, error }: { tabId: string; error: AppError }) {
@@ -32,7 +32,7 @@ export function RequestError({ tabId, error }: { tabId: string; error: AppError 
         <span className="rounded-sm border px-1.5 py-px font-mono text-[11px] font-semibold text-muted-foreground">
           No response
         </span>
-        <span className="text-muted-foreground">Message from Banqeer</span>
+        <span className="text-muted-foreground">Message from banqeer</span>
       </div>
       <div className="flex min-h-0 flex-1 overflow-auto p-6">
         <div
@@ -46,7 +46,7 @@ export function RequestError({ tabId, error }: { tabId: string; error: AppError 
             <div className="flex min-w-0 flex-col gap-1">
               <h3 className="text-sm font-semibold">{text.title}</h3>
               <p className="text-xs text-muted-foreground">
-                Banqeer couldn&apos;t get a response, so nothing here comes from the server.
+                banqeer couldn&apos;t get a response, so nothing here comes from the server.
               </p>
             </div>
           </div>

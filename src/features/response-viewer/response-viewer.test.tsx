@@ -291,7 +291,7 @@ describe("ResponseViewer", () => {
       useTabsStore.setState({ tabs: [] });
     });
 
-    it("reads as Banqeer's message with no status code, and retries", async () => {
+    it("reads as banqeer's message with no status code, and retries", async () => {
       showError("dns", "https://nowhere.invalid/x");
       expect(screen.getByText("No response")).toBeDefined();
       expect(screen.queryByTestId("response-status")).toBeNull();

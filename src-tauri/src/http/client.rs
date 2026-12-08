@@ -15,7 +15,7 @@ pub const MAX_REDIRECTS: usize = 10;
 
 /// `User-Agent` sent by default; a user header with the same name replaces it.
 pub fn user_agent() -> String {
-    format!("Banqeer/{}", env!("CARGO_PKG_VERSION"))
+    format!("banqeer/{}", env!("CARGO_PKG_VERSION"))
 }
 
 /// Creates a client for `settings`. No cookie store is configured.

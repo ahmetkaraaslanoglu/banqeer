@@ -10,7 +10,7 @@
 ## Goal
 
 Let the user edit every part of a request draft under the URL bar: query
-params kept in sync with the URL, headers (with the headers Banqeer adds
+params kept in sync with the URL, headers (with the headers banqeer adds
 shown read-only), every MVP body type, and request auth. After this task a
 request can be fully built and sent from the UI.
 
@@ -103,12 +103,12 @@ the rest (the same convention as cURL import).
 ### Headers section (`headers-section.tsx`, `auto-headers.ts`)
 
 - The key/value table on `draft.headers` ("Header").
-- Below it, "Added by Banqeer" rows, read-only and dimmed, computed by
+- Below it, "Added by banqeer" rows, read-only and dimmed, computed by
   `autoHeaders(draft, appVersion)` from the same rules as Rust
   (`build.rs`, `client.rs`, `auth.rs`):
-  - `User-Agent: Banqeer/<version>` unless an enabled manual header has the
+  - `User-Agent: banqeer/<version>` unless an enabled manual header has the
     same name (case-insensitive). The version comes from `app_info`
-    (cached once in a small hook; hidden if it fails: "Banqeer").
+    (cached once in a small hook; hidden if it fails: "banqeer").
   - `Accept: */*` and `Accept-Encoding: gzip, br, deflate` (reqwest
     defaults) unless overridden by a manual header.
   - `Content-Type` from the body unless a manual header sets it: JSON
@@ -258,9 +258,9 @@ pnpm typecheck && pnpm lint && pnpm test
 - Revision after the user's first look:
   - Row checkboxes are our own (`role="checkbox"` buttons with a check
     icon) instead of the native checkbox.
-  - The headers Banqeer adds are no longer a separate "Added by Banqeer"
+  - The headers banqeer adds are no longer a separate "Added by banqeer"
     section: they are the first rows of the headers table, read-only with
-    a lock icon (`aria-label="Added by Banqeer"`), no toggle or remove.
+    a lock icon (`aria-label="Added by banqeer"`), no toggle or remove.
   - Choosing JSON with an empty text starts the body as `{}`.
   - The raw content type field highlights only while its input has focus
     (not while focus is back on the presets button after the menu closes).

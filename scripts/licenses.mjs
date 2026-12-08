@@ -63,7 +63,7 @@ writeFileSync(
   join(root, "THIRD_PARTY_LICENSES.md"),
   `# Third-party licenses
 
-Banqeer is MIT-licensed (see \`LICENSE\`). It is built on the open-source
+banqeer is MIT-licensed (see \`LICENSE\`). It is built on the open-source
 packages below, each under its own license. The full license texts are in
 each package's source repository.
 

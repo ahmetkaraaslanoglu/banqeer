@@ -25,10 +25,10 @@ describe("invokeCommand", () => {
   });
 
   it("returns the validated result", async () => {
-    invokeMock.mockResolvedValue({ name: "Banqeer" });
+    invokeMock.mockResolvedValue({ name: "banqeer" });
 
     await expect(invokeCommand("app_info", undefined, Schema)).resolves.toEqual({
-      name: "Banqeer",
+      name: "banqeer",
     });
     expect(invokeMock).toHaveBeenCalledWith("app_info", undefined);
   });

@@ -96,11 +96,11 @@ describe("KeyValueTable", () => {
         label="Header"
         onChange={vi.fn()}
         fixedRows={[{ key: "Accept", value: "*/*" }]}
-        fixedRowsLabel="Added by Banqeer"
+        fixedRowsLabel="Added by banqeer"
       />,
     );
     expect(screen.getByText("Accept")).toBeDefined();
-    expect(screen.getByLabelText("Added by Banqeer")).toBeDefined();
+    expect(screen.getByLabelText("Added by banqeer")).toBeDefined();
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 

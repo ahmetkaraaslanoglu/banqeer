@@ -86,7 +86,7 @@ banqeer/
         ├── variables.rs          # {{name}} resolution
         ├── codecs/
         │   ├── curl.rs           # import (parse) and export
-        │   └── collection.rs     # Banqeer collection JSON v1
+        │   └── collection.rs     # banqeer collection JSON v1
         └── db/
             ├── mod.rs            # open, pragmas, migrate
             ├── collections.rs    # collections, folders, requests
@@ -240,6 +240,8 @@ tree above:
   Task 0029 added `branding/` (brand assets), `.github/workflows/release.yml`,
   `scripts/licenses.mjs`, `THIRD_PARTY_LICENSES.md`, and
   `components/brand/banqeer-mark.tsx`.
+  Task 0030 wrote the product name in lowercase ("banqeer") and signs
+  macOS builds ad hoc.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

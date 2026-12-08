@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Banqeer",
+  "productName": "banqeer",
   "version": "1.0.0",
   "identifier": "dev.banqeer.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Banqeer",
+        "title": "banqeer",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -43,6 +43,14 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "wix": {
+        "upgradeCode": "5d1772ab-21c0-5f1a-98ed-32649ac5ec33"
+      }
+    }
   }
 }

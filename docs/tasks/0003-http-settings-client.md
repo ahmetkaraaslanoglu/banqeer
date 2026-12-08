@@ -76,7 +76,7 @@ Out of scope:
   - redirect policy `limited(10)` when `follow_redirects`, otherwise `none()`;
   - `tls_danger_accept_invalid_certs(!verify_tls)` (reqwest 0.13 name; use the
     equivalent if the installed version names it differently, and note it);
-  - `user_agent("Banqeer/<CARGO_PKG_VERSION>")`;
+  - `user_agent("banqeer/<CARGO_PKG_VERSION>")`;
   - no cookie store, no total timeout on the client (applied per request
     later).
   - Build failure → `AppError::internal("Could not create the HTTP client.")`
