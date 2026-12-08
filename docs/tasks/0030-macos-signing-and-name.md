@@ -1,6 +1,6 @@
 # 0030. macOS ad-hoc signing and the lowercase name (v1.0.0)
 
-- Status: In review
+- Status: Done
 - Assigned agent: main session
 - Related ADRs: 0012
 - Related docs: `README.md`, `branding/README.md`

@@ -242,6 +242,7 @@ tree above:
   `components/brand/banqeer-mark.tsx`.
   Task 0030 wrote the product name in lowercase ("banqeer") and signs
   macOS builds ad hoc.
+  Task 0031 added `.github/workflows/checks.yml` (checks on pull requests).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
