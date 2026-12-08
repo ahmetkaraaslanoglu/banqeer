@@ -54,6 +54,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::app_open_link,
             commands::collections::collection_list,
             commands::collections::collection_create,
             commands::collections::collection_update,

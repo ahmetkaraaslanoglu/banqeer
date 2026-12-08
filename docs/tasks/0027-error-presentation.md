@@ -1,6 +1,6 @@
 # 0027. Error presentation: toasts and request error card
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (cross-feature UI)
 - Related ADRs: 0005, 0006, 0008, 0011
 - Related docs: `docs/architecture/ipc-contracts.md#errors`

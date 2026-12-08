@@ -45,7 +45,7 @@ export function Toaster() {
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <Toast.Title className="text-sm font-medium">{item.title}</Toast.Title>
               {item.detail && (
-                <Toast.Description className="text-xs break-words text-muted-foreground">
+                <Toast.Description className="text-xs break-words text-muted-foreground select-text">
                   {item.detail}
                 </Toast.Description>
               )}

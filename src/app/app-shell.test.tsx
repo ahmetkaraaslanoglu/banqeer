@@ -97,7 +97,7 @@ describe("AppShell", () => {
 
     expect(await screen.findByText("No open requests")).toBeDefined();
     expect(screen.getByRole("complementary", { name: "Sidebar" })).toBeDefined();
-    expect((await screen.findByTestId("app-info")).textContent).toBe("Banqeer 0.1.0");
+    expect(screen.queryByTestId("app-info")).toBeNull();
   });
 
   it("opens a new tab from the empty state", async () => {

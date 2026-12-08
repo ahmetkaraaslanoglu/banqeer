@@ -1,8 +1,33 @@
-import { ShieldCheck } from "lucide-react";
+import { ExternalLink, ShieldCheck } from "lucide-react";
 
 import { useAppInfo } from "@/app/use-app-info";
+import { Button } from "@/components/ui/button";
+import { openAppLink } from "@/lib/ipc/commands/app";
+import type { AppLink } from "@/lib/ipc/schemas/app";
+import { toast } from "@/lib/toast";
 
 import { SettingRow, SettingsCard, SettingsPage } from "../settings-layout";
+
+function open(link: AppLink) {
+  openAppLink(link).catch((error: unknown) => {
+    toast.error("Couldn't open the page", error instanceof Error ? error.message : null);
+  });
+}
+
+function LinkButton({ link, children }: { link: AppLink; children: string }) {
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        open(link);
+      }}
+    >
+      {children}
+      <ExternalLink aria-hidden />
+    </Button>
+  );
+}
 
 export function AboutPage() {
   const info = useAppInfo();
@@ -12,15 +37,27 @@ export function AboutPage() {
         <SettingRow
           label="Version"
           control={
-            <span data-testid="about-version" className="font-mono text-sm">
+            <span data-testid="about-version" className="font-mono text-sm select-text">
               {info ? `${info.name} ${info.version}` : "…"}
             </span>
           }
         />
-        <SettingRow label="License" control={<span className="text-sm">MIT</span>} />
         <SettingRow
-          label="Built with"
-          control={<span className="text-sm text-muted-foreground">Tauri · React · Rust</span>}
+          label="License"
+          description="Free and open source under the MIT License."
+          control={<LinkButton link="license">View license</LinkButton>}
+        />
+      </SettingsCard>
+      <SettingsCard title="Project">
+        <SettingRow
+          label="Source code"
+          description="Banqeer is developed in the open on GitHub."
+          control={<LinkButton link="repository">Open on GitHub</LinkButton>}
+        />
+        <SettingRow
+          label="Report an issue"
+          description="Found a bug or have an idea? Tell us on GitHub."
+          control={<LinkButton link="issues">Report an issue</LinkButton>}
         />
       </SettingsCard>
       <SettingsCard title="Privacy">

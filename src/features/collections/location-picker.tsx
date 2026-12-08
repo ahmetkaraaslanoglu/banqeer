@@ -1,4 +1,4 @@
-import { Folder, Library } from "lucide-react";
+import { Folder, Layers } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function LocationPicker({ options, value, onChange }: LocationPickerProps
             )}
           >
             {option.folderId === null ? (
-              <Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <Layers aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             ) : (
               <Folder aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             )}

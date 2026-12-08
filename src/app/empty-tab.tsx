@@ -1,4 +1,4 @@
-import { HistoryIcon, Library, Plus, SendHorizontal } from "lucide-react";
+import { HistoryIcon, Layers, Plus, SendHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ export function EmptyTab() {
               select("collections");
             }}
           >
-            <Library aria-hidden />
+            <Layers aria-hidden />
             Collections
           </Shortcut>
           <Shortcut
