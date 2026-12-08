@@ -73,6 +73,18 @@ packages, `vitest`.
 | `@testing-library/react`, `@testing-library/user-event`, `jsdom` | Component tests in Vitest |
 | ESLint + Prettier (exact packages at bootstrap) | Lint and formatting; confirm config at bootstrap |
 
+## CI (`.github/workflows/release.yml`, task 0029)
+
+Not part of the app; used only on GitHub's build machines.
+
+| Action | Why | Approved |
+| --- | --- | --- |
+| `actions/checkout`, `actions/setup-node` | GitHub's own actions: source checkout, Node.js | 2026-12-08 |
+| `tauri-apps/tauri-action` | Official Tauri action: builds each platform and uploads the installers to a draft release | 2026-12-08 (user) |
+
+pnpm comes from Corepack and Rust targets from the runner's `rustup`, so no
+other third-party actions are used.
+
 ## Installed versions (task 0001, 2026-11-27)
 
 Resolved from `src-tauri/Cargo.lock` and `pnpm-lock.yaml`. Manifests use

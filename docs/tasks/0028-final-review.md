@@ -1,6 +1,6 @@
 # 0028. Final review before release prep
 
-- Status: In progress
+- Status: Done
 - Assigned agent: main session (review), implementer (small fixes)
 - Related ADRs: 0011, 0013
 - Related docs: `docs/product/mvp.md`, `docs/agents/workflow.md`

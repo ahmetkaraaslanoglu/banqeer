@@ -1,6 +1,7 @@
 import { ExternalLink, ShieldCheck } from "lucide-react";
 
 import { useAppInfo } from "@/app/use-app-info";
+import { BanqeerMark } from "@/components/brand/banqeer-mark";
 import { Button } from "@/components/ui/button";
 import { openAppLink } from "@/lib/ipc/commands/app";
 import type { AppLink } from "@/lib/ipc/schemas/app";
@@ -33,15 +34,22 @@ export function AboutPage() {
   const info = useAppInfo();
   return (
     <SettingsPage title="About" description="A lightweight, local-first desktop API client.">
+      <div className="flex items-center gap-4">
+        {/* The app icon: the mark on its dark tile in both themes. */}
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-[14px] bg-[#0A0A0A] text-white ring-1 ring-white/10">
+          <BanqeerMark className="h-8" />
+        </div>
+        <div className="flex flex-col gap-0.5">
+          <p className="text-base font-semibold">Banqeer</p>
+          <p
+            data-testid="about-version"
+            className="font-mono text-xs text-muted-foreground select-text"
+          >
+            {info ? `Version ${info.version}` : "…"}
+          </p>
+        </div>
+      </div>
       <SettingsCard title="Application">
-        <SettingRow
-          label="Version"
-          control={
-            <span data-testid="about-version" className="font-mono text-sm select-text">
-              {info ? `${info.name} ${info.version}` : "…"}
-            </span>
-          }
-        />
         <SettingRow
           label="License"
           description="Free and open source under the MIT License."

@@ -570,3 +570,27 @@ async fn deleting_group_cascades_to_environments_and_variables() {
         1
     );
 }
+
+/// SHA-384 of `0001_initial_schema.sql` as released in v1.0.0. Released
+/// migrations are never edited (ADR-0009, ADR-0015): a schema change is a
+/// new migration that keeps user data. If this test fails, undo the edit
+/// to `0001` and add `0002_….sql` instead.
+const RELEASED_0001_SHA384: &str = "210f41fb8c04892a92d25162ba0baa66477b8ce6a92993d7a63ea3eb485a508fc3c961e64c51dac00c115bb037006e25";
+
+#[test]
+fn released_migration_0001_is_frozen() {
+    let migrator = sqlx::migrate!();
+    let first = migrator
+        .iter()
+        .find(|migration| migration.version == 1)
+        .unwrap();
+    let hex: String = first
+        .checksum
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(
+        hex, RELEASED_0001_SHA384,
+        "0001_initial_schema.sql was edited after release; add a new migration instead"
+    );
+}

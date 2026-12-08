@@ -8,7 +8,7 @@ import { AboutPage } from "./about-page";
 
 const openAppLink = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ipc/commands/app", () => ({
-  getAppInfo: vi.fn(() => Promise.resolve({ name: "Banqeer", version: "0.1.0" })),
+  getAppInfo: vi.fn(() => Promise.resolve({ name: "Banqeer", version: "1.0.0" })),
   openAppLink,
 }));
 
@@ -24,7 +24,7 @@ describe("AboutPage", () => {
 
   it("shows the version and no build details", async () => {
     render(<AboutPage />);
-    expect((await screen.findByTestId("about-version")).textContent).toBe("Banqeer 0.1.0");
+    expect((await screen.findByTestId("about-version")).textContent).toBe("Version 1.0.0");
     expect(screen.queryByText("Built with")).toBeNull();
   });
 
