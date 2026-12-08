@@ -235,6 +235,8 @@ tree above:
   `app/error-toasts.ts`, and in `features/response-viewer/`
   `request-error.tsx`, `error-text.ts`, `attempted-address.ts`; it removed
   `features/import-export/tab-notice.tsx` and `collections-notice.tsx`.
+  Task 0028 removed the theme button from the activity bar and made
+  interface text non-selectable (`index.css`).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

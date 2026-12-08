@@ -28,7 +28,6 @@ import { useNavigationStore } from "./navigation";
 import { SplitPane } from "./split-pane";
 import { retryFailed, startApp, useStartup } from "./startup";
 import { useThemeSync } from "./theme";
-import { useAppInfo } from "./use-app-info";
 
 /** The application: startup loading, then sidebar and the active tab. */
 export function AppShell() {
@@ -61,7 +60,7 @@ export function AppShell() {
             <CircleAlert aria-hidden className="size-5" />
           </span>
           <h1 className="text-sm font-semibold">Banqeer couldn&apos;t start</h1>
-          <p className="text-xs text-muted-foreground">{startup.error.message}</p>
+          <p className="text-xs text-muted-foreground select-text">{startup.error.message}</p>
           <Button variant="outline" size="sm" onClick={() => void retryFailed()}>
             Retry
           </Button>
@@ -98,8 +97,6 @@ export function AppShell() {
 function Sidebar() {
   const section = useNavigationStore((state) => state.section);
   const open = useNavigationStore((state) => state.sidebarOpen);
-  const info = useAppInfo();
-
   if (!open) return null;
   return (
     <aside
@@ -114,11 +111,6 @@ function Sidebar() {
         <HistoryList />
       ) : (
         <SettingsNav />
-      )}
-      {info && (
-        <p data-testid="app-info" className="mt-auto px-3 py-2 text-xs text-muted-foreground">
-          {info.name} {info.version}
-        </p>
       )}
     </aside>
   );

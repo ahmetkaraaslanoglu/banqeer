@@ -6,3 +6,7 @@ export const AppInfoSchema = z.strictObject({
   version: z.string(),
 });
 export type AppInfo = z.infer<typeof AppInfoSchema>;
+
+/** Input of `app_open_link`: a fixed project page, never a URL. */
+export const AppLinkSchema = z.enum(["repository", "issues", "license"]);
+export type AppLink = z.infer<typeof AppLinkSchema>;

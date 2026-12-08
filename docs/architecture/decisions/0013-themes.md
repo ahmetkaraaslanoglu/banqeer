@@ -1,6 +1,8 @@
 # 0013. Light and dark themes
 
-- Status: Accepted (`UiSettings` extended with `editor` by 0016)
+- Status: Accepted (`UiSettings` extended with `editor` by 0016; the activity
+  bar theme button removed by user decision on 2026-12-08, task 0028: the theme
+  is chosen only in Settings → Appearance)
 - Date: 2026-12-03
 
 ## Context

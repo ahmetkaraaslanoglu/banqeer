@@ -172,6 +172,7 @@ type TabState = { id: string; requestId: string | null; title: string;
 | Command | Input | Output |
 | --- | --- | --- |
 | `app_info` | none | `AppInfo` |
+| `app_open_link` | `{ link: AppLink }` | `void` |
 
 ```ts
 type AppInfo = { name: string; version: string };   // product name and version
@@ -183,6 +184,15 @@ fails in practice; any error is an `AppError` like every other command.
 Rust: `src-tauri/src/commands/app.rs`, `models/app.rs`. Frontend:
 `src/lib/ipc/commands/app.ts`, `schemas/app.ts`. Fixture:
 `fixtures/ipc/app_info.json`.
+
+```ts
+type AppLink = "repository" | "issues" | "license";
+```
+
+`app_open_link` (task 0028) opens a fixed project page (the GitHub
+repository, its issues, or the license file) in the default browser from
+Rust. The webview names a page, never a URL, so it cannot open other
+addresses; a failure is an `io` error.
 
 ### HTTP
 | Command | Input | Output |
@@ -555,5 +565,6 @@ The webview's `capabilities/default.json` grants only:
 - Banqeer's own commands (listed above)
 - `dialog:allow-open`, `dialog:allow-save`
 
-`tauri-plugin-opener` is registered for Rust-side use only; no `opener:*`
-permission is granted to the webview.
+`tauri-plugin-opener` is registered for Rust-side use only (revealing files,
+opening the fixed project pages of `app_open_link`); no `opener:*` permission
+is granted to the webview.

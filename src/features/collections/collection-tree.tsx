@@ -1,4 +1,4 @@
-import { ChevronRight, FileDown, Folder, Library, Plus } from "lucide-react";
+import { ChevronRight, FileDown, Folder, Layers, Plus } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Hint } from "@/components/ui/hint";
@@ -44,7 +44,7 @@ export function CollectionTree() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between px-3 pt-3">
+      <div className="flex items-center justify-between px-3 pt-3 pb-1.5">
         <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Collections
         </h2>
@@ -58,7 +58,7 @@ export function CollectionTree() {
             onClick={() => void itemActions.newCollection()}
             className="flex h-7 w-full items-center gap-2 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <Layers aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             New collection
             <Plus aria-hidden className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
           </button>
@@ -211,7 +211,7 @@ function CollectionItem({ collection }: { collection: Tree }) {
       level={1}
       expanded={expanded}
       drop={{ kind: "collection", collectionId: collection.id }}
-      icon={<Library aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+      icon={<Layers aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
       entries={[
         ...containerEntries(collection.id, null),
         ...commonEntries(item, false).slice(0, -1),

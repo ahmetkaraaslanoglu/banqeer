@@ -40,7 +40,7 @@ export function EnvironmentTree({
     <div
       role="tree"
       aria-label="Environments"
-      className="mt-1 min-h-0 flex-1 overflow-auto px-1.5 pb-2"
+      className="mt-2.5 min-h-0 flex-1 overflow-auto px-1.5 pb-2"
     >
       {tree.groups.map(({ group, environments }) => {
         const open = forceExpanded || expanded.has(group.id);

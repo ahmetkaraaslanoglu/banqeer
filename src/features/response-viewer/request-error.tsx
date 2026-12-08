@@ -52,7 +52,7 @@ export function RequestError({ tabId, error }: { tabId: string; error: AppError 
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
             <dt className="text-muted-foreground">Error</dt>
-            <dd>{error.message}</dd>
+            <dd className="select-text">{error.message}</dd>
             {address && (
               <>
                 <dt className="text-muted-foreground">Address</dt>

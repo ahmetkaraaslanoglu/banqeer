@@ -120,5 +120,16 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* Interface text is not selectable, like a native app. Places that
+       hold the user's data opt back in (fields, editors, select-text). */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable="true"],
+  .cm-editor {
+    user-select: text;
+    -webkit-user-select: text;
   }
 }
