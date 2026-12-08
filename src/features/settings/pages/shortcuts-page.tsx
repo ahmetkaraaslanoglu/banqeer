@@ -5,7 +5,7 @@ import { shortcutGroups } from "../shortcut-list";
 
 export function ShortcutsPage() {
   return (
-    <SettingsPage title="Shortcuts" description="Keyboard shortcuts you can use in Banqeer.">
+    <SettingsPage title="Shortcuts" description="Keyboard shortcuts you can use in banqeer.">
       {shortcutGroups().map((group) => (
         <SettingsCard key={group.title} title={group.title}>
           {group.entries.map((entry) => (

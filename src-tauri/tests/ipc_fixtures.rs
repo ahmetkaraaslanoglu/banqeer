@@ -46,7 +46,7 @@ fn write_app_info_fixture() {
     write_fixture(
         "app_info",
         &AppInfo {
-            name: "Banqeer".to_owned(),
+            name: "banqeer".to_owned(),
             version: "1.0.0".to_owned(),
         },
     );

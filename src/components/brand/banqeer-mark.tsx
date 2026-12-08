@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** The Banqeer "b" mark (`branding/svg/banqeer-mark-*.svg`), in the current text color. */
+/** The banqeer "b" mark (`branding/svg/banqeer-mark-*.svg`), in the current text color. */
 export function BanqeerMark(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 243 440" fill="currentColor" aria-hidden {...props}>

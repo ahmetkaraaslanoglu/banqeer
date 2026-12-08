@@ -8,7 +8,7 @@ import { AboutPage } from "./about-page";
 
 const openAppLink = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/ipc/commands/app", () => ({
-  getAppInfo: vi.fn(() => Promise.resolve({ name: "Banqeer", version: "1.0.0" })),
+  getAppInfo: vi.fn(() => Promise.resolve({ name: "banqeer", version: "1.0.0" })),
   openAppLink,
 }));
 

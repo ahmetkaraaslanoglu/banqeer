@@ -1,10 +1,10 @@
-# Banqeer MVP Scope
+# banqeer MVP Scope
 
 Status: **Approved**. Changes to this scope require user approval.
 
 ## Product statement
 
-Banqeer is a lightweight, local-first desktop API client for developers. It
+banqeer is a lightweight, local-first desktop API client for developers. It
 lets a developer compose, send, organize, and replay HTTP requests entirely on
 their own machine.
 
@@ -61,7 +61,7 @@ their own machine.
 
 ### Import and export
 - cURL: import a cURL command into a request; export a request as cURL
-- Collections: export and import in Banqeer's own JSON format (ADR-0010)
+- Collections: export and import in banqeer's own JSON format (ADR-0010)
 
 ### Settings
 - Global HTTP settings: request timeout, follow redirects, TLS certificate

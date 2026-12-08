@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="branding/png/app-icon/banqeer-app-icon-256.png" width="128" height="128" alt="Banqeer app icon" />
+  <img src="branding/png/app-icon/banqeer-app-icon-256.png" width="128" height="128" alt="banqeer app icon" />
 </p>
 
-<h1 align="center">Banqeer</h1>
+<h1 align="center">banqeer</h1>
 
 <p align="center">
   A lightweight, local-first desktop API client.<br />
@@ -17,12 +17,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png" />
-  <img src="docs/assets/screenshot-light.png" alt="Banqeer: a request in the editor with its JSON response" />
+  <img src="docs/assets/screenshot-light.png" alt="banqeer: a request in the editor with its JSON response" />
 </picture>
 
 ---
 
-Banqeer covers the everyday work of tools like Postman and Insomnia
+banqeer covers the everyday work of tools like Postman and Insomnia
 (building requests, organizing them into collections, switching
 environments, and inspecting responses) in a small, fast native app for
 macOS, Windows, and Linux.
@@ -51,28 +51,37 @@ Download the file for your system from the
 
 | System                | File                                        |
 | --------------------- | ------------------------------------------- |
-| macOS (Apple Silicon) | `Banqeer_x.y.z_aarch64.dmg`                 |
-| macOS (Intel)         | `Banqeer_x.y.z_x64.dmg`                     |
-| Windows 10 / 11       | `Banqeer_x.y.z_x64-setup.exe` or `.msi`     |
+| macOS (Apple Silicon) | `banqeer_x.y.z_aarch64.dmg`                 |
+| macOS (Intel)         | `banqeer_x.y.z_x64.dmg`                     |
+| Windows 10 / 11       | `banqeer_x.y.z_x64-setup.exe` or `.msi`     |
 | Linux                 | `.AppImage`, `.deb` (Ubuntu / Debian), `.rpm` (Fedora) |
 
-The builds are not code-signed yet, so the first launch needs one extra
-step:
+The builds are not notarized by Apple or signed for Windows yet, so the
+first launch needs one extra step:
 
-- **macOS:** open the `.dmg`, drag Banqeer to Applications, then
-  right-click (or Control-click) Banqeer in Applications and choose
-  **Open**, then **Open** again. If macOS still refuses, go to
-  **System Settings → Privacy & Security** and click **Open Anyway**.
+- **macOS:** open the `.dmg` and drag banqeer to Applications. Open it
+  once; macOS says it cannot verify the developer. Go to **System
+  Settings → Privacy & Security**, scroll down, and click **Open Anyway**
+  next to banqeer, then confirm. You only do this once.
+
+  If macOS says banqeer **"is damaged and can't be opened"**, it is not
+  damaged:
+  click **Cancel**, then run this once in Terminal and open it again:
+
+  ```bash
+  xattr -cr /Applications/banqeer.app
+  ```
+
 - **Windows:** if SmartScreen shows "Windows protected your PC", click
   **More info**, then **Run anyway**.
 - **Linux:** for the AppImage, make it executable
-  (`chmod +x Banqeer_*.AppImage`) and run it. Banqeer needs
+  (`chmod +x banqeer_*.AppImage`) and run it. banqeer needs
   `webkit2gtk-4.1` (Ubuntu 22.04+, Fedora 38+).
 
 ## Privacy
 
 Everything is stored in a local SQLite database on your computer. Requests
-go only to the servers you send them to; Banqeer itself never connects to
+go only to the servers you send them to; banqeer itself never connects to
 the internet.
 
 Credentials you enter (API keys, tokens, passwords) are stored **in plain

@@ -1,6 +1,6 @@
 # AI Agent Workflow
 
-How Banqeer work moves from an idea to a reviewed change. Roles and models are
+How banqeer work moves from an idea to a reviewed change. Roles and models are
 defined in ADR-0003.
 
 ## Starting a session

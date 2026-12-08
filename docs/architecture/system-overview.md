@@ -5,11 +5,11 @@ and behavior described here are recorded in ADRs 0004–0012.
 
 ## Context
 
-Banqeer is a single-user desktop application. There is no server component.
+banqeer is a single-user desktop application. There is no server component.
 The only network traffic is the HTTP requests the user explicitly sends.
 
 ```
-┌─────────────────────────── Banqeer (Tauri 2 app) ───────────────────────────┐
+┌─────────────────────────── banqeer (Tauri 2 app) ───────────────────────────┐
 │                                                                             │
 │  Webview (React + TypeScript)              Native core (Rust)               │
 │  ┌──────────────────────────────┐          ┌──────────────────────────────┐ │
@@ -68,7 +68,7 @@ hooks, and Zustand store. Rules:
 - `http/`: request building, auth application, execution, cancellation
   registry, response processing, disk-backed response body store.
 - `variables.rs`: `{{name}}` resolution.
-- `codecs/`: cURL import/export and Banqeer collection JSON.
+- `codecs/`: cURL import/export and banqeer collection JSON.
 - `db/`: connection setup, migrations, and one module of plain async query
   functions per table group.
 - `state.rs`: `AppState { db: SqlitePool, http: HttpState }`, registered with
@@ -108,7 +108,7 @@ Details:
   bar shows base URL + enabled params and parses edits back into `params`.
   Rust appends enabled params after resolution, percent-encoding reserved
   characters and preserving valid existing `%XX` sequences.
-- Default headers added by the client (`User-Agent: Banqeer/<version>`,
+- Default headers added by the client (`User-Agent: banqeer/<version>`,
   `Accept: */*`, `Accept-Encoding: gzip, deflate, br`) are shown in the header
   editor as read-only rows, so the "predictable" principle holds. A user header
   with the same name replaces the default.
@@ -226,7 +226,7 @@ Details:
   - Cancelled, failed, and over-limit executions: their partial file is
     deleted immediately.
   - Files the user saved are copies outside `responses/` and are never
-    deleted by Banqeer.
+    deleted by banqeer.
 - **Show in Folder / Klasörde Göster:** after a successful save the response
   panel shows this action. It calls
   `response_reveal_saved_file { executionId }`. Rust looks up the path **it**
@@ -326,7 +326,7 @@ Details:
   warns about this. cURL export with resolved variables warns that secrets may
   be included.
 - Webview: strict CSP, no remote scripts, no rendering of response HTML,
-  minimal Tauri capabilities (Banqeer commands, `dialog` open/save). The
+  minimal Tauri capabilities (banqeer commands, `dialog` open/save). The
   `opener` plugin is used from Rust only and is not exposed to the webview.
 - Filesystem: Rust reads body files only from paths the user picked in a
   dialog and reveals only files Rust itself saved.
@@ -343,7 +343,7 @@ Details:
 
 - cURL import/export in Rust (`codecs/curl`). Import returns a draft plus
   warnings for ignored flags.
-- Collections: Banqeer-native JSON only (`format: "banqeer.collection"`,
+- Collections: banqeer-native JSON only (`format: "banqeer.collection"`,
   `version: 1`). Postman and other formats are out of the MVP.
 
 ## 14. Testing strategy
@@ -400,7 +400,7 @@ Resolved questions point to the ADR that answers them.
 | Q1 | Package manager | pnpm (ADR-0012) |
 | Q2 | Shared IPC types | Hand-written TS + Zod, fixture contract tests (ADR-0005) |
 | Q3 | Secret storage | Plaintext SQLite in MVP, credential store in V2 (ADR-0008) |
-| Q4 | Collection format | Banqeer JSON only (ADR-0010) |
+| Q4 | Collection format | banqeer JSON only (ADR-0010) |
 | Q5 | Variable syntax | `{{name}}`, single pass (ADR-0007) |
 | Q6 | SQLx query checking | Runtime queries + DB tests (ADR-0009) |
 | Q7 | TLS backend, disabling verification | rustls with platform roots; global toggle (ADR-0006). Verified in task 0001: `reqwest` 0.13.5 default features (`default-tls` = `rustls`: rustls + `aws-lc-rs` + `rustls-platform-verifier`, i.e. OS roots and verifier) plus `gzip`, `brotli`, `deflate`, `multipart`, `stream`; see `dependencies.md` |

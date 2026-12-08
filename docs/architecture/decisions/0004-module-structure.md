@@ -5,7 +5,7 @@
 
 ## Context
 
-Banqeer has two codebases (TypeScript webview, Rust core) joined by IPC. The
+banqeer has two codebases (TypeScript webview, Rust core) joined by IPC. The
 project must stay easy to maintain for one developer and readable as an
 open-source portfolio project. HTTP execution and database access must stay
 out of React components.

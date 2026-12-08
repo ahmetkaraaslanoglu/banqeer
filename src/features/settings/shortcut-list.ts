@@ -4,7 +4,7 @@ import { isMac } from "@/lib/utils/shortcut";
 export type ShortcutEntry = { action: string; keys: string[]; note?: string };
 export type ShortcutGroup = { title: string; entries: ShortcutEntry[] };
 
-/** Every keyboard shortcut Banqeer has, with the platform's keys. */
+/** Every keyboard shortcut banqeer has, with the platform's keys. */
 export function shortcutGroups(mac: boolean = isMac()): ShortcutGroup[] {
   const mod = mac ? "⌘" : "Ctrl";
   // macOS shows its key symbols; Windows and Linux show key names.

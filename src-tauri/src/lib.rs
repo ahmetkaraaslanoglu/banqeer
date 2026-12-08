@@ -1,4 +1,4 @@
-//! Banqeer native core: Tauri builder, plugins, startup, command registration.
+//! banqeer native core: Tauri builder, plugins, startup, command registration.
 
 pub mod codecs;
 pub mod commands;
@@ -109,9 +109,9 @@ pub fn run() {
             }
         }),
         Err(error) => {
-            log::error!("Banqeer failed to start: {error}");
+            log::error!("banqeer failed to start: {error}");
             log::logger().flush();
-            eprintln!("Banqeer failed to start: {error}");
+            eprintln!("banqeer failed to start: {error}");
             std::process::exit(1);
         }
     }
