@@ -15,7 +15,9 @@ their own machine.
 - **Lightweight:** fast startup, small install, low memory use.
 - **Predictable:** what you configure is what is sent. No hidden headers beyond
   standard client defaults, and those are visible.
-- **Private:** no accounts, no telemetry, no cloud services.
+- **Private:** no account needed, no telemetry. Optional cloud features
+  after v1.0 (for example publishing docs) require signing in and follow
+  ADR-0017; the core never does.
 
 ## In scope
 
@@ -83,8 +85,9 @@ their own machine.
 
 ## Out of scope for the MVP
 
-- User accounts, login, teams, sharing, or cloud sync
-- Hosted backend services of any kind
+- User accounts, login, teams, sharing, or cloud sync (optional cloud
+  features are planned after v1.0 under ADR-0017; never required)
+- Hosted backend services of any kind (see the line above)
 - Telemetry or analytics
 - GraphQL-specific tooling, WebSocket, gRPC, SSE, or other non-HTTP protocols
 - Scripting (pre-request or test scripts)
