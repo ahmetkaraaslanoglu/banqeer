@@ -1,5 +1,6 @@
 //! Import and export commands (`ipc-contracts.md#import-and-export`):
-//! cURL (task 0012) and collection files (task 0013).
+//! cURL (task 0012), collection files (task 0013), and Postman collections
+//! (task 0033, ADR-0018).
 //!
 //! Never log commands, drafts, file paths, or file contents.
 
@@ -11,11 +12,13 @@ use tauri::State;
 
 use crate::codecs::collection::{self, CollectionFile};
 use crate::codecs::curl;
+use crate::codecs::postman;
 use crate::db;
 use crate::error::{AppError, ErrorCode};
 use crate::http::body_store::PART_SUFFIX;
 use crate::models::collection::CollectionTree;
 use crate::models::curl::CurlImport;
+use crate::models::postman::PostmanImport;
 use crate::models::request::RequestDraft;
 use crate::state::AppState;
 use crate::variables::resolve_draft;
@@ -95,14 +98,19 @@ pub async fn export_collection_file(
     collection_id: &str,
     target: PathBuf,
 ) -> Result<(), AppError> {
-    let Some(file_name) = target.file_name().map(OsString::from) else {
-        return Err(invalid_path());
-    };
-    if !target.is_absolute() {
-        return Err(invalid_path());
-    }
+    let file_name = export_target(&target)?;
     let file = db::collection_files::export_collection(pool, collection_id).await?;
     let bytes = collection::encode(&CollectionFile::new(file))?;
+    write_through_part(target, file_name, bytes).await
+}
+
+/// Writes `bytes` to `<target>.banqeer-part`, then renames it to `target`, so
+/// the chosen path never holds half a file.
+async fn write_through_part(
+    target: PathBuf,
+    file_name: OsString,
+    bytes: Vec<u8>,
+) -> Result<(), AppError> {
     tokio::task::spawn_blocking(move || {
         let mut part_name = file_name;
         part_name.push(PART_SUFFIX);
@@ -119,6 +127,69 @@ pub async fn export_collection_file(
     })
     .await
     .map_err(|_| interrupted())?
+}
+
+/// Checks an export target: absolute, with a file name.
+fn export_target(target: &Path) -> Result<OsString, AppError> {
+    let Some(file_name) = target.file_name().map(OsString::from) else {
+        return Err(invalid_path());
+    };
+    if !target.is_absolute() {
+        return Err(invalid_path());
+    }
+    Ok(file_name)
+}
+
+/// `postman_export`: writes collection `collectionId` to `filePath` as a
+/// Postman v2.1 collection (ADR-0018).
+#[tauri::command]
+pub async fn postman_export(
+    state: State<'_, AppState>,
+    collection_id: String,
+    file_path: String,
+) -> Result<(), AppError> {
+    export_postman_file(&state.db, &collection_id, PathBuf::from(file_path)).await
+}
+
+/// `postman_import`: reads a Postman collection at `filePath` into a new
+/// collection, with notes about what was skipped (ADR-0018).
+#[tauri::command]
+pub async fn postman_import(
+    state: State<'_, AppState>,
+    file_path: String,
+) -> Result<PostmanImport, AppError> {
+    import_postman_file(&state.db, PathBuf::from(file_path)).await
+}
+
+/// The logic of `postman_export`, testable without Tauri.
+pub async fn export_postman_file(
+    pool: &SqlitePool,
+    collection_id: &str,
+    target: PathBuf,
+) -> Result<(), AppError> {
+    let file_name = export_target(&target)?;
+    let file = db::collection_files::export_collection(pool, collection_id).await?;
+    let bytes = postman::encode(&file)?;
+    write_through_part(target, file_name, bytes).await
+}
+
+/// The logic of `postman_import`, testable without Tauri.
+pub async fn import_postman_file(
+    pool: &SqlitePool,
+    source: PathBuf,
+) -> Result<PostmanImport, AppError> {
+    if !source.is_absolute() {
+        return Err(invalid_path());
+    }
+    let bytes = tokio::task::spawn_blocking(move || read_limited(&source))
+        .await
+        .map_err(|_| interrupted())??;
+    let decoded = postman::decode(&bytes)?;
+    let collection = db::collection_files::import_collection(pool, &decoded.collection).await?;
+    Ok(PostmanImport {
+        collection,
+        warnings: decoded.warnings,
+    })
 }
 
 /// The logic of `collection_import`, testable without Tauri.
@@ -290,6 +361,56 @@ mod tests {
         assert_eq!(error.code, ErrorCode::Io);
         assert!(!error.message.contains("no-such-folder"));
         assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
+    }
+
+    #[tokio::test]
+    async fn postman_export_and_import_round_trip() {
+        let pool = test_pool().await;
+        let id = collection_with_request(&pool).await;
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("api.postman_collection.json");
+
+        export_postman_file(&pool, &id, target.clone())
+            .await
+            .unwrap();
+        assert_eq!(folder_of(&target), ["api.postman_collection.json"]);
+        let written: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&target).unwrap()).unwrap();
+        assert_eq!(written["info"]["schema"], postman::SCHEMA_V2_1);
+
+        let imported = import_postman_file(&pool, target).await.unwrap();
+        assert_ne!(imported.collection.id, id);
+        assert_eq!(imported.collection.name, "API");
+        assert_eq!(imported.collection.requests[0].name, "Health");
+        assert!(imported.warnings.is_empty());
+    }
+
+    #[tokio::test]
+    async fn postman_failures() {
+        let pool = test_pool().await;
+        let dir = tempfile::tempdir().unwrap();
+        let error = export_postman_file(&pool, "c", PathBuf::from("x.json"))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::Validation);
+        let error = export_postman_file(&pool, "missing", dir.path().join("x.json"))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::NotFound);
+
+        let error = import_postman_file(&pool, PathBuf::from("x.json"))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::Validation);
+        let native = dir.path().join("native.json");
+        std::fs::write(
+            &native,
+            b"{\"format\":\"banqeer.collection\",\"version\":1}",
+        )
+        .unwrap();
+        let error = import_postman_file(&pool, native).await.unwrap_err();
+        assert_eq!(error.code, ErrorCode::Parse);
+        assert!(db::collections::list(&pool).await.unwrap().is_empty());
     }
 
     #[tokio::test]

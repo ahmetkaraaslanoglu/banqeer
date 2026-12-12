@@ -16,6 +16,7 @@ export const SETTINGS_PAGES = [
   { id: "editor", label: "Editor" },
   { id: "appearance", label: "Appearance" },
   { id: "data", label: "Data" },
+  { id: "import-export", label: "Import & export" },
   { id: "shortcuts", label: "Shortcuts" },
   { id: "about", label: "About" },
 ] as const;

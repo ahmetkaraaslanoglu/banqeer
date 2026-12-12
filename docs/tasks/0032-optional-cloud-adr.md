@@ -1,6 +1,6 @@
 # 0032. Local-first with optional cloud features (ADR-0017)
 
-- Status: In review
+- Status: Done
 - Assigned agent: main session (architect role)
 - Related ADRs: 0002, 0008, 0010, 0017
 - Related docs: `CLAUDE.md`, `docs/product/mvp.md`
