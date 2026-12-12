@@ -8,9 +8,10 @@ It is an independent, MIT-licensed open-source project.
 The MVP is complete and released as **v1.0.0** (tasks 0001–0031, ADRs
 0001–0016). The user is trying it at work before planning the next
 version. Now: bug fixes and small improvements within `docs/product/mvp.md`.
-Next-version features (OS keychain for secrets, Postman import, proxy and
-certificates, environment export, update notice) need the user's go-ahead
-and an ADR first.
+Next: Postman and OpenAPI import / export (Settings → Import & export,
+kept low-key), request descriptions and examples, then publishing docs
+through banqeer cloud (a separate, private project; ADR-0017). Each needs
+the user's go-ahead and an ADR or task first.
 
 - Branches: `task/NNNN-*` from `development`; `main` holds released
   versions only. Releases: `README.md` → Development → Releasing.
@@ -32,7 +33,9 @@ content here.
 
 ## Non-negotiable rules
 
-1. **Local-first.** No accounts, hosted backend, telemetry, or cloud sync.
+1. **Local-first.** The app works fully without an account and offline; no
+   telemetry. Optional cloud features (sign-in, publishing docs) follow
+   ADR-0017: opt-in, only on an explicit action, secrets never uploaded.
 2. **Scope is fixed.** Do not add features beyond `docs/product/mvp.md` without
    user approval.
 3. **Approved decisions are binding.** If a change conflicts with an accepted

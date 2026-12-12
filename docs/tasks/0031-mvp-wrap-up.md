@@ -1,6 +1,6 @@
 # 0031. MVP wrap-up
 
-- Status: In review
+- Status: Done
 - Assigned agent: main session
 - Related ADRs: 0011, 0012
 - Related docs: `CLAUDE.md`, `docs/agents/workflow.md`
@@ -29,7 +29,7 @@ Out of scope:
 ## Acceptance criteria
 
 - [x] `CLAUDE.md` no longer says that no code exists.
-- [ ] The Checks workflow passes on this task's pull request.
+- [x] The Checks workflow passes on this task's pull request.
 
 ## Implementation notes
 
