@@ -499,6 +499,8 @@ Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
 | `curl_export` | `{ request: RequestDraft, environmentId: string \| null, resolveVariables: boolean }` | `string` |
 | `collection_export` | `{ collectionId, filePath }` | `void` |
 | `collection_import` | `{ filePath }` | `CollectionTree` |
+| `postman_export` | `{ collectionId, filePath }` | `void` |
+| `postman_import` | `{ filePath }` | `PostmanImport` |
 
 File paths come from the native file dialog. Collection files use the banqeer
 JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
@@ -539,6 +541,16 @@ Collection file notes (task 0013):
   name → `parse`; `version` above 1 → `parse` ("made by a newer version").
   Always creates a new collection, placed last, with new ids, in one
   transaction.
+- `postman_import` / `postman_export` (task 0033, ADR-0018): Postman
+  Collection v2.1 (v2.0 read too). `PostmanImport = { collection:
+  CollectionTree; warnings: string[] }`; `warnings` counts what was skipped
+  ("2 scripts", "1 request with unsupported auth (oauth2)"), never quoting
+  the file. Same path checks, 50 MiB limit, folder depth, and failures as
+  the collection commands; a file that is not a Postman v2 collection →
+  `parse`. Import creates a new collection like `collection_import`; export
+  writes through `<filePath>.banqeer-part` and a rename. Rust:
+  `codecs/postman.rs`, `models/postman.rs`; frontend:
+  `lib/ipc/commands/postman.ts`, `schemas/postman.ts`.
 - Rust: `codecs/collection.rs`, `db/collection_files.rs`,
   `commands/import_export.rs`. Frontend: `exportCollection` /
   `importCollection` in `src/lib/ipc/commands/collections.ts`, collections

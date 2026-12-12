@@ -37,7 +37,7 @@ export function SelectMenu<T extends string>({
         )}
       >
         {CurrentIcon && <CurrentIcon aria-hidden className="size-4 text-muted-foreground" />}
-        <span className="flex-1 text-left">{current?.label ?? value}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{current?.label ?? value}</span>
         <ChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
