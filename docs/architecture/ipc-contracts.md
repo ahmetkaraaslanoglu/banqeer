@@ -501,6 +501,8 @@ Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
 | `collection_import` | `{ filePath }` | `CollectionTree` |
 | `postman_export` | `{ collectionId, filePath }` | `void` |
 | `postman_import` | `{ filePath }` | `PostmanImport` |
+| `openapi_export` | `{ collectionId, filePath }` | `OpenApiExport` |
+| `openapi_import` | `{ filePath }` | `OpenApiImport` |
 
 File paths come from the native file dialog. Collection files use the banqeer
 JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
@@ -551,6 +553,19 @@ Collection file notes (task 0013):
   writes through `<filePath>.banqeer-part` and a rename. Rust:
   `codecs/postman.rs`, `models/postman.rs`; frontend:
   `lib/ipc/commands/postman.ts`, `schemas/postman.ts`.
+- `openapi_import` / `openapi_export` (task 0034, ADR-0019): OpenAPI 3.0 /
+  3.1, JSON or YAML, in; OpenAPI 3.0.3 out (`.json` file name → JSON,
+  otherwise YAML). `OpenApiImport = { collection: CollectionTree;
+  environment: StoredEnvironment | null; warnings: string[] }`: import
+  also creates an ungrouped environment named after the API (`Name 2`, …
+  if taken) with `baseUrl` = the first server; `environment` is `null`
+  (with a warning) if that fails after the collection was stored.
+  `OpenApiExport = { warnings: string[] }` (duplicate method and path).
+  Swagger 2.0 or a non-OpenAPI file → `parse`. Export never writes secret
+  values; `{{var}}` servers get the active environment's non-secret value
+  as their default. Same path checks and 50 MiB limit as the collection
+  commands. Rust: `codecs/openapi.rs`, `models/openapi.rs`; frontend:
+  `lib/ipc/commands/openapi.ts`, `schemas/openapi.ts`.
 - Rust: `codecs/collection.rs`, `db/collection_files.rs`,
   `commands/import_export.rs`. Frontend: `exportCollection` /
   `importCollection` in `src/lib/ipc/commands/collections.ts`, collections

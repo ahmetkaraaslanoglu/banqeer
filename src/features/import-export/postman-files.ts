@@ -10,7 +10,8 @@ import { fileName } from "./import-export-state";
 
 const POSTMAN_FILTERS = [{ name: "Postman collection", extensions: ["json"] }];
 
-function message(error: unknown): string {
+/** The message of a failed command, for a notification. */
+export function failureMessage(error: unknown): string {
   return error instanceof IpcError ? error.appError.message : "Unexpected error.";
 }
 
@@ -21,7 +22,12 @@ export function postmanFileName(name: string): string {
 
 /** The import result as one detail line. */
 export function importDetail(name: string, warnings: readonly string[]): string {
-  return warnings.length === 0 ? name : `${name}. Skipped: ${warnings.join(", ")}.`;
+  return withSkipped(name, warnings);
+}
+
+/** `text`, then the skipped items when there are any. */
+export function withSkipped(text: string, warnings: readonly string[]): string {
+  return warnings.length === 0 ? text : `${text}. Skipped: ${warnings.join(", ")}.`;
 }
 
 /**
@@ -35,7 +41,7 @@ export const postmanFiles = {
     try {
       path = await openDialog({ multiple: false, directory: false, filters: POSTMAN_FILTERS });
     } catch (error: unknown) {
-      toast.error("Couldn't import the Postman collection", message(error));
+      toast.error("Couldn't import the Postman collection", failureMessage(error));
       return;
     }
     if (path === null) return;
@@ -48,7 +54,7 @@ export const postmanFiles = {
         importDetail(imported.collection.name, imported.warnings),
       );
     } catch (error: unknown) {
-      toast.error("Couldn't import the Postman collection", message(error));
+      toast.error("Couldn't import the Postman collection", failureMessage(error));
     }
   },
 
@@ -61,7 +67,7 @@ export const postmanFiles = {
     try {
       path = await saveDialog({ defaultPath: postmanFileName(name), filters: POSTMAN_FILTERS });
     } catch (error: unknown) {
-      toast.error("Couldn't export the Postman collection", message(error));
+      toast.error("Couldn't export the Postman collection", failureMessage(error));
       return;
     }
     if (path === null) return;
@@ -69,7 +75,7 @@ export const postmanFiles = {
       await exportPostman(collectionId, path);
       toast.success("Exported for Postman", fileName(path));
     } catch (error: unknown) {
-      toast.error("Couldn't export the Postman collection", message(error));
+      toast.error("Couldn't export the Postman collection", failureMessage(error));
     }
   },
 };

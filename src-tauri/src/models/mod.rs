@@ -6,6 +6,7 @@ pub mod curl;
 pub mod environment;
 pub mod history;
 pub mod http;
+pub mod openapi;
 pub mod postman;
 pub mod request;
 pub mod response;
