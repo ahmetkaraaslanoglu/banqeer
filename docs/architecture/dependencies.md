@@ -33,6 +33,7 @@ easy to write are written.
 | `shell-words` | Splitting cURL commands with shell quoting rules | Own tokenizer: quoting and escaping edge cases are easy to get wrong |
 | `encoding_rs` | Decoding text bodies with a declared non-UTF-8 charset | Already in the tree via reqwest; UTF-8 only would garble legacy APIs |
 | `percent-encoding` | Encoding query parameters while preserving existing `%XX` | Already in the tree via `url` |
+| `serde_yaml_ng` | Reading and writing YAML OpenAPI documents (ADR-0019, approved 2026-12-12) | `serde_norway` (another `serde_yaml` fork); `saphyr` + `serde-saphyr` (newer, less used); JSON only (most OpenAPI files are YAML). The original `serde_yaml` is archived |
 
 ### Dev-only
 

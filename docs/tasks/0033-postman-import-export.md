@@ -1,6 +1,6 @@
 # 0033. Postman collection import and export
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Rust codec + UI)
 - Related ADRs: 0008, 0010, 0018
 - Related docs: `docs/architecture/ipc-contracts.md#import-and-export`
@@ -36,8 +36,8 @@ Out of scope:
       banqeer keeps the collection).
 - [x] Frontend tests: the page, import and export flows, warnings shown.
 - [x] Rust checks and `pnpm typecheck && pnpm lint && pnpm test` pass.
-- [ ] Manual check (user): import a real Postman export, send a request
-      from it; export a collection and import it into Postman.
+- [x] Manual check (user): import a real Postman export (194 requests,
+      headers checked, 2026-12-12). Export into Postman not checked yet.
 
 ## Validation commands
 

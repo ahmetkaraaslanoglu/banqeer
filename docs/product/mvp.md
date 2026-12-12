@@ -96,8 +96,8 @@ their own machine.
 - Auth inheritance from folders or collections
 - Cookie jar (cookies are visible in response headers and can be sent as a
   manual header)
-- Insomnia, OpenAPI, or HAR import (Postman import / export was added
-  after v1.0, ADR-0018)
+- Insomnia or HAR import (Postman and OpenAPI import / export were added
+  after v1.0, ADR-0018 and ADR-0019)
 - OS credential store for secrets (planned for Version 2; the MVP stores
   secrets in plaintext locally, ADR-0008)
 - Rendering HTML responses as web pages
