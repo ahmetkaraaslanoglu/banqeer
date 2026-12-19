@@ -1,6 +1,6 @@
 # 0034. OpenAPI import and export
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Rust codec + UI)
 - Related ADRs: 0010, 0014, 0018, 0019
 - Related docs: `docs/architecture/ipc-contracts.md#import-and-export`

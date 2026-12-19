@@ -5,13 +5,12 @@ It is an independent, MIT-licensed open-source project.
 
 ## Current phase
 
-The MVP is complete and released as **v1.0.0** (tasks 0001–0031, ADRs
-0001–0016). The user is trying it at work before planning the next
-version. Now: bug fixes and small improvements within `docs/product/mvp.md`.
-Next: Postman and OpenAPI import / export (Settings → Import & export,
-kept low-key), request descriptions and examples, then publishing docs
-through banqeer cloud (a separate, private project; ADR-0017). Each needs
-the user's go-ahead and an ADR or task first.
+Released: **v1.0.0** (the MVP, tasks 0001–0031) and **v1.1.0** (Postman
+and OpenAPI import / export on Settings → Import & export, kept low-key;
+tasks 0033–0035, ADRs 0017–0019). Next: request descriptions and saved
+example responses (v1.2.0, the first additive migration `0002`), then
+publishing docs through banqeer cloud (a separate, private project;
+ADR-0017). Each needs the user's go-ahead and an ADR or task first.
 
 - Branches: `task/NNNN-*` from `development`; `main` holds released
   versions only. Releases: `README.md` → Development → Releasing.
