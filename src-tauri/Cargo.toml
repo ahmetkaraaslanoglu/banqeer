@@ -1,6 +1,6 @@
 [package]
 name = "banqeer"
-version = "1.0.0"
+version = "1.1.0"
 description = "A lightweight, local-first desktop API client"
 authors = ["Ahmet Karaaslanoğlu"]
 license = "MIT"
@@ -33,6 +33,7 @@ sqlx = { version = "0.9", default-features = false, features = ["sqlite", "runti
 shell-words = "1"
 encoding_rs = "0.8"
 percent-encoding = "2"
+serde_yaml_ng = "0.10"
 
 [dev-dependencies]
 tempfile = "3"

@@ -1,6 +1,8 @@
 # 0002. Local-first, no backend
 
-- Status: Accepted
+- Status: Accepted (updated by [ADR-0017](0017-local-first-with-optional-cloud.md):
+  the rules below hold for the core; optional, sign-in cloud features follow
+  ADR-0017)
 - Date: 2026-11-26
 
 ## Context

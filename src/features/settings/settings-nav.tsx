@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Code,
   Database,
   Info,
@@ -16,6 +17,7 @@ const ICONS: Record<SettingsPageId, LucideIcon> = {
   editor: Code,
   appearance: Palette,
   data: Database,
+  "import-export": ArrowLeftRight,
   shortcuts: Keyboard,
   about: Info,
 };

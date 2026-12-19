@@ -52,3 +52,6 @@ What becomes easier or harder. Follow-up work.
 | [0014](0014-environment-groups.md) | Environment groups with inherited variables | Accepted |
 | [0015](0015-single-migration-until-release.md) | One editable migration until the first release | Accepted |
 | [0016](0016-editor-and-data-settings.md) | Editor and data settings | Accepted |
+| [0017](0017-local-first-with-optional-cloud.md) | Local-first with optional cloud features | Accepted |
+| [0018](0018-postman-import-export.md) | Postman collection import and export | Accepted |
+| [0019](0019-openapi-import-export.md) | OpenAPI import and export | Accepted |

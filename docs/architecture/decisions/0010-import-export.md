@@ -1,6 +1,8 @@
 # 0010. Import and export formats
 
-- Status: Accepted
+- Status: Accepted (Postman Collection v2.1 import / export added by
+  [ADR-0018](0018-postman-import-export.md); OpenAPI 3 import / export by
+  [ADR-0019](0019-openapi-import-export.md))
 - Date: 2026-11-27
 
 ## Context

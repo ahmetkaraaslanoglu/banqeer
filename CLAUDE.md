@@ -5,10 +5,18 @@ It is an independent, MIT-licensed open-source project.
 
 ## Current phase
 
-Architecture accepted (ADRs 0001–0012). Next: bootstrap, specified in
-`docs/tasks/0001-project-bootstrap.md`. No application code exists yet. Do not scaffold, install
-dependencies, or run bootstrap commands (npm, pnpm, cargo, tauri) until the user
-explicitly starts the implementation phase.
+Released: **v1.0.0** (the MVP, tasks 0001–0031) and **v1.1.0** (Postman
+and OpenAPI import / export on Settings → Import & export, kept low-key;
+tasks 0033–0035, ADRs 0017–0019). Next: request descriptions and saved
+example responses (v1.2.0, the first additive migration `0002`), then
+publishing docs through banqeer cloud (a separate, private project;
+ADR-0017). Each needs the user's go-ahead and an ADR or task first.
+
+- Branches: `task/NNNN-*` from `development`; `main` holds released
+  versions only. Releases: `README.md` → Development → Releasing.
+- Database: migration `0001` is frozen (ADR-0015); a schema change is a new
+  migration that keeps user data (ADR-0009).
+- The product name is written in lowercase: "banqeer".
 
 ## Where things live
 
@@ -24,7 +32,9 @@ content here.
 
 ## Non-negotiable rules
 
-1. **Local-first.** No accounts, hosted backend, telemetry, or cloud sync.
+1. **Local-first.** The app works fully without an account and offline; no
+   telemetry. Optional cloud features (sign-in, publishing docs) follow
+   ADR-0017: opt-in, only on an explicit action, secrets never uploaded.
 2. **Scope is fixed.** Do not add features beyond `docs/product/mvp.md` without
    user approval.
 3. **Approved decisions are binding.** If a change conflicts with an accepted

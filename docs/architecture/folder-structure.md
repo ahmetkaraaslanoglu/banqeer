@@ -242,6 +242,14 @@ tree above:
   `components/brand/banqeer-mark.tsx`.
   Task 0030 wrote the product name in lowercase ("banqeer") and signs
   macOS builds ad hoc.
+  Task 0031 added `.github/workflows/checks.yml` (checks on pull requests).
+  Task 0033 added `codecs/postman.rs` (+ `postman_tests.rs`),
+  `models/postman.rs`, `lib/ipc/commands/postman.ts`, `schemas/postman.ts`,
+  `features/import-export/postman-files.ts`, and the Settings page
+  `pages/import-export-page.tsx`.
+  Task 0034 added `codecs/openapi.rs` (+ `openapi_tests.rs`),
+  `models/openapi.rs`, `lib/ipc/commands/openapi.ts`, `schemas/openapi.ts`,
+  and `features/import-export/openapi-files.ts`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

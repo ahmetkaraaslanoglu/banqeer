@@ -7,6 +7,7 @@ import { AppearancePage } from "./pages/appearance-page";
 import { DataPage } from "./pages/data-page";
 import { EditorPage } from "./pages/editor-page";
 import { GeneralPage } from "./pages/general-page";
+import { ImportExportPage } from "./pages/import-export-page";
 import { ShortcutsPage } from "./pages/shortcuts-page";
 
 const PAGES: Record<SettingsPageId, () => JSX.Element> = {
@@ -14,6 +15,7 @@ const PAGES: Record<SettingsPageId, () => JSX.Element> = {
   editor: EditorPage,
   appearance: AppearancePage,
   data: DataPage,
+  "import-export": ImportExportPage,
   shortcuts: ShortcutsPage,
   about: AboutPage,
 };
