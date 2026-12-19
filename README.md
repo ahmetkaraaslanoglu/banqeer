@@ -41,6 +41,8 @@ macOS, Windows, and Linux.
 - **History** of sent requests, with replay.
 - **Tabs** that are restored when you reopen the app.
 - **cURL** import and "Copy as cURL"; collection import and export (JSON).
+- **Bring your collections:** Postman (v2.1) and OpenAPI (3.0 / 3.1, YAML or
+  JSON) import and export, under Settings → Import & export.
 - **Settings:** timeout, redirects, TLS verification, editor options, light
   and dark themes.
 
