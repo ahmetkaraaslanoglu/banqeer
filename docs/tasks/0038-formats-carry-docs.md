@@ -1,6 +1,6 @@
 # 0038. Collection files v2; Postman and OpenAPI carry docs
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Rust codecs)
 - Related ADRs: 0010, 0018, 0019, 0020
 - Related docs: `docs/architecture/ipc-contracts.md#import-and-export`
