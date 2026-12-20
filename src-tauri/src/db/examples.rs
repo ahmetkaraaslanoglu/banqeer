@@ -3,7 +3,11 @@
 //! Example bodies can contain personal data or tokens: nothing here logs
 //! them, and error messages never include them.
 
+use std::collections::HashMap;
+
 use sqlx::{SqliteConnection, SqlitePool};
+
+use crate::codecs::collection::FileExample;
 
 use crate::db::collections::new_id;
 use crate::db::now_sql;
@@ -171,6 +175,78 @@ pub async fn delete(pool: &SqlitePool, id: &str) -> Result<(), AppError> {
         .await?;
     if deleted.rows_affected() == 0 {
         return Err(example_not_found());
+    }
+    Ok(())
+}
+
+/// The examples of every request in `collection_id`, by request id, in
+/// order (for collection export).
+pub(super) async fn for_collection(
+    conn: &mut SqliteConnection,
+    collection_id: &str,
+) -> Result<HashMap<String, Vec<FileExample>>, AppError> {
+    let rows: Vec<ExampleRow> = sqlx::query_as(concat!(
+        "SELECT e.id, e.request_id, e.name, e.status_code, e.status_text, e.headers_json, ",
+        "e.content_type, e.body, e.sort_order, e.created_at, e.updated_at ",
+        "FROM request_examples e JOIN requests r ON r.id = e.request_id ",
+        "WHERE r.collection_id = ? ORDER BY e.sort_order, e.id"
+    ))
+    .bind(collection_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_request: HashMap<String, Vec<FileExample>> = HashMap::new();
+    for row in rows {
+        let example = from_row(row)?;
+        by_request
+            .entry(example.request_id)
+            .or_default()
+            .push(FileExample {
+                name: example.name,
+                status_code: example.status_code,
+                status_text: example.status_text,
+                headers: example.headers,
+                content_type: example.content_type,
+                body: example.body,
+            });
+    }
+    Ok(by_request)
+}
+
+/// Inserts imported examples for `request_id`, in order.
+pub(super) async fn insert_file_examples(
+    conn: &mut SqliteConnection,
+    request_id: &str,
+    examples: &[FileExample],
+) -> Result<(), AppError> {
+    for (index, example) in examples.iter().enumerate() {
+        if example.body.len() > MAX_EXAMPLE_BODY_BYTES {
+            return Err(AppError::new(
+                ErrorCode::Parse,
+                "An example in the file is too large (1 MB at most).",
+            ));
+        }
+        let headers = serde_json::to_string(&example.headers)
+            .map_err(|_| AppError::internal("Could not encode the example."))?;
+        sqlx::query(concat!(
+            "INSERT INTO request_examples (id, request_id, name, status_code, status_text, ",
+            "headers_json, content_type, body, sort_order, created_at, updated_at) ",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ",
+            now_sql!(),
+            ", ",
+            now_sql!(),
+            ")"
+        ))
+        .bind(new_id())
+        .bind(request_id)
+        .bind(normalize_name(&example.name).unwrap_or_else(|_| "Example".to_owned()))
+        .bind(i64::from(example.status_code))
+        .bind(&example.status_text)
+        .bind(headers)
+        .bind(&example.content_type)
+        .bind(&example.body)
+        .bind(i64::try_from(index).unwrap_or(i64::MAX))
+        .execute(&mut *conn)
+        .await?;
     }
     Ok(())
 }

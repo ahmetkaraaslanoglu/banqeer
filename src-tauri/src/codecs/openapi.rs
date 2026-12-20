@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use serde_json::{Map, Value, json};
 use serde_yaml_ng::{Mapping, Value as Yaml};
 
-use crate::codecs::collection::{FileCollection, FileFolder, FileRequest};
+use crate::codecs::collection::{FileCollection, FileExample, FileFolder, FileRequest};
 use crate::error::{AppError, ErrorCode};
 use crate::models::collection::normalize_description;
+use crate::models::http::ResponseHeader;
 use crate::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
@@ -122,7 +123,6 @@ pub struct OpenApiDecoded {
 
 #[derive(Default)]
 struct Skipped {
-    descriptions: usize,
     callbacks: usize,
     webhooks: usize,
     cookie_params: usize,
@@ -137,9 +137,6 @@ impl Skipped {
         let mut notes = Vec::new();
         if self.no_server {
             notes.push("no server URL (set baseUrl in the environment)".to_owned());
-        }
-        if self.descriptions > 0 {
-            notes.push(plural(self.descriptions, "description", "descriptions"));
         }
         if self.callbacks > 0 {
             notes.push(plural(self.callbacks, "callback", "callbacks"));
@@ -252,14 +249,22 @@ pub fn decode(bytes: &[u8]) -> Result<OpenApiDecoded, AppError> {
         .map_or(0, Map::len);
 
     // Folders in the document's tag order, then in order of first use.
-    let mut folder_order: Vec<String> = root
+    let mut folder_order: Vec<String> = Vec::new();
+    let mut tag_descriptions: HashMap<String, String> = HashMap::new();
+    for tag in root
         .get("tags")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter_map(|tag| tag.get("name").and_then(Value::as_str))
-        .map(str::to_owned)
-        .collect();
+    {
+        let Some(name) = tag.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        folder_order.push(name.to_owned());
+        if let Some(text) = normalize_description(tag.get("description").and_then(Value::as_str)) {
+            tag_descriptions.insert(name.to_owned(), text);
+        }
+    }
     let mut folders: HashMap<String, Vec<FileRequest>> = HashMap::new();
     let mut root_requests = Vec::new();
 
@@ -312,6 +317,7 @@ pub fn decode(bytes: &[u8]) -> Result<OpenApiDecoded, AppError> {
         .into_iter()
         .filter_map(|name| {
             folders.remove(&name).map(|requests| FileFolder {
+                description: tag_descriptions.remove(&name),
                 name,
                 folders: Vec::new(),
                 requests,
@@ -399,13 +405,8 @@ fn read_operation(
                 .filter(|text| !text.is_empty())
         })
         .map_or_else(|| format!("{} {path}", method.as_str()), str::to_owned);
-    if operation
-        .get("description")
-        .and_then(Value::as_str)
-        .is_some_and(|text| !text.trim().is_empty())
-    {
-        skipped.descriptions += 1;
-    }
+    let description = normalize_description(operation.get("description").and_then(Value::as_str));
+    let examples = read_examples(resolver, operation, skipped);
     skipped.callbacks += operation
         .get("callbacks")
         .and_then(Value::as_object)
@@ -470,9 +471,78 @@ fn read_operation(
             headers,
             body,
             auth,
-            description: None,
+            description,
         },
+        examples,
     }
+}
+
+/// Examples from an operation's documented responses: each media type's
+/// `example`, or each entry of its `examples`. Ranges (`2XX`) and `default`
+/// have no status code, so they are left out.
+fn read_examples(
+    resolver: &Resolver<'_>,
+    operation: &Value,
+    skipped: &mut Skipped,
+) -> Vec<FileExample> {
+    let mut examples = Vec::new();
+    let Some(responses) = operation.get("responses").and_then(Value::as_object) else {
+        return examples;
+    };
+    for (code, response) in responses {
+        let Ok(status_code) = code.parse::<u16>() else {
+            continue;
+        };
+        let Some(response) = resolver.resolve(response, skipped) else {
+            continue;
+        };
+        let summary = response
+            .get("description")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty() && !text.contains('\n'))
+            .map(str::to_owned);
+        let Some(content) = response.get("content").and_then(Value::as_object) else {
+            continue;
+        };
+        for (media, media_object) in content {
+            let mut found: Vec<(Option<String>, &Value)> = Vec::new();
+            if let Some(example) = media_object.get("example") {
+                found.push((None, example));
+            }
+            if let Some(named) = media_object.get("examples").and_then(Value::as_object) {
+                for (key, entry) in named {
+                    if let Some(value) = resolver
+                        .resolve(entry, skipped)
+                        .and_then(|entry| entry.get("value"))
+                    {
+                        found.push((Some(key.clone()), value));
+                    }
+                }
+            }
+            for (key, value) in found {
+                let body = match value {
+                    Value::String(text) => text.clone(),
+                    other => serde_json::to_string_pretty(other).unwrap_or_default(),
+                };
+                let name = key
+                    .or_else(|| summary.clone())
+                    .unwrap_or_else(|| code.clone());
+                examples.push(FileExample {
+                    name,
+                    status_code,
+                    status_text: summary.clone(),
+                    headers: vec![ResponseHeader {
+                        key: "content-type".into(),
+                        value: media.clone(),
+                    }],
+                    content_type: Some(media.clone()),
+                    body,
+                });
+            }
+        }
+    }
+    examples
 }
 
 fn first_example<'a>(
@@ -1002,10 +1072,77 @@ fn security_scheme(auth: &Auth) -> Option<(String, Value)> {
     }
 }
 
+/// The documented responses: the examples grouped by status code (one
+/// `example`, or named `examples` when several share a code and type), or a
+/// placeholder `default` response (the spec requires one).
+fn write_responses(examples: &[FileExample]) -> Value {
+    if examples.is_empty() {
+        return json!({ "default": { "description": "Response" } });
+    }
+    let mut by_code: BTreeMap<String, Vec<&FileExample>> = BTreeMap::new();
+    for example in examples {
+        by_code
+            .entry(example.status_code.to_string())
+            .or_default()
+            .push(example);
+    }
+    let mut responses = Map::new();
+    for (code, group) in by_code {
+        let description = group
+            .iter()
+            .find_map(|example| example.status_text.clone())
+            .unwrap_or_else(|| group[0].name.clone());
+        let mut by_type: BTreeMap<String, Vec<&FileExample>> = BTreeMap::new();
+        for example in &group {
+            let media = example
+                .content_type
+                .as_deref()
+                .and_then(|value| value.split(';').next())
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("text/plain")
+                .to_owned();
+            by_type.entry(media).or_default().push(example);
+        }
+        let mut content = Map::new();
+        for (media, examples) in by_type {
+            let value_of = |example: &FileExample| {
+                if is_json(&media) {
+                    serde_json::from_str::<Value>(&example.body)
+                        .unwrap_or_else(|_| Value::String(example.body.clone()))
+                } else {
+                    Value::String(example.body.clone())
+                }
+            };
+            let entry = if let [only] = examples.as_slice() {
+                json!({ "example": value_of(only) })
+            } else {
+                let named: Map<String, Value> = examples
+                    .iter()
+                    .map(|example| {
+                        (
+                            example.name.clone(),
+                            json!({ "summary": example.name, "value": value_of(example) }),
+                        )
+                    })
+                    .collect();
+                json!({ "examples": named })
+            };
+            content.insert(media, entry);
+        }
+        responses.insert(
+            code,
+            json!({ "description": description, "content": content }),
+        );
+    }
+    Value::Object(responses)
+}
+
 struct Writer<'a> {
     server_values: &'a HashMap<String, String>,
     servers: Vec<String>,
     tags: Vec<String>,
+    tag_descriptions: HashMap<String, String>,
     paths: BTreeMap<String, Map<String, Value>>,
     schemes: BTreeMap<String, Value>,
     duplicates: usize,
@@ -1036,6 +1173,9 @@ impl Writer<'_> {
             }
         }
         operation.insert("summary".into(), json!(request.name));
+        if let Some(description) = &draft.description {
+            operation.insert("description".into(), json!(description));
+        }
 
         let auth_header = match &draft.auth {
             Auth::ApiKey {
@@ -1069,10 +1209,7 @@ impl Writer<'_> {
             operation.insert("security".into(), json!([{ name.clone(): [] }]));
             self.schemes.insert(name, scheme);
         }
-        operation.insert(
-            "responses".into(),
-            json!({ "default": { "description": "Response" } }),
-        );
+        operation.insert("responses".into(), write_responses(&request.examples));
         item.insert(method, Value::Object(operation));
     }
 
@@ -1081,6 +1218,13 @@ impl Writer<'_> {
             Some(parent) => format!("{parent} / {}", folder.name),
             None => folder.name.clone(),
         };
+        if !self.tags.iter().any(|seen| seen == &tag) {
+            self.tags.push(tag.clone());
+        }
+        if let Some(description) = &folder.description {
+            self.tag_descriptions
+                .insert(tag.clone(), description.clone());
+        }
         for request in &folder.requests {
             self.add_request(request, Some(&tag));
         }
@@ -1181,6 +1325,7 @@ pub fn encode(
         server_values,
         servers: Vec::new(),
         tags: Vec::new(),
+        tag_descriptions: HashMap::new(),
         paths: BTreeMap::new(),
         schemes: BTreeMap::new(),
         duplicates: 0,
@@ -1214,7 +1359,10 @@ pub fn encode(
         let tags: Vec<Value> = writer
             .tags
             .iter()
-            .map(|tag| json!({ "name": tag }))
+            .map(|tag| match writer.tag_descriptions.get(tag) {
+                Some(description) => json!({ "name": tag, "description": description }),
+                None => json!({ "name": tag }),
+            })
             .collect();
         document.insert("tags".into(), Value::Array(tags));
     }

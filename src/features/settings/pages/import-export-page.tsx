@@ -83,7 +83,7 @@ export function ImportExportPage() {
       <SettingsCard title="Postman">
         <SettingRow
           label="Import a Postman collection"
-          description="A Collection v2.1 file (.json). Scripts, examples, and other parts banqeer doesn't support are skipped and listed."
+          description="A Collection v2.1 file (.json), with descriptions and saved responses. Scripts and other parts banqeer doesn't support are skipped and listed."
           control={
             <ImportButton
               busy={busy}

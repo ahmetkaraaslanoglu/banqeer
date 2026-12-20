@@ -535,7 +535,11 @@ Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
 | `openapi_import` | `{ filePath }` | `OpenApiImport` |
 
 File paths come from the native file dialog. Collection files use the banqeer
-JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
+JSON format v2 (ADR-0010, ADR-0020): v1 plus optional `description` on
+folders and requests (in the draft) and optional `examples` (name,
+statusCode, statusText, headers, contentType, body) on requests; empty ones
+are left out, and version 1 files still import. Postman and OpenAPI
+import / export carry descriptions and examples too (task 0038). `warnings` lists ignored or unsupported cURL flags.
 
 cURL notes (task 0012):
 

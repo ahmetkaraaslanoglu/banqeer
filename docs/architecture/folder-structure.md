@@ -257,6 +257,8 @@ tree above:
   Task 0037 added `features/examples/` (store, `Save as example` button,
   examples list and viewer), `db/examples.rs`, `commands/examples.rs`, and
   `models/example.rs`.
+  Task 0038 moved collection files to version 2 and made the Postman and
+  OpenAPI codecs carry descriptions and examples.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
