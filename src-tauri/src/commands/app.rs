@@ -20,6 +20,8 @@ pub enum AppLink {
     Repository,
     Issues,
     License,
+    /// The latest release (downloads), for the update check (ADR-0022).
+    Releases,
 }
 
 impl AppLink {
@@ -29,6 +31,7 @@ impl AppLink {
             Self::Repository => REPOSITORY_URL.to_owned(),
             Self::Issues => format!("{REPOSITORY_URL}/issues"),
             Self::License => format!("{REPOSITORY_URL}/blob/HEAD/LICENSE"),
+            Self::Releases => format!("{REPOSITORY_URL}/releases/latest"),
         }
     }
 }
@@ -56,6 +59,7 @@ mod tests {
             "https://github.com/ahmetkaraaslanoglu/banqeer/issues"
         );
         assert!(AppLink::License.url().ends_with("/LICENSE"));
+        assert!(AppLink::Releases.url().ends_with("/releases/latest"));
     }
 
     #[test]

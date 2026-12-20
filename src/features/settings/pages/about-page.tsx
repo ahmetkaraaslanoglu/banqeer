@@ -1,8 +1,10 @@
-import { ExternalLink, ShieldCheck } from "lucide-react";
+import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { useAppInfo } from "@/app/use-app-info";
 import { BanqeerMark } from "@/components/brand/banqeer-mark";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { openDownloadPage, useUpdatesStore } from "@/features/updates/store";
 import { openAppLink } from "@/lib/ipc/commands/app";
 import type { AppLink } from "@/lib/ipc/schemas/app";
 import { toast } from "@/lib/toast";
@@ -56,6 +58,7 @@ export function AboutPage() {
           control={<LinkButton link="license">View license</LinkButton>}
         />
       </SettingsCard>
+      <UpdatesCard />
       <SettingsCard title="Project">
         <SettingRow
           label="Source code"
@@ -78,5 +81,55 @@ export function AboutPage() {
         </div>
       </SettingsCard>
     </SettingsPage>
+  );
+}
+
+/** Manual and automatic update checks (ADR-0022). */
+function UpdatesCard() {
+  const result = useUpdatesStore((state) => state.result);
+  const checking = useUpdatesStore((state) => state.checking);
+  const autoCheck = useUpdatesStore((state) => state.settings.autoCheck);
+  const checkNow = useUpdatesStore((state) => state.checkNow);
+  const setAutoCheck = useUpdatesStore((state) => state.setAutoCheck);
+
+  const status = checking
+    ? "Checking…"
+    : result === null
+      ? "See whether a newer version is out."
+      : result.available
+        ? `banqeer ${result.latestVersion} is available. You have ${result.currentVersion}.`
+        : `You're up to date (${result.currentVersion}).`;
+
+  return (
+    <SettingsCard title="Updates">
+      <SettingRow
+        label="Check for updates"
+        description={<span data-testid="update-status">{status}</span>}
+        control={
+          <div className="flex items-center gap-2">
+            {result?.available && (
+              <Button size="sm" onClick={openDownloadPage}>
+                Download
+              </Button>
+            )}
+            <Button variant="outline" size="sm" disabled={checking} onClick={() => void checkNow()}>
+              <RefreshCw aria-hidden />
+              Check now
+            </Button>
+          </div>
+        }
+      />
+      <SettingRow
+        label="Check automatically"
+        description="Once a day, ask GitHub for the latest version and tell me when a new one is out. Nothing else is sent."
+        control={
+          <Switch
+            aria-label="Check for updates automatically"
+            checked={autoCheck === true}
+            onCheckedChange={(on) => void setAutoCheck(on)}
+          />
+        }
+      />
+    </SettingsCard>
   );
 }

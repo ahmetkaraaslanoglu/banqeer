@@ -1,6 +1,6 @@
 # 0040. Local workspaces
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (state, IPC, UI)
 - Related ADRs: 0009, 0016, 0017, 0020, 0021
 - Related docs: `docs/architecture/ipc-contracts.md#workspaces`

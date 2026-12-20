@@ -264,6 +264,8 @@ tree above:
   (store, switcher, name dialog), and `pages/workspaces-page.tsx`. Data
   folder: `banqeer.db` (Default workspace and shared settings),
   `workspaces.json`, and `workspaces/<id>.db`.
+  Task 0041 added `src-tauri/src/update.rs`, `features/updates/` (store,
+  one-time question), toast actions, and the About → Updates card.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

@@ -79,3 +79,29 @@ mod tests {
         assert_eq!(window_theme(Theme::System), None);
     }
 }
+
+/// `update_check`: compare the running version with the latest release on
+/// GitHub (ADR-0022).
+#[tauri::command]
+pub async fn update_check(app: tauri::AppHandle) -> Result<crate::update::UpdateInfo, AppError> {
+    let version = app.package_info().version.to_string();
+    crate::update::check(&version).await
+}
+
+/// `update_settings_get`: the update check settings.
+#[tauri::command]
+pub async fn update_settings_get(
+    state: State<'_, AppState>,
+) -> Result<crate::models::settings::UpdateSettings, AppError> {
+    db::settings::get_update(&state.settings_db).await
+}
+
+/// `update_settings_update`: replace the update check settings.
+#[tauri::command]
+pub async fn update_settings_update(
+    state: State<'_, AppState>,
+    settings: crate::models::settings::UpdateSettings,
+) -> Result<crate::models::settings::UpdateSettings, AppError> {
+    db::settings::update_update(&state.settings_db, &settings).await?;
+    Ok(settings)
+}
