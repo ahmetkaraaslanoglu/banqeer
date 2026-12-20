@@ -1,6 +1,6 @@
 # 0041. Update check
 
-- Status: In review
+- Status: Done
 - Assigned agent: main session
 - Related ADRs: 0017, 0018, 0022
 

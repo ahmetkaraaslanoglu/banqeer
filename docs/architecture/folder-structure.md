@@ -266,6 +266,9 @@ tree above:
   `workspaces.json`, and `workspaces/<id>.db`.
   Task 0041 added `src-tauri/src/update.rs`, `features/updates/` (store,
   one-time question), toast actions, and the About → Updates card.
+  `src-tauri/src/window_size.rs` sizes the main window for its screen at
+  start (smaller on Windows, at most 85 % of the screen); the window is
+  created hidden and shown once sized.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,
