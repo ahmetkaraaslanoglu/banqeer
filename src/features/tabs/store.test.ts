@@ -118,7 +118,9 @@ describe("tabs store", () => {
   describe("helpers", () => {
     it("compares JSON values structurally", () => {
       expect(jsonEqual({ a: 1, b: [1, { c: 2 }] }, { b: [1, { c: 2 }], a: 1 })).toBe(true);
-      expect(jsonEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);
+      // Like JSON, `undefined` counts as absent.
+      expect(jsonEqual({ a: 1 }, { a: 1, b: undefined })).toBe(true);
+      expect(jsonEqual({ a: 1 }, { a: 1, b: null })).toBe(false);
       expect(jsonEqual([1, 2], [2, 1])).toBe(false);
       expect(jsonEqual(null, {})).toBe(false);
     });

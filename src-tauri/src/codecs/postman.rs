@@ -301,6 +301,7 @@ fn read_request(value: &Value, inherited: &Auth, skipped: &mut Skipped) -> Reque
         headers,
         body,
         auth,
+        description: None,
     }
 }
 

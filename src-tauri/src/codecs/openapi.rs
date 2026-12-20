@@ -470,6 +470,7 @@ fn read_operation(
             headers,
             body,
             auth,
+            description: None,
         },
     }
 }

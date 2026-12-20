@@ -14,6 +14,7 @@ fn draft(url: &str) -> RequestDraft {
         headers: vec![],
         body: RequestBody::None {},
         auth: Auth::None {},
+        description: None,
     }
 }
 

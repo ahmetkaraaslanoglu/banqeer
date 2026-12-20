@@ -63,6 +63,11 @@ export function updateFolder(id: string, name: string): Promise<Folder> {
   return invokeCommand("folder_update", { id, name }, FolderSchema);
 }
 
+/** `folder_set_description`: replace a folder's description (`null` clears it). */
+export function setFolderDescription(id: string, description: string | null): Promise<Folder> {
+  return invokeCommand("folder_set_description", { id, description }, FolderSchema);
+}
+
 /** `folder_delete`: delete a folder with its contents. */
 export async function deleteFolder(id: string): Promise<void> {
   await invokeCommand("folder_delete", { id }, z.null());

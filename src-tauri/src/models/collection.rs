@@ -30,6 +30,9 @@ pub struct Folder {
     /// `None` at the top level of the collection.
     pub parent_folder_id: Option<String>,
     pub name: String,
+    /// Markdown; `None` when empty (ADR-0020).
+    #[serde(default)]
+    pub description: Option<String>,
     pub sort_order: i64,
     pub created_at: String,
     pub updated_at: String,
@@ -70,6 +73,8 @@ pub struct FolderNode {
     pub collection_id: String,
     pub parent_folder_id: Option<String>,
     pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
     pub sort_order: i64,
     pub created_at: String,
     pub updated_at: String,
@@ -84,6 +89,7 @@ impl FolderNode {
             collection_id: folder.collection_id,
             parent_folder_id: folder.parent_folder_id,
             name: folder.name,
+            description: folder.description,
             sort_order: folder.sort_order,
             created_at: folder.created_at,
             updated_at: folder.updated_at,
@@ -169,6 +175,28 @@ pub fn normalize_name(name: &str) -> Result<String, AppError> {
     Ok(trimmed.to_owned())
 }
 
+/// Longest description accepted, in bytes (ADR-0020).
+pub const MAX_DESCRIPTION_BYTES: usize = 64 * 1024;
+
+/// The normalized description, or a `validation` error on `field` when it is
+/// longer than [`MAX_DESCRIPTION_BYTES`].
+pub fn checked_description(
+    description: Option<&str>,
+    field: &str,
+) -> Result<Option<String>, crate::error::AppError> {
+    let normalized = normalize_description(description);
+    if normalized
+        .as_ref()
+        .is_some_and(|text| text.len() > MAX_DESCRIPTION_BYTES)
+    {
+        return Err(crate::error::AppError::validation(
+            field,
+            "The description is too long (64 KB at most).",
+        ));
+    }
+    Ok(normalized)
+}
+
 /// The trimmed description; empty or missing becomes `None`.
 pub fn normalize_description(description: Option<&str>) -> Option<String> {
     description
@@ -210,6 +238,7 @@ mod tests {
             sort_order: 1,
             created_at: "t".into(),
             updated_at: "t".into(),
+            description: None,
         }));
         tree.requests.push(RequestSummary {
             id: "r".into(),
@@ -225,7 +254,7 @@ mod tests {
                 "createdAt": "t", "updatedAt": "t",
                 "folders": [{
                     "id": "f", "collectionId": "c", "parentFolderId": null, "name": "F",
-                    "sortOrder": 1, "createdAt": "t", "updatedAt": "t",
+                    "description": null, "sortOrder": 1, "createdAt": "t", "updatedAt": "t",
                     "folders": [], "requests": []
                 }],
                 "requests": [{ "id": "r", "name": "R", "method": "POST", "sortOrder": 0 }]

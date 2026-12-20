@@ -90,6 +90,7 @@ type RequestDraft = {
   headers: KeyValue[];
   body: RequestBody;
   auth: Auth;
+  description?: string; // markdown, ≤ 64 KiB, never sent (ADR-0020); absent when empty
 };
 
 type ResponseBody =
@@ -132,7 +133,8 @@ Entity types:
 type Collection = { id: string; name: string; description: string | null;
                     sortOrder: number; createdAt: string; updatedAt: string };
 type Folder = { id: string; collectionId: string; parentFolderId: string | null;
-                name: string; sortOrder: number; createdAt: string; updatedAt: string };
+                name: string; description: string | null; // markdown (ADR-0020)
+                sortOrder: number; createdAt: string; updatedAt: string };
 type SavedRequest = { id: string; collectionId: string; folderId: string | null;
                       name: string; sortOrder: number; draft: RequestDraft;
                       createdAt: string; updatedAt: string };
@@ -292,6 +294,7 @@ Added in task 0011. Arguments: `response_save_body { executionId, filePath }`,
 | `collection_delete` | `{ id }` | `void` |
 | `folder_create` | `{ collectionId, parentFolderId?, name }` | `Folder` |
 | `folder_update` | `{ id, name }` | `Folder` |
+| `folder_set_description` | `{ id, description: string \| null }` | `Folder` |
 | `folder_delete` | `{ id }` | `void` |
 | `request_get` | `{ id }` | `SavedRequest` |
 | `request_save` | `{ id?, collectionId, folderId?, name, draft: RequestDraft }` | `SavedRequest` |

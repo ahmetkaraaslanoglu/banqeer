@@ -476,6 +476,7 @@ pub fn import(command: &str) -> Result<CurlImport, AppError> {
             headers,
             body,
             auth,
+            description: None,
         },
         warnings: parsed.warnings,
     })

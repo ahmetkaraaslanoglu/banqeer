@@ -16,7 +16,8 @@ use crate::db::collections::{
 use crate::db::now_sql;
 use crate::error::AppError;
 use crate::models::collection::{
-    CollectionTree, Folder, SavedRequest, normalize_description, normalize_name,
+    CollectionTree, Folder, SavedRequest, checked_description, normalize_description,
+    normalize_name,
 };
 
 /// Collection `id` with every folder and saved request draft, in
@@ -26,7 +27,8 @@ pub async fn export_collection(pool: &SqlitePool, id: &str) -> Result<FileCollec
     let mut tx = pool.begin().await?;
     let collection = collection_in(&mut tx, id).await?;
     let folders: Vec<FolderRow> = sqlx::query_as(concat!(
-        "SELECT id, collection_id, parent_folder_id, name, sort_order, created_at, updated_at ",
+        "SELECT id, collection_id, parent_folder_id, name, description, sort_order, created_at, ",
+        "updated_at ",
         "FROM folders WHERE collection_id = ? ORDER BY sort_order, id"
     ))
     .bind(id)
@@ -34,7 +36,7 @@ pub async fn export_collection(pool: &SqlitePool, id: &str) -> Result<FileCollec
     .await?;
     let requests: Vec<RequestRow> = sqlx::query_as(concat!(
         "SELECT id, collection_id, folder_id, name, method, url, params_json, headers_json, ",
-        "body_json, auth_json, sort_order, created_at, updated_at FROM requests ",
+        "body_json, auth_json, sort_order, created_at, updated_at, description FROM requests ",
         "WHERE collection_id = ? ORDER BY sort_order, id"
     ))
     .bind(id)
@@ -181,8 +183,8 @@ async fn insert_request(
     let draft = &request.request;
     sqlx::query(concat!(
         "INSERT INTO requests (id, collection_id, folder_id, name, method, url, params_json, ",
-        "headers_json, body_json, auth_json, sort_order, created_at, updated_at) ",
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ",
+        "headers_json, body_json, auth_json, description, sort_order, created_at, updated_at) ",
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ",
         now_sql!(),
         ", ",
         now_sql!(),
@@ -198,6 +200,10 @@ async fn insert_request(
     .bind(encode(&draft.headers)?)
     .bind(encode(&draft.body)?)
     .bind(encode(&draft.auth)?)
+    .bind(checked_description(
+        draft.description.as_deref(),
+        "description",
+    )?)
     .bind(sort_order(index))
     .execute(&mut *conn)
     .await?;
