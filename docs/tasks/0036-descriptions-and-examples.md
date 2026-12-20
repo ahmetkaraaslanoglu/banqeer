@@ -1,6 +1,6 @@
 # 0036. Descriptions and the Docs tab (migration 0002)
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (schema, IPC, UI)
 - Related ADRs: 0009, 0015, 0020
 - Related docs: `docs/architecture/database-schema.md`,

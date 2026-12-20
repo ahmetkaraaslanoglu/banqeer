@@ -631,6 +631,7 @@ async fn copy_request_row(
     .bind(source_id)
     .execute(&mut *conn)
     .await?;
+    crate::db::examples::copy_all(conn, source_id, copy_id).await?;
     Ok(())
 }
 

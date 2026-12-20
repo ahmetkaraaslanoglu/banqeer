@@ -13,6 +13,7 @@ pub mod collection_files;
 pub mod collections;
 pub mod data;
 pub mod environments;
+pub mod examples;
 pub mod history;
 pub mod settings;
 pub mod tabs;

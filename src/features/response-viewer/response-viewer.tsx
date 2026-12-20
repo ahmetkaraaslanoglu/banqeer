@@ -13,6 +13,8 @@ import { formatBytes, formatDuration } from "@/lib/utils/format";
 import { dateTimeLabel } from "@/features/history/history-view";
 
 import { bodyView, formatHeaders } from "./pretty";
+import { SaveExampleButton } from "@/features/examples/save-example-button";
+
 import { ResponseActions } from "./response-actions";
 import { RequestError } from "./request-error";
 import { ResponseBody } from "./response-body";
@@ -159,6 +161,9 @@ function ResponseDetails({ tabId, response, savedPath, fromHistory, sending }: D
               showSave={section === "body"}
               disabled={sending}
             />
+            {fromHistory === null && (
+              <SaveExampleButton tabId={tabId} response={response} disabled={sending} />
+            )}
           </div>
         </div>
         <Tabs.Content value="body" className="flex min-h-0 flex-1 flex-col outline-none">
