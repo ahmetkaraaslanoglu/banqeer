@@ -3,11 +3,17 @@ import { create } from "zustand";
 /** How a notification looks and how long it stays. */
 export type ToastKind = "error" | "success" | "info";
 
+/** A button in a notification; clicking it also closes the notification. */
+export type ToastAction = { label: string; onClick: () => void };
+
 export type ToastItem = {
   id: number;
   kind: ToastKind;
   title: string;
   detail: string | null;
+  action?: ToastAction;
+  /** Stays until closed, like an error. */
+  persistent?: boolean;
 };
 
 /** Notifications shown at once; older ones are dropped first. */
@@ -17,7 +23,12 @@ export const TOAST_DURATION_MS = 4000;
 
 type ToastState = {
   toasts: ToastItem[];
-  push: (kind: ToastKind, title: string, detail?: string | null) => number;
+  push: (
+    kind: ToastKind,
+    title: string,
+    detail?: string | null,
+    options?: { action?: ToastAction; persistent?: boolean },
+  ) => number;
   dismiss: (id: number) => void;
 };
 
@@ -26,10 +37,10 @@ let nextId = 1;
 /** The notification queue (bottom right, `components/ui/toaster.tsx`). */
 export const useToastStore = create<ToastState>()((set) => ({
   toasts: [],
-  push: (kind, title, detail = null) => {
+  push: (kind, title, detail = null, options = {}) => {
     const id = nextId++;
     set((state) => ({
-      toasts: [...state.toasts, { id, kind, title, detail }].slice(-MAX_TOASTS),
+      toasts: [...state.toasts, { id, kind, title, detail, ...options }].slice(-MAX_TOASTS),
     }));
     return id;
   },
@@ -46,4 +57,7 @@ export const toast = {
     useToastStore.getState().push("success", title, detail),
   info: (title: string, detail?: string | null) =>
     useToastStore.getState().push("info", title, detail),
+  /** An information notice with a button that stays until closed. */
+  action: (title: string, detail: string | null, action: ToastAction) =>
+    useToastStore.getState().push("info", title, detail, { action, persistent: true }),
 };

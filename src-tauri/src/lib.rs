@@ -9,11 +9,32 @@ pub mod http;
 pub mod menu;
 pub mod models;
 pub mod state;
+pub mod update;
 pub mod variables;
+pub mod window_size;
+pub mod workspaces;
 
 use tauri::{Manager, RunEvent};
 
 use crate::state::AppState;
+
+/// Opens the data, applies the stored theme, and registers the state.
+fn setup_state(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let data_dir = app_dirs::data_dir(app.handle())?;
+    let cache_dir = app_dirs::cache_dir(app.handle())?;
+    let state = tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
+    // Set the window theme before the webview loads its page, so the
+    // first paint already uses the stored theme (ADR-0013).
+    let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.settings_db))
+        .map(|settings| settings.theme)
+        .unwrap_or_else(|_| {
+            log::warn!("startup: theme could not be read, following the system");
+            models::settings::Theme::System
+        });
+    commands::settings::apply_window_theme(app, theme);
+    app.manage(state);
+    Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -35,20 +56,11 @@ pub fn run() {
         .on_menu_event(|app, event| menu::handle(app, &event))
         .setup(|app| {
             log::info!("startup: begin");
-            let data_dir = app_dirs::data_dir(app.handle())?;
-            let cache_dir = app_dirs::cache_dir(app.handle())?;
-            let state =
-                tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
-            // Set the window theme before the webview loads its page, so the
-            // first paint already uses the stored theme (ADR-0013).
-            let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.db))
-                .map(|settings| settings.theme)
-                .unwrap_or_else(|_| {
-                    log::warn!("startup: theme could not be read, following the system");
-                    models::settings::Theme::System
-                });
-            commands::settings::apply_window_theme(app, theme);
-            app.manage(state);
+            let started = setup_state(app);
+            // The window is created hidden; it is sized and shown after the
+            // theme is set, and also when a step above failed.
+            window_size::fit_main_window(app);
+            started?;
             log::info!("startup: complete");
             Ok(())
         })
@@ -67,6 +79,14 @@ pub fn run() {
             commands::examples::example_create,
             commands::examples::example_rename,
             commands::examples::example_delete,
+            commands::workspaces::workspace_list,
+            commands::workspaces::workspace_create,
+            commands::workspaces::workspace_rename,
+            commands::workspaces::workspace_delete,
+            commands::workspaces::workspace_switch,
+            commands::settings::update_check,
+            commands::settings::update_settings_get,
+            commands::settings::update_settings_update,
             commands::collections::folder_delete,
             commands::collections::folder_duplicate,
             commands::collections::request_get,

@@ -21,6 +21,9 @@ import { SettingsNav } from "@/features/settings/settings-nav";
 import { SettingsView } from "@/features/settings/settings-view";
 import { TlsBanner } from "@/features/settings/tls-banner";
 
+import { UpdateQuestion } from "@/features/updates/update-question";
+import { WorkspaceSwitcher } from "@/features/workspaces/workspace-switcher";
+
 import { ActivityBar } from "./activity-bar";
 import { EmptyTab } from "./empty-tab";
 import { useStoreErrorToasts } from "./error-toasts";
@@ -89,6 +92,7 @@ export function AppShell() {
       </main>
       <SaveDialog />
       <Toaster />
+      <UpdateQuestion ready={startup.status === "ready"} />
       <CurlImportDialog />
     </div>
   );
@@ -103,6 +107,7 @@ function Sidebar() {
       aria-label="Sidebar"
       className="flex w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground"
     >
+      {section !== "settings" && <WorkspaceSwitcher />}
       {section === "collections" ? (
         <CollectionTree />
       ) : section === "environments" ? (

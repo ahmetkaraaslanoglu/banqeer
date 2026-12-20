@@ -5,6 +5,7 @@ import { useEnvironmentsStore } from "@/features/environments/store";
 import { useSettingsStore } from "@/features/settings/store";
 import { useUiSettingsStore } from "@/features/settings/ui-store";
 import { useTabsStore } from "@/features/tabs/store";
+import { useWorkspacesStore } from "@/features/workspaces/store";
 import type { AppError } from "@/lib/ipc/errors";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
@@ -24,6 +25,8 @@ let started: Promise<void> | null = null;
 
 /** Loads every startup store in parallel; each records its own status. */
 export function startApp(): Promise<void> {
+  // The workspace list is not needed to start; it fills the switcher.
+  void useWorkspacesStore.getState().load();
   started ??= loadStores(STARTUP_STORES);
   return started;
 }

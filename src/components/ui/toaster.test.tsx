@@ -44,4 +44,25 @@ describe("Toaster", () => {
     });
     expect(useToastStore.getState().toasts.map((item) => item.title)).toEqual(["Couldn't copy"]);
   });
+
+  it("shows an action button that stays until used", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onClick = vi.fn();
+    render(<Toaster />);
+    act(() => {
+      toast.action("banqeer 1.4.0 is available", "You have 1.3.0.", {
+        label: "Download",
+        onClick,
+      });
+    });
+    act(() => {
+      vi.advanceTimersByTime(TOAST_DURATION_MS + 100);
+    });
+    const button = screen.getByRole("button", { name: "Download" });
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(useToastStore.getState().toasts).toEqual([]);
+    });
+  });
 });

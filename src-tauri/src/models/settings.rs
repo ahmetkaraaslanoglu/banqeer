@@ -163,6 +163,23 @@ impl DataSettings {
     }
 }
 
+/// `app_settings` keys of [`UpdateSettings`] (ADR-0022).
+pub const KEY_UPDATE_AUTO_CHECK: &str = "update.autoCheck";
+pub const KEY_UPDATE_LAST_CHECKED_AT: &str = "update.lastCheckedAt";
+pub const KEY_UPDATE_LAST_NOTIFIED_VERSION: &str = "update.lastNotifiedVersion";
+
+/// The update check settings (ADR-0022), shared by every workspace.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct UpdateSettings {
+    /// `None` until the user has been asked.
+    pub auto_check: Option<bool>,
+    /// When the last automatic check ran (ISO 8601).
+    pub last_checked_at: Option<String>,
+    /// The newest version already notified, so it is announced once.
+    pub last_notified_version: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -31,7 +31,7 @@ pub async fn settings_update(
 /// `ui_settings_get`: the stored interface settings, or the defaults.
 #[tauri::command]
 pub async fn ui_settings_get(state: State<'_, AppState>) -> Result<UiSettings, AppError> {
-    db::settings::get_ui(&state.db).await
+    db::settings::get_ui(&state.settings_db).await
 }
 
 /// `ui_settings_update`: persist, then apply the theme to the main window.
@@ -42,7 +42,7 @@ pub async fn ui_settings_update(
     state: State<'_, AppState>,
     settings: UiSettings,
 ) -> Result<UiSettings, AppError> {
-    db::settings::update_ui(&state.db, &settings).await?;
+    db::settings::update_ui(&state.settings_db, &settings).await?;
     apply_window_theme(&app, settings.theme);
     Ok(settings)
 }
@@ -78,4 +78,30 @@ mod tests {
         assert_eq!(window_theme(Theme::Dark), Some(tauri::Theme::Dark));
         assert_eq!(window_theme(Theme::System), None);
     }
+}
+
+/// `update_check`: compare the running version with the latest release on
+/// GitHub (ADR-0022).
+#[tauri::command]
+pub async fn update_check(app: tauri::AppHandle) -> Result<crate::update::UpdateInfo, AppError> {
+    let version = app.package_info().version.to_string();
+    crate::update::check(&version).await
+}
+
+/// `update_settings_get`: the update check settings.
+#[tauri::command]
+pub async fn update_settings_get(
+    state: State<'_, AppState>,
+) -> Result<crate::models::settings::UpdateSettings, AppError> {
+    db::settings::get_update(&state.settings_db).await
+}
+
+/// `update_settings_update`: replace the update check settings.
+#[tauri::command]
+pub async fn update_settings_update(
+    state: State<'_, AppState>,
+    settings: crate::models::settings::UpdateSettings,
+) -> Result<crate::models::settings::UpdateSettings, AppError> {
+    db::settings::update_update(&state.settings_db, &settings).await?;
+    Ok(settings)
 }

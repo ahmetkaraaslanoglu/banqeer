@@ -15,6 +15,7 @@ export const SETTINGS_PAGES = [
   { id: "general", label: "General" },
   { id: "editor", label: "Editor" },
   { id: "appearance", label: "Appearance" },
+  { id: "workspaces", label: "Workspaces" },
   { id: "data", label: "Data" },
   { id: "import-export", label: "Import & export" },
   { id: "shortcuts", label: "Shortcuts" },

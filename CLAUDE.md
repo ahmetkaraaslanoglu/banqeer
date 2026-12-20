@@ -9,9 +9,11 @@ Released: **v1.0.0** (the MVP, tasks 0001–0031), **v1.1.0** (Postman and
 OpenAPI import / export on Settings → Import & export, kept low-key; tasks
 0033–0035, ADRs 0017–0019), and **v1.2.0** (descriptions, the Docs tab, and
 saved example responses, carried by every import / export; migration `0002`;
-tasks 0036–0039, ADR-0020). Next: publishing docs through banqeer cloud (a
-separate, private project; ADR-0017), which needs the user's go-ahead and
-its own ADRs first.
+tasks 0036–0039, ADR-0020), and **v1.3.0** (local workspaces, the update
+check, and a first window sized for the screen; tasks 0040–0042, ADRs
+0021–0022). The desktop app is now in maintenance: bug fixes only. Next:
+publishing docs through banqeer cloud (a separate, private Laravel project;
+ADR-0017), which needs its own ADRs first.
 
 - Branches: `task/NNNN-*` from `development`; `main` holds released
   versions only. Releases: `README.md` → Development → Releasing.

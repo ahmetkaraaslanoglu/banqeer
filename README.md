@@ -43,6 +43,10 @@ macOS, Windows, and Linux.
 - **cURL** import and "Copy as cURL"; collection import and export (JSON).
 - **Document your API:** markdown descriptions for requests, folders, and
   collections (the Docs tab), and responses saved as examples.
+- **Workspaces:** separate places on one device (for example Work and
+  Personal), each with its own collections, environments, history, and tabs.
+- **Update check:** on demand in Settings → About, or once a day if you turn
+  it on.
 - **Bring your collections:** Postman (v2.1) and OpenAPI (3.0 / 3.1, YAML or
   JSON) import and export, under Settings → Import & export.
 - **Settings:** timeout, redirects, TLS verification, editor options, light
@@ -85,8 +89,10 @@ first launch needs one extra step:
 ## Privacy
 
 Everything is stored in a local SQLite database on your computer. Requests
-go only to the servers you send them to; banqeer itself never connects to
-the internet.
+go only to the servers you send them to. banqeer itself connects to the
+internet only to check for updates: when you click **Check now** in
+Settings → About, or once a day if you turned on the automatic check. It
+asks GitHub for the latest version and sends nothing else.
 
 Credentials you enter (API keys, tokens, passwords) are stored **in plain
 text** in that local database in this version. Integration with the

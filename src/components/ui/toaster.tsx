@@ -30,7 +30,11 @@ export function Toaster() {
             key={item.id}
             type={item.kind === "error" ? "foreground" : "background"}
             // Errors stay until closed.
-            duration={item.kind === "error" ? Number.POSITIVE_INFINITY : TOAST_DURATION_MS}
+            duration={
+              item.kind === "error" || item.persistent
+                ? Number.POSITIVE_INFINITY
+                : TOAST_DURATION_MS
+            }
             onOpenChange={(open) => {
               if (!open) dismiss(item.id);
             }}
@@ -48,6 +52,15 @@ export function Toaster() {
                 <Toast.Description className="text-xs break-words text-muted-foreground select-text">
                   {item.detail}
                 </Toast.Description>
+              )}
+              {item.action && (
+                <Toast.Action
+                  altText={item.action.label}
+                  onClick={item.action.onClick}
+                  className="mt-1.5 self-start rounded-md border px-2 py-1 text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  {item.action.label}
+                </Toast.Action>
               )}
             </div>
             <Toast.Close
