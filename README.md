@@ -85,8 +85,10 @@ first launch needs one extra step:
 ## Privacy
 
 Everything is stored in a local SQLite database on your computer. Requests
-go only to the servers you send them to; banqeer itself never connects to
-the internet.
+go only to the servers you send them to. banqeer itself connects to the
+internet only to check for updates: when you click **Check now** in
+Settings → About, or once a day if you turned on the automatic check. It
+asks GitHub for the latest version and sends nothing else.
 
 Credentials you enter (API keys, tokens, passwords) are stored **in plain
 text** in that local database in this version. Integration with the

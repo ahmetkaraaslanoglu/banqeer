@@ -8,8 +8,9 @@ use crate::error::AppError;
 use crate::models::settings::{
     DataSettings, EditorSettings, FONT_SIZES, HttpSettings, KEY_EDITOR_AUTO_CLOSE_BRACKETS,
     KEY_EDITOR_AUTO_PRETTY, KEY_EDITOR_FONT_SIZE, KEY_EDITOR_TAB_SIZE, KEY_EDITOR_WORD_WRAP,
-    KEY_FOLLOW_REDIRECTS, KEY_HISTORY_LIMIT, KEY_THEME, KEY_TIMEOUT_MS, KEY_VERIFY_TLS, TAB_SIZES,
-    UiSettings,
+    KEY_FOLLOW_REDIRECTS, KEY_HISTORY_LIMIT, KEY_THEME, KEY_TIMEOUT_MS, KEY_UPDATE_AUTO_CHECK,
+    KEY_UPDATE_LAST_CHECKED_AT, KEY_UPDATE_LAST_NOTIFIED_VERSION, KEY_VERIFY_TLS, TAB_SIZES,
+    UiSettings, UpdateSettings,
 };
 
 /// Reads the HTTP settings. Each key that is missing, whose stored JSON does
@@ -151,6 +152,56 @@ pub async fn update_data(pool: &SqlitePool, settings: &DataSettings) -> Result<(
         &mut tx,
         KEY_HISTORY_LIMIT,
         &to_json(&settings.history_limit)?,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+/// The update check settings; missing keys are `None` (ADR-0022).
+pub async fn get_update(pool: &SqlitePool) -> Result<UpdateSettings, AppError> {
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT key, value_json FROM app_settings WHERE key IN (?, ?, ?)")
+            .bind(KEY_UPDATE_AUTO_CHECK)
+            .bind(KEY_UPDATE_LAST_CHECKED_AT)
+            .bind(KEY_UPDATE_LAST_NOTIFIED_VERSION)
+            .fetch_all(pool)
+            .await?;
+    let mut settings = UpdateSettings::default();
+    for (key, value_json) in rows {
+        match key.as_str() {
+            KEY_UPDATE_AUTO_CHECK => read_value(&key, &value_json, &mut settings.auto_check),
+            KEY_UPDATE_LAST_CHECKED_AT => {
+                read_value(&key, &value_json, &mut settings.last_checked_at);
+            }
+            KEY_UPDATE_LAST_NOTIFIED_VERSION => {
+                read_value(&key, &value_json, &mut settings.last_notified_version);
+            }
+            _ => {}
+        }
+    }
+    Ok(settings)
+}
+
+/// Replaces the update check settings.
+pub async fn update_update(pool: &SqlitePool, settings: &UpdateSettings) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
+    upsert(
+        &mut tx,
+        KEY_UPDATE_AUTO_CHECK,
+        &to_json(&settings.auto_check)?,
+    )
+    .await?;
+    upsert(
+        &mut tx,
+        KEY_UPDATE_LAST_CHECKED_AT,
+        &to_json(&settings.last_checked_at)?,
+    )
+    .await?;
+    upsert(
+        &mut tx,
+        KEY_UPDATE_LAST_NOTIFIED_VERSION,
+        &to_json(&settings.last_notified_version)?,
     )
     .await?;
     tx.commit().await?;
@@ -383,5 +434,30 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(get_data(&pool).await.unwrap(), DataSettings::default());
+    }
+}
+
+#[cfg(test)]
+mod update_tests {
+    use super::*;
+    use crate::db::test_pool;
+
+    #[tokio::test]
+    async fn update_settings_default_to_not_asked_and_round_trip() {
+        let pool = test_pool().await;
+        assert_eq!(get_update(&pool).await.unwrap(), UpdateSettings::default());
+        let settings = UpdateSettings {
+            auto_check: Some(true),
+            last_checked_at: Some("2026-12-20T10:00:00.000Z".into()),
+            last_notified_version: Some("1.4.0".into()),
+        };
+        update_update(&pool, &settings).await.unwrap();
+        assert_eq!(get_update(&pool).await.unwrap(), settings);
+        let cleared = UpdateSettings {
+            auto_check: Some(false),
+            ..UpdateSettings::default()
+        };
+        update_update(&pool, &cleared).await.unwrap();
+        assert_eq!(get_update(&pool).await.unwrap(), cleared);
     }
 }

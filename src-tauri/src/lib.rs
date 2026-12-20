@@ -9,6 +9,7 @@ pub mod http;
 pub mod menu;
 pub mod models;
 pub mod state;
+pub mod update;
 pub mod variables;
 pub mod workspaces;
 
@@ -73,6 +74,9 @@ pub fn run() {
             commands::workspaces::workspace_rename,
             commands::workspaces::workspace_delete,
             commands::workspaces::workspace_switch,
+            commands::settings::update_check,
+            commands::settings::update_settings_get,
+            commands::settings::update_settings_update,
             commands::collections::folder_delete,
             commands::collections::folder_duplicate,
             commands::collections::request_get,

@@ -175,6 +175,9 @@ type TabState = { id: string; requestId: string | null; title: string;
 | --- | --- | --- |
 | `app_info` | none | `AppInfo` |
 | `app_open_link` | `{ link: AppLink }` | `void` |
+| `update_check` | none | `UpdateInfo` |
+| `update_settings_get` | none | `UpdateSettings` |
+| `update_settings_update` | `{ settings: UpdateSettings }` | `UpdateSettings` |
 
 ```ts
 type AppInfo = { name: string; version: string };   // product name and version
@@ -188,13 +191,22 @@ Rust: `src-tauri/src/commands/app.rs`, `models/app.rs`. Frontend:
 `fixtures/ipc/app_info.json`.
 
 ```ts
-type AppLink = "repository" | "issues" | "license";
+type AppLink = "repository" | "issues" | "license" | "releases";
+type UpdateInfo = { currentVersion: string; latestVersion: string; available: boolean };
+type UpdateSettings = { autoCheck: boolean | null;          // null = not asked yet
+                        lastCheckedAt: string | null;
+                        lastNotifiedVersion: string | null };
 ```
 
 `app_open_link` (task 0028) opens a fixed project page (the GitHub
 repository, its issues, or the license file) in the default browser from
 Rust. The webview names a page, never a URL, so it cannot open other
 addresses; a failure is an `io` error.
+
+`update_check` (ADR-0022, task 0041) asks GitHub's latest-release API from
+Rust and compares versions numerically; unreachable or refused → `network`,
+an unreadable answer or tag → `parse`. `releases` opens the latest release
+page. Update settings are shared (stored in `banqeer.db`).
 
 ### Workspaces
 Local workspaces (ADR-0021, task 0040). Every command returns the whole list.

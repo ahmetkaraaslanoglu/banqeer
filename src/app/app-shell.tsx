@@ -21,6 +21,7 @@ import { SettingsNav } from "@/features/settings/settings-nav";
 import { SettingsView } from "@/features/settings/settings-view";
 import { TlsBanner } from "@/features/settings/tls-banner";
 
+import { UpdateQuestion } from "@/features/updates/update-question";
 import { WorkspaceSwitcher } from "@/features/workspaces/workspace-switcher";
 
 import { ActivityBar } from "./activity-bar";
@@ -91,6 +92,7 @@ export function AppShell() {
       </main>
       <SaveDialog />
       <Toaster />
+      <UpdateQuestion ready={startup.status === "ready"} />
       <CurlImportDialog />
     </div>
   );

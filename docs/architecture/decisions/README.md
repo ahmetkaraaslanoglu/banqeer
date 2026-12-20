@@ -57,3 +57,4 @@ What becomes easier or harder. Follow-up work.
 | [0019](0019-openapi-import-export.md) | OpenAPI import and export | Accepted |
 | [0020](0020-descriptions-and-examples.md) | Descriptions and saved example responses | Accepted |
 | [0021](0021-local-workspaces.md) | Local workspaces | Accepted |
+| [0022](0022-update-check.md) | Checking for new versions | Accepted |
