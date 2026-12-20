@@ -43,6 +43,10 @@ macOS, Windows, and Linux.
 - **cURL** import and "Copy as cURL"; collection import and export (JSON).
 - **Document your API:** markdown descriptions for requests, folders, and
   collections (the Docs tab), and responses saved as examples.
+- **Workspaces:** separate places on one device (for example Work and
+  Personal), each with its own collections, environments, history, and tabs.
+- **Update check:** on demand in Settings → About, or once a day if you turn
+  it on.
 - **Bring your collections:** Postman (v2.1) and OpenAPI (3.0 / 3.1, YAML or
   JSON) import and export, under Settings → Import & export.
 - **Settings:** timeout, redirects, TLS verification, editor options, light
