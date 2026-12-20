@@ -10,12 +10,15 @@ use serde_json::Value;
 
 use crate::error::{AppError, ErrorCode};
 use crate::models::collection::normalize_description;
+use crate::models::http::ResponseHeader;
 use crate::models::request::RequestDraft;
 
 /// Value of the `format` header field.
 pub const FORMAT: &str = "banqeer.collection";
-/// The file format version this build reads and writes.
-pub const VERSION: u32 = 1;
+/// The file format version this build writes. Version 2 (ADR-0020) adds
+/// folder descriptions, request descriptions (in the draft), and saved
+/// examples; this build also reads version 1.
+pub const VERSION: u32 = 2;
 /// Deepest folder nesting a file may have (top-level folders are depth 1).
 pub const MAX_FOLDER_DEPTH: usize = 32;
 
@@ -55,6 +58,8 @@ pub struct FileCollection {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FileFolder {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub folders: Vec<FileFolder>,
     pub requests: Vec<FileRequest>,
 }
@@ -65,6 +70,24 @@ pub struct FileFolder {
 pub struct FileRequest {
     pub name: String,
     pub request: RequestDraft,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub examples: Vec<FileExample>,
+}
+
+/// A saved example response (ADR-0020); no ids or timestamps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FileExample {
+    pub name: String,
+    pub status_code: u16,
+    #[serde(default)]
+    pub status_text: Option<String>,
+    #[serde(default)]
+    pub headers: Vec<ResponseHeader>,
+    #[serde(default)]
+    pub content_type: Option<String>,
+    #[serde(default)]
+    pub body: String,
 }
 
 fn not_a_collection() -> AppError {
@@ -110,7 +133,7 @@ pub fn decode(bytes: &[u8]) -> Result<FileCollection, AppError> {
     }
     match value.get("version").and_then(Value::as_u64) {
         Some(version) if version > u64::from(VERSION) => return Err(newer_version()),
-        Some(version) if version == u64::from(VERSION) => {}
+        Some(1 | 2) => {}
         _ => return Err(not_a_collection()),
     }
     let file: CollectionFile = serde_json::from_value(value).map_err(|_| not_a_collection())?;
@@ -133,6 +156,15 @@ fn trimmed_name(name: &str) -> Result<String, AppError> {
 fn normalize_requests(requests: &mut [FileRequest]) -> Result<(), AppError> {
     for request in requests {
         request.name = trimmed_name(&request.name)?;
+        request.request.description = normalize_description(request.request.description.as_deref());
+        for example in &mut request.examples {
+            let name = example.name.trim();
+            example.name = if name.is_empty() {
+                "Example".to_owned()
+            } else {
+                name.to_owned()
+            };
+        }
     }
     Ok(())
 }
@@ -146,6 +178,7 @@ fn normalize_folders(folders: &mut [FileFolder], depth: usize) -> Result<(), App
     }
     for folder in folders {
         folder.name = trimmed_name(&folder.name)?;
+        folder.description = normalize_description(folder.description.as_deref());
         normalize_requests(&mut folder.requests)?;
         normalize_folders(&mut folder.folders, depth + 1)?;
     }

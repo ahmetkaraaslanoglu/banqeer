@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use sqlx::{SqliteConnection, SqlitePool};
 
-use crate::codecs::collection::{FileCollection, FileFolder, FileRequest};
+use crate::codecs::collection::{FileCollection, FileExample, FileFolder, FileRequest};
 use crate::db::collections::{
     FolderRow, RequestRow, collection_in, collection_not_found, encode, folder_from_row, new_id,
     request_from_row, trees_in,
@@ -42,9 +42,13 @@ pub async fn export_collection(pool: &SqlitePool, id: &str) -> Result<FileCollec
     .bind(id)
     .fetch_all(&mut *tx)
     .await?;
+    let examples = crate::db::examples::for_collection(&mut tx, id).await?;
     tx.commit().await?;
 
-    let mut parts = ExportParts::default();
+    let mut parts = ExportParts {
+        examples,
+        ..ExportParts::default()
+    };
     for row in folders {
         let folder = folder_from_row(row);
         parts
@@ -75,6 +79,7 @@ pub async fn export_collection(pool: &SqlitePool, id: &str) -> Result<FileCollec
 struct ExportParts {
     folders: HashMap<Option<String>, Vec<Folder>>,
     requests: HashMap<Option<String>, Vec<SavedRequest>>,
+    examples: HashMap<String, Vec<FileExample>>,
 }
 
 impl ExportParts {
@@ -85,6 +90,7 @@ impl ExportParts {
             .into_iter()
             .map(|folder| FileFolder {
                 name: folder.name,
+                description: folder.description,
                 requests: self.requests_in(Some(folder.id.clone())),
                 folders: self.folders_in(Some(folder.id)),
             })
@@ -97,6 +103,7 @@ impl ExportParts {
             .unwrap_or_default()
             .into_iter()
             .map(|request| FileRequest {
+                examples: self.examples.remove(&request.id).unwrap_or_default(),
                 name: request.name,
                 request: request.draft,
             })
@@ -146,8 +153,8 @@ pub async fn import_collection(
         for (index, folder) in folders.iter().enumerate() {
             let id = new_id();
             sqlx::query(concat!(
-                "INSERT INTO folders (id, collection_id, parent_folder_id, name, sort_order, ",
-                "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ",
+                "INSERT INTO folders (id, collection_id, parent_folder_id, name, description, ",
+                "sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ",
                 now_sql!(),
                 ", ",
                 now_sql!(),
@@ -157,6 +164,10 @@ pub async fn import_collection(
             .bind(&collection_id)
             .bind(folder_id.as_deref())
             .bind(normalize_name(&folder.name)?)
+            .bind(checked_description(
+                folder.description.as_deref(),
+                "description",
+            )?)
             .bind(sort_order(index))
             .execute(&mut *tx)
             .await?;
@@ -181,6 +192,7 @@ async fn insert_request(
     request: &FileRequest,
 ) -> Result<(), AppError> {
     let draft = &request.request;
+    let id = new_id();
     sqlx::query(concat!(
         "INSERT INTO requests (id, collection_id, folder_id, name, method, url, params_json, ",
         "headers_json, body_json, auth_json, description, sort_order, created_at, updated_at) ",
@@ -190,7 +202,7 @@ async fn insert_request(
         now_sql!(),
         ")"
     ))
-    .bind(new_id())
+    .bind(&id)
     .bind(collection_id)
     .bind(folder_id)
     .bind(normalize_name(&request.name)?)
@@ -207,6 +219,7 @@ async fn insert_request(
     .bind(sort_order(index))
     .execute(&mut *conn)
     .await?;
+    crate::db::examples::insert_file_examples(conn, &id, &request.examples).await?;
     Ok(())
 }
 

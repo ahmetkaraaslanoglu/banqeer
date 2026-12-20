@@ -1,6 +1,6 @@
 # 0037. Saved example responses
 
-- Status: In review
+- Status: Done
 - Assigned agent: senior-implementer (Rust + UI)
 - Related ADRs: 0020
 - Related docs: `docs/architecture/ipc-contracts.md#examples`,
@@ -35,7 +35,7 @@ Out of scope:
 - [x] Frontend tests: the blocker rules, saving from the response, the
       list (load, open, rename, delete), failures as notifications.
 - [x] Rust checks and `pnpm typecheck && pnpm lint && pnpm test` pass.
-- [ ] Manual check (user): send a saved request, "Save as example",
+- [x] Manual check (user): send a saved request, "Save as example",
       open it in the Docs tab, rename and delete it.
 
 ## Validation commands

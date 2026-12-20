@@ -278,7 +278,6 @@ fn counts_what_was_skipped() {
     assert_eq!(
         petstore().warnings,
         [
-            "1 description",
             "1 callback",
             "1 cookie parameter",
             "1 TRACE operation",
@@ -387,6 +386,7 @@ fn collection() -> FileCollection {
                 url: "https://status.example.com/health".into(),
                 ..RequestDraft::default()
             },
+            examples: Vec::new(),
         }],
         folders: vec![FileFolder {
             name: "Items".into(),
@@ -406,6 +406,7 @@ fn collection() -> FileCollection {
                         },
                         ..RequestDraft::default()
                     },
+                    examples: Vec::new(),
                 },
                 FileRequest {
                     name: "Same again".into(),
@@ -413,6 +414,7 @@ fn collection() -> FileCollection {
                         url: "{{baseUrl}}/items/:id".into(),
                         ..RequestDraft::default()
                     },
+                    examples: Vec::new(),
                 },
                 FileRequest {
                     name: "Create item".into(),
@@ -429,10 +431,12 @@ fn collection() -> FileCollection {
                         },
                         ..RequestDraft::default()
                     },
+                    examples: Vec::new(),
                 },
             ],
             folders: vec![FileFolder {
                 name: "Files".into(),
+                description: None,
                 folders: vec![],
                 requests: vec![FileRequest {
                     name: "Upload".into(),
@@ -459,8 +463,10 @@ fn collection() -> FileCollection {
                         },
                         ..RequestDraft::default()
                     },
+                    examples: Vec::new(),
                 }],
             }],
+            description: None,
         }],
     }
 }
@@ -576,4 +582,145 @@ fn lists_server_variables() {
             .collect::<Vec<_>>(),
         ["baseUrl"]
     );
+}
+
+#[test]
+fn reads_descriptions_and_response_examples() {
+    let decoded = petstore();
+    let list = find(&decoded.collection.folders[0].requests, "List pets");
+    assert_eq!(list.description.as_deref(), Some("Lists every pet."));
+
+    let document = json!({
+        "openapi": "3.0.3",
+        "info": { "title": "Docs" },
+        "tags": [{ "name": "users", "description": "  User endpoints " }],
+        "paths": { "/users/{id}": { "get": {
+            "tags": ["users"],
+            "summary": "Get user",
+            "responses": {
+                "200": {
+                    "description": "OK",
+                    "content": { "application/json": { "example": { "id": 1 } } }
+                },
+                "404": {
+                    "description": "Not found",
+                    "content": { "application/json": { "examples": {
+                        "missing": { "value": { "error": "missing" } },
+                        "gone": { "$ref": "#/components/examples/Gone" }
+                    } } }
+                },
+                "default": {
+                    "description": "Error",
+                    "content": { "application/json": { "example": {} } }
+                }
+            }
+        } } },
+        "components": { "examples": { "Gone": { "value": "gone" } } }
+    });
+    let decoded = decode(&serde_json::to_vec(&document).unwrap()).unwrap();
+    let users = &decoded.collection.folders[0];
+    assert_eq!(users.description.as_deref(), Some("User endpoints"));
+    let examples = &users.requests[0].examples;
+    let summary: Vec<(u16, &str, &str)> = examples
+        .iter()
+        .map(|example| {
+            (
+                example.status_code,
+                example.name.as_str(),
+                example.body.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            (200, "OK", "{\n  \"id\": 1\n}"),
+            (404, "gone", "gone"),
+            (404, "missing", "{\n  \"error\": \"missing\"\n}"),
+        ]
+    );
+    assert_eq!(
+        examples[0].content_type.as_deref(),
+        Some("application/json")
+    );
+    assert_eq!(examples[1].status_text.as_deref(), Some("Not found"));
+}
+
+#[test]
+fn exports_descriptions_and_examples_that_import_back() {
+    let mut shop = collection();
+    shop.folders[0].description = Some("Item endpoints".into());
+    let create = &mut shop.folders[0].requests[2];
+    create.request.description = Some("Creates an item.".into());
+    create.examples = vec![
+        FileExample {
+            name: "Created".into(),
+            status_code: 201,
+            status_text: Some("Created".into()),
+            headers: vec![],
+            content_type: Some("application/json; charset=utf-8".into()),
+            body: "{\"id\":7}".into(),
+        },
+        FileExample {
+            name: "Invalid".into(),
+            status_code: 422,
+            status_text: None,
+            headers: vec![],
+            content_type: Some("application/json".into()),
+            body: "{\"error\":\"name\"}".into(),
+        },
+        FileExample {
+            name: "Also invalid".into(),
+            status_code: 422,
+            status_text: None,
+            headers: vec![],
+            content_type: Some("application/json".into()),
+            body: "not json".into(),
+        },
+    ];
+    let encoded = encode(&shop, ExportFormat::Json, &values()).unwrap();
+    let document: Value = serde_json::from_slice(&encoded.bytes).unwrap();
+    assert_eq!(
+        document["tags"][0],
+        json!({ "name": "Items", "description": "Item endpoints" })
+    );
+    let post = &document["paths"]["/items"]["post"];
+    assert_eq!(post["description"], "Creates an item.");
+    assert_eq!(
+        post["responses"]["201"],
+        json!({
+            "description": "Created",
+            "content": { "application/json": { "example": { "id": 7 } } }
+        })
+    );
+    let invalid = &post["responses"]["422"]["content"]["application/json"]["examples"];
+    assert_eq!(invalid["Invalid"]["value"], json!({ "error": "name" }));
+    assert_eq!(invalid["Also invalid"]["value"], "not json");
+    // Requests without examples keep the placeholder response.
+    assert_eq!(
+        document["paths"]["/items/{id}"]["get"]["responses"],
+        json!({ "default": { "description": "Response" } })
+    );
+
+    let decoded = decode(&encoded.bytes).unwrap();
+    let items = &decoded.collection.folders[0];
+    assert_eq!(items.description.as_deref(), Some("Item endpoints"));
+    let create = find_request(&items.requests, "Create item");
+    assert_eq!(
+        create.request.description.as_deref(),
+        Some("Creates an item.")
+    );
+    let names: Vec<&str> = create
+        .examples
+        .iter()
+        .map(|example| example.name.as_str())
+        .collect();
+    assert_eq!(names, ["Created", "Also invalid", "Invalid"]);
+}
+
+fn find_request<'a>(requests: &'a [FileRequest], name: &str) -> &'a FileRequest {
+    requests
+        .iter()
+        .find(|request| request.name == name)
+        .unwrap_or_else(|| panic!("no request {name}"))
 }

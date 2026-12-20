@@ -2,7 +2,8 @@
 
 - Status: Accepted (Postman Collection v2.1 import / export added by
   [ADR-0018](0018-postman-import-export.md); OpenAPI 3 import / export by
-  [ADR-0019](0019-openapi-import-export.md))
+  [ADR-0019](0019-openapi-import-export.md); file format version 2 with
+  descriptions and examples by [ADR-0020](0020-descriptions-and-examples.md))
 - Date: 2026-11-27
 
 ## Context
