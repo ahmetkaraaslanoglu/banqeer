@@ -103,7 +103,7 @@ async fn returns_status_headers_and_text_body() {
     assert_eq!(response.size_bytes, 11);
     assert!(response.unresolved_variables.is_empty());
     assert!(!response.tls_verification_disabled);
-    let entry = db::history::get(&state.db, response.history_entry_id.as_deref().unwrap())
+    let entry = db::history::get(&state.db(), response.history_entry_id.as_deref().unwrap())
         .await
         .unwrap();
     assert_eq!(entry.status_code, Some(201));
@@ -136,7 +136,7 @@ async fn resolves_variables_from_the_environment() {
         .await;
     let (_cache, state) = test_state().await;
     let environment = db::environments::save(
-        &state.db,
+        &state.db(),
         &Environment {
             id: None,
             group_id: None,
@@ -527,7 +527,10 @@ async fn an_execution_id_in_flight_cannot_be_reused() {
 }
 
 async fn history_count(state: &AppState) -> usize {
-    db::history::list(&state.db, 200, None).await.unwrap().len()
+    db::history::list(&state.db(), 200, None)
+        .await
+        .unwrap()
+        .len()
 }
 
 #[tokio::test]
@@ -540,7 +543,7 @@ async fn history_keeps_the_unresolved_draft() {
         .await;
     let (_cache, state) = test_state().await;
     let environment = db::environments::save(
-        &state.db,
+        &state.db(),
         &Environment {
             id: None,
             group_id: None,
@@ -566,7 +569,7 @@ async fn history_keeps_the_unresolved_draft() {
     input.request_id = Some("not-saved".into());
 
     let response = execute(&state, input).await.unwrap();
-    let entry = db::history::get(&state.db, response.history_entry_id.as_deref().unwrap())
+    let entry = db::history::get(&state.db(), response.history_entry_id.as_deref().unwrap())
         .await
         .unwrap();
     assert_eq!(entry.request, request);
@@ -587,11 +590,11 @@ async fn network_failures_are_recorded() {
         .await
         .unwrap_err();
 
-    let entries = db::history::list(&state.db, 10, None).await.unwrap();
+    let entries = db::history::list(&state.db(), 10, None).await.unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].error_code.as_deref(), Some("network"));
     assert_eq!(entries[0].status_code, None);
-    let entry = db::history::get(&state.db, &entries[0].id).await.unwrap();
+    let entry = db::history::get(&state.db(), &entries[0].id).await.unwrap();
     assert_eq!(
         entry.error_message.as_deref(),
         Some("Could not connect to the server.")
@@ -630,7 +633,7 @@ async fn a_history_failure_does_not_fail_the_request() {
         .await;
     let (_cache, state) = test_state().await;
     sqlx::query("DROP TABLE history_entries")
-        .execute(&state.db)
+        .execute(&state.db())
         .await
         .unwrap();
 
@@ -649,7 +652,7 @@ async fn the_history_limit_is_honored_and_zero_records_nothing() {
         .await;
     let (_cache, state) = test_state().await;
 
-    db::settings::update_data(&state.db, &DataSettings { history_limit: 0 })
+    db::settings::update_data(&state.db(), &DataSettings { history_limit: 0 })
         .await
         .unwrap();
     let response = execute(&state, input(get(server.uri()))).await.unwrap();
@@ -657,7 +660,7 @@ async fn the_history_limit_is_honored_and_zero_records_nothing() {
     assert_eq!(response.history_entry_id, None);
     assert_eq!(history_count(&state).await, 0);
 
-    db::settings::update_data(&state.db, &DataSettings { history_limit: 100 })
+    db::settings::update_data(&state.db(), &DataSettings { history_limit: 100 })
         .await
         .unwrap();
     let response = execute(&state, input(get(server.uri()))).await.unwrap();

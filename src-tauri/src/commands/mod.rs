@@ -11,3 +11,4 @@ pub mod import_export;
 pub mod response;
 pub mod settings;
 pub mod tabs;
+pub mod workspaces;

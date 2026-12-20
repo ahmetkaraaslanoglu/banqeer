@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  Briefcase,
   Code,
   Database,
   Info,
@@ -16,6 +17,7 @@ const ICONS: Record<SettingsPageId, LucideIcon> = {
   general: SlidersHorizontal,
   editor: Code,
   appearance: Palette,
+  workspaces: Briefcase,
   data: Database,
   "import-export": ArrowLeftRight,
   shortcuts: Keyboard,

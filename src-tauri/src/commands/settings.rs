@@ -31,7 +31,7 @@ pub async fn settings_update(
 /// `ui_settings_get`: the stored interface settings, or the defaults.
 #[tauri::command]
 pub async fn ui_settings_get(state: State<'_, AppState>) -> Result<UiSettings, AppError> {
-    db::settings::get_ui(&state.db).await
+    db::settings::get_ui(&state.settings_db).await
 }
 
 /// `ui_settings_update`: persist, then apply the theme to the main window.
@@ -42,7 +42,7 @@ pub async fn ui_settings_update(
     state: State<'_, AppState>,
     settings: UiSettings,
 ) -> Result<UiSettings, AppError> {
-    db::settings::update_ui(&state.db, &settings).await?;
+    db::settings::update_ui(&state.settings_db, &settings).await?;
     apply_window_theme(&app, settings.theme);
     Ok(settings)
 }

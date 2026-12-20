@@ -43,7 +43,7 @@ pub async fn curl_export(
     resolve_variables: bool,
 ) -> Result<String, AppError> {
     export_curl(
-        &state.db,
+        &state.db(),
         &request,
         environment_id.as_deref(),
         resolve_variables,
@@ -75,7 +75,7 @@ pub async fn collection_export(
     collection_id: String,
     file_path: String,
 ) -> Result<(), AppError> {
-    export_collection_file(&state.db, &collection_id, PathBuf::from(file_path)).await
+    export_collection_file(&state.db(), &collection_id, PathBuf::from(file_path)).await
 }
 
 /// `collection_import`: reads `filePath` into a new collection.
@@ -84,7 +84,7 @@ pub async fn collection_import(
     state: State<'_, AppState>,
     file_path: String,
 ) -> Result<CollectionTree, AppError> {
-    import_collection_file(&state.db, PathBuf::from(file_path)).await
+    import_collection_file(&state.db(), PathBuf::from(file_path)).await
 }
 
 fn invalid_path() -> AppError {
@@ -152,7 +152,7 @@ pub async fn postman_export(
     collection_id: String,
     file_path: String,
 ) -> Result<(), AppError> {
-    export_postman_file(&state.db, &collection_id, PathBuf::from(file_path)).await
+    export_postman_file(&state.db(), &collection_id, PathBuf::from(file_path)).await
 }
 
 /// `postman_import`: reads a Postman collection at `filePath` into a new
@@ -162,7 +162,7 @@ pub async fn postman_import(
     state: State<'_, AppState>,
     file_path: String,
 ) -> Result<PostmanImport, AppError> {
-    import_postman_file(&state.db, PathBuf::from(file_path)).await
+    import_postman_file(&state.db(), PathBuf::from(file_path)).await
 }
 
 /// The logic of `postman_export`, testable without Tauri.
@@ -203,7 +203,7 @@ pub async fn openapi_import(
     state: State<'_, AppState>,
     file_path: String,
 ) -> Result<OpenApiImport, AppError> {
-    import_openapi_file(&state.db, PathBuf::from(file_path)).await
+    import_openapi_file(&state.db(), PathBuf::from(file_path)).await
 }
 
 /// `openapi_export`: writes collection `collectionId` to `filePath` as an
@@ -214,7 +214,7 @@ pub async fn openapi_export(
     collection_id: String,
     file_path: String,
 ) -> Result<OpenApiExport, AppError> {
-    export_openapi_file(&state.db, &collection_id, PathBuf::from(file_path)).await
+    export_openapi_file(&state.db(), &collection_id, PathBuf::from(file_path)).await
 }
 
 /// `name`, or `name 2`, `name 3`, … if an ungrouped environment has it.

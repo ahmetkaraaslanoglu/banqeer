@@ -196,6 +196,33 @@ repository, its issues, or the license file) in the default browser from
 Rust. The webview names a page, never a URL, so it cannot open other
 addresses; a failure is an `io` error.
 
+### Workspaces
+Local workspaces (ADR-0021, task 0040). Every command returns the whole list.
+
+| Command | Input | Output |
+| --- | --- | --- |
+| `workspace_list` | none | `WorkspaceList` |
+| `workspace_create` | `{ name }` | `WorkspaceList` |
+| `workspace_rename` | `{ id, name }` | `WorkspaceList` |
+| `workspace_delete` | `{ id }` | `WorkspaceList` |
+| `workspace_switch` | `{ id }` | `WorkspaceList` |
+
+```ts
+type Workspace = { id: string; name: string; isDefault: boolean; createdAt: string };
+type WorkspaceList = { activeId: string; workspaces: Workspace[] };
+```
+
+Names are trimmed, required, at most 64 characters, and unique ignoring case
+(`validation`, field `name`). `workspace_create` makes the new workspace
+active. `workspace_delete` refuses Default (`validation`, field `id`) and
+switches to Default first when the active one is deleted; its file is
+deleted. `workspace_switch` cancels running requests, opens (and migrates)
+the workspace's database, and remembers it. Unknown id → `not_found`. Every
+other data command acts on the active workspace; settings commands always
+use `banqeer.db` (shared). Rust: `state.rs`, `workspaces.rs`,
+`commands/workspaces.rs`, `models/workspace.rs`; frontend:
+`lib/ipc/commands/workspaces.ts`, `schemas/workspace.ts`.
+
 ### Examples
 Saved example responses of a request (ADR-0020, task 0037).
 

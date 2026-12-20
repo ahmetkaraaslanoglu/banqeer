@@ -125,7 +125,7 @@ pub async fn execute_with_limit(
     };
 
     let variables =
-        db::environments::load_variables(&state.db, input.environment_id.as_deref()).await?;
+        db::environments::load_variables(&state.db(), input.environment_id.as_deref()).await?;
     let resolved = resolve_draft(&input.request, &variables);
     let (settings, client) = state.http.snapshot()?;
     let request = build::build_request(&client, &resolved.value, settings.timeout_ms).await?;
@@ -247,14 +247,14 @@ async fn record_history(
         outcome,
     };
     // The limit is read per execution; 0 records nothing (ADR-0016).
-    let limit = match db::settings::get_data(&state.db).await {
+    let limit = match db::settings::get_data(&state.settings_db).await {
         Ok(settings) => settings.history_limit,
         Err(_) => crate::models::settings::DEFAULT_HISTORY_LIMIT,
     };
     if limit == 0 {
         return None;
     }
-    match db::history::insert_with_limit(&state.db, &entry, i64::from(limit)).await {
+    match db::history::insert_with_limit(&state.db(), &entry, i64::from(limit)).await {
         Ok(id) => Some(id),
         Err(_) => {
             log::warn!("history: could not record an execution");
