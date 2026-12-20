@@ -196,6 +196,33 @@ repository, its issues, or the license file) in the default browser from
 Rust. The webview names a page, never a URL, so it cannot open other
 addresses; a failure is an `io` error.
 
+### Examples
+Saved example responses of a request (ADR-0020, task 0037).
+
+| Command | Input | Output |
+| --- | --- | --- |
+| `example_list` | `{ requestId }` | `RequestExample[]` |
+| `example_create` | `{ input: ExampleInput }` | `RequestExample` |
+| `example_rename` | `{ id, name }` | `RequestExample` |
+| `example_delete` | `{ id }` | `void` |
+
+```ts
+type RequestExample = { id: string; requestId: string; name: string;
+                        statusCode: number; statusText: string | null;
+                        headers: ResponseHeader[]; contentType: string | null;
+                        body: string;            // ≤ 1 MiB text
+                        sortOrder: number; createdAt: string; updatedAt: string };
+type ExampleInput = Omit<RequestExample, "id" | "sortOrder" | "createdAt" | "updatedAt">;
+```
+
+`example_create` places the example last; an unknown request → `not_found`,
+a blank name → `validation` (`name`), a body over 1 MiB → `validation`
+(`body`). An unknown request lists no examples. Deleting a request deletes
+its examples; duplicating a request, folder, or collection copies them.
+Rename / delete of an unknown example → `not_found`. Rust:
+`commands/examples.rs`, `db/examples.rs`, `models/example.rs`; frontend:
+`lib/ipc/commands/examples.ts`, `schemas/example.ts`.
+
 ### HTTP
 | Command | Input | Output |
 | --- | --- | --- |

@@ -254,6 +254,9 @@ tree above:
   `components/markdown/` (`markdown-field.tsx`, `markdown-view.tsx`), and
   `features/collections/description-dialog.tsx`, and `src-tauri/src/app_dirs.rs`
   (development builds use `<identifier>.dev` folders).
+  Task 0037 added `features/examples/` (store, `Save as example` button,
+  examples list and viewer), `db/examples.rs`, `commands/examples.rs`, and
+  `models/example.rs`.
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

@@ -66,7 +66,7 @@ function DescriptionContent({ item, onDone }: { item: TreeItem; onDone: () => vo
   };
 
   return (
-    <DialogContent className="flex h-[min(80vh,560px)] max-w-2xl flex-col">
+    <DialogContent className="flex h-[min(80vh,560px)] flex-col sm:max-w-2xl">
       <DialogTitle>Description of {item.name}</DialogTitle>
       <DialogDescription>
         Explain what this {item.kind} is for. Markdown is supported.

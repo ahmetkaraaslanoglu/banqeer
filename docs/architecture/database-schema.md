@@ -96,7 +96,8 @@ Index: `(collection_id, folder_id, sort_order)`.
 or reorder. Collections are small enough that this is cheap and simple.
 
 ### request_examples
-Added by migration `0002` (ADR-0020); used from task 0037.
+Added by migration `0002` (ADR-0020), used by task 0037. Duplicating a
+request copies its examples.
 
 | Column | Type | Notes |
 | --- | --- | --- |

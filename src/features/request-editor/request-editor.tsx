@@ -2,6 +2,7 @@ import { Tabs } from "radix-ui";
 import { useState } from "react";
 
 import { MarkdownField, type MarkdownMode } from "@/components/markdown/markdown-field";
+import { ExamplesList } from "@/features/examples/examples-list";
 import { useTabsStore, type Tab } from "@/features/tabs/store";
 import type { RequestDraft } from "@/lib/ipc/schemas/request";
 import { cn } from "@/lib/utils";
@@ -115,7 +116,7 @@ export function RequestEditor({ tab }: { tab: Tab }) {
           }}
         />
       </Tabs.Content>
-      <Tabs.Content value="docs" className="flex min-h-0 flex-1 flex-col p-3 outline-none">
+      <Tabs.Content value="docs" className="flex min-h-0 flex-1 flex-col gap-3 p-3 outline-none">
         <MarkdownField
           label="Request description"
           placeholder="Describe what this request does, its parameters, and what it returns. Markdown is supported."
@@ -129,6 +130,7 @@ export function RequestEditor({ tab }: { tab: Tab }) {
             updateDraft(tab.id, { ...draft, description: text === "" ? undefined : text });
           }}
         />
+        <ExamplesList requestId={tab.requestId} />
       </Tabs.Content>
     </Tabs.Root>
   );
