@@ -278,8 +278,6 @@ fn counts_what_was_skipped() {
         [
             "2 scripts",
             "1 collection variable",
-            "2 saved example responses",
-            "1 description",
             "1 GraphQL body",
             "1 request with an unsupported method (sent as GET)",
             "1 request with unsupported auth (oauth2)",
@@ -378,6 +376,7 @@ fn banqeer_collection() -> FileCollection {
             name: "Folder".into(),
             folders: vec![FileFolder {
                 name: "Inner".into(),
+                description: None,
                 folders: vec![],
                 requests: vec![FileRequest {
                     name: "Upload".into(),
@@ -400,6 +399,7 @@ fn banqeer_collection() -> FileCollection {
                         },
                         ..RequestDraft::default()
                     },
+                    examples: Vec::new(),
                 }],
             }],
             requests: vec![FileRequest {
@@ -417,7 +417,9 @@ fn banqeer_collection() -> FileCollection {
                     },
                     ..RequestDraft::default()
                 },
+                examples: Vec::new(),
             }],
+            description: None,
         }],
         requests: vec![
             FileRequest {
@@ -432,6 +434,7 @@ fn banqeer_collection() -> FileCollection {
                     },
                     ..RequestDraft::default()
                 },
+                examples: Vec::new(),
             },
             FileRequest {
                 name: "Create".into(),
@@ -447,6 +450,7 @@ fn banqeer_collection() -> FileCollection {
                     },
                     ..RequestDraft::default()
                 },
+                examples: Vec::new(),
             },
             FileRequest {
                 name: "Text".into(),
@@ -459,6 +463,7 @@ fn banqeer_collection() -> FileCollection {
                     },
                     ..RequestDraft::default()
                 },
+                examples: Vec::new(),
             },
             FileRequest {
                 name: "Binary".into(),
@@ -470,6 +475,7 @@ fn banqeer_collection() -> FileCollection {
                     },
                     ..RequestDraft::default()
                 },
+                examples: Vec::new(),
             },
         ],
     }
@@ -519,4 +525,70 @@ fn export_adds_a_content_type_header_for_unmapped_raw_types() {
     let request = &value["item"][3]["request"];
     assert_eq!(request["header"][0]["key"], "Content-Type");
     assert_eq!(request["header"][0]["value"], "text/csv");
+}
+
+#[test]
+fn reads_descriptions_and_saved_responses() {
+    let decoded = decode_value(&sample()).unwrap();
+    let users = &decoded.collection.folders[0];
+    assert_eq!(users.description.as_deref(), Some("User endpoints"));
+    let names: Vec<&str> = users.requests[0]
+        .examples
+        .iter()
+        .map(|example| example.name.as_str())
+        .collect();
+    assert_eq!(names, ["OK", "Empty"]);
+
+    let with_response = decode_value(&json!({
+        "info": { "name": "R" },
+        "item": [{
+            "name": "Get",
+            "request": { "method": "GET", "url": "https://x", "description": { "content": "Gets x." } },
+            "response": [{
+                "name": "Not found",
+                "status": "Not Found",
+                "code": 404,
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": "{\"error\":true}"
+            }]
+        }]
+    }))
+    .unwrap();
+    let request = &with_response.collection.requests[0];
+    assert_eq!(request.request.description.as_deref(), Some("Gets x."));
+    let example = &request.examples[0];
+    assert_eq!(example.status_code, 404);
+    assert_eq!(example.status_text.as_deref(), Some("Not Found"));
+    assert_eq!(example.content_type.as_deref(), Some("application/json"));
+    assert_eq!(example.body, "{\"error\":true}");
+}
+
+#[test]
+fn export_round_trips_descriptions_and_examples() {
+    let mut collection = banqeer_collection();
+    collection.folders[0].description = Some("Folder docs".into());
+    collection.requests[0].request.description = Some("Lists items.".into());
+    collection.requests[0].examples = vec![FileExample {
+        name: "200 OK".into(),
+        status_code: 200,
+        status_text: Some("OK".into()),
+        headers: vec![ResponseHeader {
+            key: "Content-Type".into(),
+            value: "application/json".into(),
+        }],
+        content_type: Some("application/json".into()),
+        body: "[]".into(),
+    }];
+    let bytes = encode(&collection).unwrap();
+    let value: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(value["item"][0]["description"], "Folder docs");
+    assert_eq!(value["item"][1]["request"]["description"], "Lists items.");
+    assert_eq!(value["item"][1]["response"][0]["code"], 200);
+    assert_eq!(
+        value["item"][1]["response"][0]["_postman_previewlanguage"],
+        "json"
+    );
+    let decoded = decode(&bytes).unwrap();
+    assert_eq!(decoded.collection, collection);
+    assert!(decoded.warnings.is_empty());
 }

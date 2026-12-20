@@ -20,6 +20,7 @@ import { usePointerDrag, type Point } from "@/features/drag/use-pointer-drag";
 
 import { CollectionsAddMenu } from "./collections-add-menu";
 import { DeleteDialog } from "./delete-dialog";
+import { DescriptionDialog } from "./description-dialog";
 import { itemActions } from "./item-actions";
 import { RowContextMenu, RowMenuButton, type MenuEntry } from "./item-menu";
 import { MoveDialog } from "./move-dialog";
@@ -96,6 +97,7 @@ export function CollectionTree() {
       </DragPreview>
       <DeleteDialog />
       <MoveDialog />
+      <DescriptionDialog />
       <ExportCollectionDialog />
     </div>
   );
@@ -196,6 +198,9 @@ function commonEntries(item: TreeItem, movable: boolean): MenuEntry[] {
   const tree = useTreeState.getState();
   return [
     { label: "Rename", onSelect: () => tree.setRenaming(item.id) },
+    ...(item.kind === "request"
+      ? []
+      : [{ label: "Edit description…", onSelect: () => tree.setDescribing(item) }]),
     { label: "Duplicate", onSelect: () => void itemActions.duplicate(item) },
     ...(movable ? [{ label: "Move to…", onSelect: () => tree.setMoving(item) }] : []),
     { label: "Delete", onSelect: () => tree.setDeleting(item), destructive: true },

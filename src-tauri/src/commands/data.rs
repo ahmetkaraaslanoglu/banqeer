@@ -2,7 +2,7 @@
 //! `data_location`, `data_reveal`, `data_reset`.
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 use crate::db;
 use crate::error::{AppError, ErrorCode};
@@ -38,8 +38,7 @@ pub async fn data_settings_update(
 }
 
 fn data_dir(app: &AppHandle) -> Result<std::path::PathBuf, AppError> {
-    app.path()
-        .app_data_dir()
+    crate::app_dirs::data_dir(app)
         .map_err(|_| AppError::new(ErrorCode::Io, "The data folder could not be found."))
 }
 

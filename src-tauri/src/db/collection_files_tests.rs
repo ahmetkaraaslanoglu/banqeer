@@ -26,6 +26,7 @@ fn draft(url: &str) -> RequestDraft {
         auth: Auth::Bearer {
             token: "{{token}}".into(),
         },
+        description: None,
     }
 }
 
@@ -168,4 +169,70 @@ async fn a_failing_import_writes_nothing() {
         .await
         .unwrap();
     assert_eq!((requests, folders), (0, 0));
+}
+
+#[tokio::test]
+async fn descriptions_and_examples_survive_export_and_import() {
+    let pool = test_pool().await;
+    let collection = create_collection(&pool, "API", Some("About the API"))
+        .await
+        .unwrap();
+    let folder = create_folder(&pool, &collection.id, None, "Users")
+        .await
+        .unwrap();
+    crate::db::collections::set_folder_description(&pool, &folder.id, Some("User endpoints"))
+        .await
+        .unwrap();
+    let mut draft = draft("https://example.com/users");
+    draft.description = Some("Lists users.".into());
+    let request = save_request(
+        &pool,
+        &SaveRequestInput {
+            id: None,
+            collection_id: collection.id.clone(),
+            folder_id: Some(folder.id.clone()),
+            name: "List".into(),
+            draft,
+        },
+    )
+    .await
+    .unwrap();
+    crate::db::examples::create(
+        &pool,
+        &crate::models::example::ExampleInput {
+            request_id: request.id.clone(),
+            name: "200 OK".into(),
+            status_code: 200,
+            status_text: Some("OK".into()),
+            headers: vec![],
+            content_type: Some("application/json".into()),
+            body: "[]".into(),
+        },
+    )
+    .await
+    .unwrap();
+
+    let file = export_collection(&pool, &collection.id).await.unwrap();
+    let users = &file.folders[0];
+    assert_eq!(users.description.as_deref(), Some("User endpoints"));
+    assert_eq!(
+        users.requests[0].request.description.as_deref(),
+        Some("Lists users.")
+    );
+    assert_eq!(users.requests[0].examples[0].name, "200 OK");
+
+    let imported = import_collection(&pool, &file).await.unwrap();
+    assert_eq!(
+        imported.folders[0].description.as_deref(),
+        Some("User endpoints")
+    );
+    let copy_id = &imported.folders[0].requests[0].id;
+    let copy = crate::db::collections::get_request(&pool, copy_id)
+        .await
+        .unwrap();
+    assert_eq!(copy.draft.description.as_deref(), Some("Lists users."));
+    let examples = crate::db::examples::list(&pool, copy_id).await.unwrap();
+    assert_eq!(examples.len(), 1);
+    assert_eq!(examples[0].body, "[]");
+    assert_eq!(export_collection(&pool, &imported.id).await.unwrap(), file);
 }

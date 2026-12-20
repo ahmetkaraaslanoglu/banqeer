@@ -4,6 +4,7 @@ pub mod app;
 pub mod collection;
 pub mod curl;
 pub mod environment;
+pub mod example;
 pub mod history;
 pub mod http;
 pub mod openapi;

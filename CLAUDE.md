@@ -5,12 +5,13 @@ It is an independent, MIT-licensed open-source project.
 
 ## Current phase
 
-Released: **v1.0.0** (the MVP, tasks 0001–0031) and **v1.1.0** (Postman
-and OpenAPI import / export on Settings → Import & export, kept low-key;
-tasks 0033–0035, ADRs 0017–0019). Next: request descriptions and saved
-example responses (v1.2.0, the first additive migration `0002`), then
-publishing docs through banqeer cloud (a separate, private project;
-ADR-0017). Each needs the user's go-ahead and an ADR or task first.
+Released: **v1.0.0** (the MVP, tasks 0001–0031), **v1.1.0** (Postman and
+OpenAPI import / export on Settings → Import & export, kept low-key; tasks
+0033–0035, ADRs 0017–0019), and **v1.2.0** (descriptions, the Docs tab, and
+saved example responses, carried by every import / export; migration `0002`;
+tasks 0036–0039, ADR-0020). Next: publishing docs through banqeer cloud (a
+separate, private project; ADR-0017), which needs the user's go-ahead and
+its own ADRs first.
 
 - Branches: `task/NNNN-*` from `development`; `main` holds released
   versions only. Releases: `README.md` → Development → Releasing.

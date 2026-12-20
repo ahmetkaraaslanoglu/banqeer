@@ -10,9 +10,12 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
-use crate::codecs::collection::{FileCollection, FileFolder, FileRequest, MAX_FOLDER_DEPTH};
+use crate::codecs::collection::{
+    FileCollection, FileExample, FileFolder, FileRequest, MAX_FOLDER_DEPTH,
+};
 use crate::error::{AppError, ErrorCode};
 use crate::models::collection::normalize_description;
+use crate::models::http::ResponseHeader;
 use crate::models::request::{
     ApiKeyLocation, Auth, HttpMethod, KeyValue, MultipartPart, RequestBody, RequestDraft,
 };
@@ -51,8 +54,6 @@ pub struct PostmanDecoded {
 struct Skipped {
     scripts: usize,
     variables: usize,
-    examples: usize,
-    descriptions: usize,
     graphql: usize,
     methods: usize,
     /// Unsupported auth type → number of requests that used it.
@@ -75,16 +76,6 @@ impl Skipped {
                 "collection variable",
                 "collection variables",
             ));
-        }
-        if self.examples > 0 {
-            notes.push(plural(
-                self.examples,
-                "saved example response",
-                "saved example responses",
-            ));
-        }
-        if self.descriptions > 0 {
-            notes.push(plural(self.descriptions, "description", "descriptions"));
         }
         if self.graphql > 0 {
             notes.push(plural(self.graphql, "GraphQL body", "GraphQL bodies"));
@@ -190,9 +181,6 @@ fn read_items(
             if depth > MAX_FOLDER_DEPTH {
                 return Err(too_deep());
             }
-            if description_text(item.get("description")).is_some() {
-                skipped.descriptions += 1;
-            }
             let auth = match item_auth(item.get("auth"), skipped) {
                 ItemAuth::Inherit => inherited.clone(),
                 ItemAuth::Set(auth) => auth,
@@ -202,15 +190,20 @@ fn read_items(
                 name: item_name(item, "Folder"),
                 folders: sub_folders,
                 requests: sub_requests,
+                description: description_text(item.get("description")),
             });
         } else if let Some(request) = item.get("request") {
-            skipped.examples += item
-                .get("response")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len);
             requests.push(FileRequest {
                 name: item_name(item, "Request"),
                 request: read_request(request, inherited, skipped),
+                examples: item
+                    .get("response")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_object)
+                    .map(read_response)
+                    .collect(),
             });
         }
     }
@@ -272,9 +265,7 @@ fn read_request(value: &Value, inherited: &Auth, skipped: &mut Skipped) -> Reque
             ..RequestDraft::default()
         };
     };
-    if description_text(request.get("description")).is_some() {
-        skipped.descriptions += 1;
-    }
+    let description = description_text(request.get("description"));
 
     let method = match request.get("method").and_then(Value::as_str) {
         None => HttpMethod::Get,
@@ -301,6 +292,40 @@ fn read_request(value: &Value, inherited: &Auth, skipped: &mut Skipped) -> Reque
         headers,
         body,
         auth,
+        description,
+    }
+}
+
+/// A saved Postman response as an example.
+fn read_response(response: &Map<String, Value>) -> FileExample {
+    let headers: Vec<ResponseHeader> = key_values(response.get("header"))
+        .into_iter()
+        .map(|row| ResponseHeader {
+            key: row.key,
+            value: row.value,
+        })
+        .collect();
+    let content_type = headers
+        .iter()
+        .find(|header| header.key.eq_ignore_ascii_case("content-type"))
+        .map(|header| header.value.clone());
+    let status_text = response
+        .get("status")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned);
+    FileExample {
+        name: item_name(response, "Example"),
+        status_code: response
+            .get("code")
+            .and_then(Value::as_u64)
+            .and_then(|code| u16::try_from(code).ok())
+            .unwrap_or(200),
+        status_text,
+        headers,
+        content_type,
+        body: text_of(response.get("body")),
     }
 }
 
@@ -732,17 +757,51 @@ fn write_request(request: &FileRequest) -> Value {
     out.insert("url".into(), Value::Object(url));
     out.insert("auth".into(), write_auth(&draft.auth));
 
-    json!({ "name": request.name, "request": Value::Object(out) })
+    if let Some(description) = &draft.description {
+        out.insert("description".into(), json!(description));
+    }
+    let mut item = json!({ "name": request.name, "request": Value::Object(out) });
+    if !request.examples.is_empty() {
+        item["response"] = Value::Array(request.examples.iter().map(write_response).collect());
+    }
+    item
+}
+
+/// An example as a saved Postman response.
+fn write_response(example: &FileExample) -> Value {
+    let json = example
+        .content_type
+        .as_deref()
+        .is_some_and(|content_type| content_type.contains("json"));
+    let mut response = json!({
+        "name": example.name,
+        "status": example.status_text.clone().unwrap_or_default(),
+        "code": example.status_code,
+        "header": example
+            .headers
+            .iter()
+            .map(|header| json!({ "key": header.key, "value": header.value }))
+            .collect::<Vec<_>>(),
+        "body": example.body,
+    });
+    if json {
+        response["_postman_previewlanguage"] = json!("json");
+    }
+    response
 }
 
 fn write_items(folders: &[FileFolder], requests: &[FileRequest]) -> Vec<Value> {
     folders
         .iter()
         .map(|folder| {
-            json!({
+            let mut item = json!({
                 "name": folder.name,
                 "item": write_items(&folder.folders, &folder.requests),
-            })
+            });
+            if let Some(description) = &folder.description {
+                item["description"] = json!(description);
+            }
+            item
         })
         .chain(requests.iter().map(write_request))
         .collect()

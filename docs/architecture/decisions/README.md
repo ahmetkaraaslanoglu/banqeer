@@ -55,3 +55,4 @@ What becomes easier or harder. Follow-up work.
 | [0017](0017-local-first-with-optional-cloud.md) | Local-first with optional cloud features | Accepted |
 | [0018](0018-postman-import-export.md) | Postman collection import and export | Accepted |
 | [0019](0019-openapi-import-export.md) | OpenAPI import and export | Accepted |
+| [0020](0020-descriptions-and-examples.md) | Descriptions and saved example responses | Accepted |

@@ -273,6 +273,7 @@ pub fn resolve_draft(draft: &RequestDraft, vars: &Variables) -> Resolution<Reque
             headers,
             body,
             auth,
+            description: draft.description.clone(),
         },
         unresolved: unresolved.names,
     }
@@ -456,6 +457,7 @@ mod tests {
             headers: vec![kv("{{hk}}", "{{hv}}", true)],
             body,
             auth,
+            description: None,
         }
     }
 

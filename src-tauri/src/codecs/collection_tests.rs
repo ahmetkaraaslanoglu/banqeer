@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::error::ErrorCode;
+use crate::models::http::ResponseHeader;
 use crate::models::request::{Auth, HttpMethod, RequestBody};
 
 const EXAMPLE: &str = include_str!("../../../fixtures/collections/example.banqeer.json");
@@ -14,6 +15,7 @@ fn draft(url: &str) -> RequestDraft {
         headers: vec![],
         body: RequestBody::None {},
         auth: Auth::None {},
+        description: None,
     }
 }
 
@@ -21,6 +23,7 @@ fn request(name: &str) -> FileRequest {
     FileRequest {
         name: name.to_owned(),
         request: draft("https://example.com"),
+        examples: Vec::new(),
     }
 }
 
@@ -47,6 +50,7 @@ fn nested(depth: usize) -> Vec<FileFolder> {
             name: format!("Level {level}"),
             folders,
             requests,
+            description: None,
         }];
         requests = vec![];
     }
@@ -66,7 +70,7 @@ fn collection(folders: Vec<FileFolder>) -> FileCollection {
 fn encode_writes_header_in_order_pretty_with_newline() {
     let bytes = encode(&CollectionFile::new(collection(vec![]))).unwrap();
     let text = String::from_utf8(bytes).unwrap();
-    assert!(text.starts_with("{\n  \"format\": \"banqeer.collection\",\n  \"version\": 1,\n"));
+    assert!(text.starts_with("{\n  \"format\": \"banqeer.collection\",\n  \"version\": 2,\n"));
     assert!(text.ends_with("}\n"));
     let value: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(value["collection"]["description"], Value::Null);
@@ -85,7 +89,55 @@ fn decodes_the_example_file_and_round_trips() {
     assert_eq!(collection.requests.len(), 5);
     let encoded = encode(&CollectionFile::new(collection)).unwrap();
     let again: Value = serde_json::from_slice(&encoded).unwrap();
-    assert_eq!(again, file_value());
+    // A version 1 file reads back unchanged, written as version 2.
+    let mut expected = file_value();
+    expected["version"] = json!(2);
+    assert_eq!(again, expected);
+}
+
+#[test]
+fn version_2_carries_descriptions_and_examples() {
+    let mut file = collection(nested(1));
+    file.folders[0].description = Some("  Folder docs ".into());
+    let request = &mut file.folders[0].requests[0];
+    request.request.description = Some("Request docs".into());
+    request.examples = vec![FileExample {
+        name: "  ".into(),
+        status_code: 404,
+        status_text: Some("Not Found".into()),
+        headers: vec![ResponseHeader {
+            key: "content-type".into(),
+            value: "application/json".into(),
+        }],
+        content_type: Some("application/json".into()),
+        body: "{}".into(),
+    }];
+    let bytes = encode(&CollectionFile::new(file)).unwrap();
+    let value: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(value["version"], 2);
+    let written = &value["collection"]["folders"][0];
+    assert_eq!(written["description"], "  Folder docs ");
+    assert_eq!(
+        written["requests"][0]["request"]["description"],
+        "Request docs"
+    );
+    assert_eq!(written["requests"][0]["examples"][0]["statusCode"], 404);
+    // Empty parts are left out, so files without docs keep their v1 shape.
+    assert!(value["collection"]["requests"][0].get("examples").is_none());
+    assert!(
+        value["collection"]["requests"][0]["request"]
+            .get("description")
+            .is_none()
+    );
+
+    let decoded = decode(&bytes).unwrap();
+    assert_eq!(
+        decoded.folders[0].description.as_deref(),
+        Some("Folder docs")
+    );
+    let example = &decoded.folders[0].requests[0].examples[0];
+    assert_eq!(example.name, "Example");
+    assert_eq!(example.status_code, 404);
 }
 
 #[test]
@@ -153,7 +205,7 @@ fn checks_the_version() {
     assert_parse(decode_value(&value), message);
 
     let mut value = file_value();
-    value["version"] = json!(2);
+    value["version"] = json!(3);
     value["collection"]["futureField"] = json!({ "anything": true });
     assert_parse(
         decode_value(&value),

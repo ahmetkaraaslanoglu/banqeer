@@ -1,5 +1,6 @@
 //! banqeer native core: Tauri builder, plugins, startup, command registration.
 
+pub mod app_dirs;
 pub mod codecs;
 pub mod commands;
 pub mod db;
@@ -34,9 +35,8 @@ pub fn run() {
         .on_menu_event(|app, event| menu::handle(app, &event))
         .setup(|app| {
             log::info!("startup: begin");
-            let paths = app.path();
-            let data_dir = paths.app_data_dir()?;
-            let cache_dir = paths.app_cache_dir()?;
+            let data_dir = app_dirs::data_dir(app.handle())?;
+            let cache_dir = app_dirs::cache_dir(app.handle())?;
             let state =
                 tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
             // Set the window theme before the webview loads its page, so the
@@ -62,6 +62,11 @@ pub fn run() {
             commands::collections::collection_duplicate,
             commands::collections::folder_create,
             commands::collections::folder_update,
+            commands::collections::folder_set_description,
+            commands::examples::example_list,
+            commands::examples::example_create,
+            commands::examples::example_rename,
+            commands::examples::example_delete,
             commands::collections::folder_delete,
             commands::collections::folder_duplicate,
             commands::collections::request_get,

@@ -173,6 +173,11 @@ pub struct RequestDraft {
     pub headers: Vec<KeyValue>,
     pub body: RequestBody,
     pub auth: Auth,
+    /// Markdown documentation of the request (ADR-0020); never sent. Left
+    /// out of the JSON when `None`, so drafts without one keep their v1.1
+    /// shape (collection files, history, tab sessions).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
 }
 
 #[cfg(test)]

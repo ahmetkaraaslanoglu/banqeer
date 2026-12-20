@@ -62,6 +62,7 @@ app_settings (key/value)
 | collection_id | TEXT NOT NULL FK → collections.id | ON DELETE CASCADE |
 | parent_folder_id | TEXT FK → folders.id | NULL = top level; ON DELETE CASCADE |
 | name | TEXT NOT NULL | |
+| description | TEXT | Markdown, NULL when empty (migration `0002`, ADR-0020) |
 | sort_order | INTEGER NOT NULL | |
 | created_at / updated_at | TEXT NOT NULL | |
 
@@ -85,6 +86,7 @@ moving across collections).
 | headers_json | TEXT NOT NULL | `KeyValue[]` |
 | body_json | TEXT NOT NULL | `RequestBody` tagged union |
 | auth_json | TEXT NOT NULL | `Auth` tagged union (plaintext secrets, ADR-0008) |
+| description | TEXT | Markdown, NULL when empty (migration `0002`, ADR-0020) |
 | sort_order | INTEGER NOT NULL | |
 | created_at / updated_at | TEXT NOT NULL | |
 
@@ -92,6 +94,25 @@ Index: `(collection_id, folder_id, sort_order)`.
 
 `sort_order`: siblings are renumbered (0, 1, 2, …) in one transaction on move
 or reorder. Collections are small enough that this is cheap and simple.
+
+### request_examples
+Added by migration `0002` (ADR-0020), used by task 0037. Duplicating a
+request copies its examples.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| id | TEXT PK | |
+| request_id | TEXT NOT NULL FK → requests.id | ON DELETE CASCADE |
+| name | TEXT NOT NULL | e.g. "200 OK" |
+| status_code | INTEGER NOT NULL | |
+| status_text | TEXT | |
+| headers_json | TEXT NOT NULL | response headers |
+| content_type | TEXT | |
+| body | TEXT NOT NULL | ≤ 1 MiB |
+| sort_order | INTEGER NOT NULL | |
+| created_at / updated_at | TEXT NOT NULL | |
+
+Index: `(request_id, sort_order)`.
 
 ### environment_groups
 ADR-0014.

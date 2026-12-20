@@ -209,10 +209,13 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
   }
   const left = a as Record<string, unknown>;
   const right = b as Record<string, unknown>;
-  const keys = Object.keys(left);
+  // Like JSON, a key holding `undefined` counts as absent.
+  const defined = (record: Record<string, unknown>) =>
+    Object.keys(record).filter((key) => record[key] !== undefined);
+  const keys = defined(left);
   return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => Object.hasOwn(right, key) && jsonEqual(left[key], right[key]))
+    keys.length === defined(right).length &&
+    keys.every((key) => right[key] !== undefined && jsonEqual(left[key], right[key]))
   );
 }
 

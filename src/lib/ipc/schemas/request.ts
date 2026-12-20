@@ -71,6 +71,11 @@ export const RequestDraftSchema = z.strictObject({
   headers: z.array(KeyValueSchema),
   body: RequestBodySchema,
   auth: AuthSchema,
+  /**
+   * Markdown documentation (ADR-0020); never sent. Absent when there is none
+   * (Rust leaves it out of the JSON).
+   */
+  description: z.string().optional(),
 });
 export type RequestDraft = z.infer<typeof RequestDraftSchema>;
 

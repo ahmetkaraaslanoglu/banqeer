@@ -90,6 +90,7 @@ type RequestDraft = {
   headers: KeyValue[];
   body: RequestBody;
   auth: Auth;
+  description?: string; // markdown, ≤ 64 KiB, never sent (ADR-0020); absent when empty
 };
 
 type ResponseBody =
@@ -132,7 +133,8 @@ Entity types:
 type Collection = { id: string; name: string; description: string | null;
                     sortOrder: number; createdAt: string; updatedAt: string };
 type Folder = { id: string; collectionId: string; parentFolderId: string | null;
-                name: string; sortOrder: number; createdAt: string; updatedAt: string };
+                name: string; description: string | null; // markdown (ADR-0020)
+                sortOrder: number; createdAt: string; updatedAt: string };
 type SavedRequest = { id: string; collectionId: string; folderId: string | null;
                       name: string; sortOrder: number; draft: RequestDraft;
                       createdAt: string; updatedAt: string };
@@ -193,6 +195,33 @@ type AppLink = "repository" | "issues" | "license";
 repository, its issues, or the license file) in the default browser from
 Rust. The webview names a page, never a URL, so it cannot open other
 addresses; a failure is an `io` error.
+
+### Examples
+Saved example responses of a request (ADR-0020, task 0037).
+
+| Command | Input | Output |
+| --- | --- | --- |
+| `example_list` | `{ requestId }` | `RequestExample[]` |
+| `example_create` | `{ input: ExampleInput }` | `RequestExample` |
+| `example_rename` | `{ id, name }` | `RequestExample` |
+| `example_delete` | `{ id }` | `void` |
+
+```ts
+type RequestExample = { id: string; requestId: string; name: string;
+                        statusCode: number; statusText: string | null;
+                        headers: ResponseHeader[]; contentType: string | null;
+                        body: string;            // ≤ 1 MiB text
+                        sortOrder: number; createdAt: string; updatedAt: string };
+type ExampleInput = Omit<RequestExample, "id" | "sortOrder" | "createdAt" | "updatedAt">;
+```
+
+`example_create` places the example last; an unknown request → `not_found`,
+a blank name → `validation` (`name`), a body over 1 MiB → `validation`
+(`body`). An unknown request lists no examples. Deleting a request deletes
+its examples; duplicating a request, folder, or collection copies them.
+Rename / delete of an unknown example → `not_found`. Rust:
+`commands/examples.rs`, `db/examples.rs`, `models/example.rs`; frontend:
+`lib/ipc/commands/examples.ts`, `schemas/example.ts`.
 
 ### HTTP
 | Command | Input | Output |
@@ -292,6 +321,7 @@ Added in task 0011. Arguments: `response_save_body { executionId, filePath }`,
 | `collection_delete` | `{ id }` | `void` |
 | `folder_create` | `{ collectionId, parentFolderId?, name }` | `Folder` |
 | `folder_update` | `{ id, name }` | `Folder` |
+| `folder_set_description` | `{ id, description: string \| null }` | `Folder` |
 | `folder_delete` | `{ id }` | `void` |
 | `request_get` | `{ id }` | `SavedRequest` |
 | `request_save` | `{ id?, collectionId, folderId?, name, draft: RequestDraft }` | `SavedRequest` |
@@ -505,7 +535,11 @@ Frontend: `src/lib/ipc/commands/data.ts`, `schemas/settings.ts`,
 | `openapi_import` | `{ filePath }` | `OpenApiImport` |
 
 File paths come from the native file dialog. Collection files use the banqeer
-JSON format v1 (ADR-0010). `warnings` lists ignored or unsupported cURL flags.
+JSON format v2 (ADR-0010, ADR-0020): v1 plus optional `description` on
+folders and requests (in the draft) and optional `examples` (name,
+statusCode, statusText, headers, contentType, body) on requests; empty ones
+are left out, and version 1 files still import. Postman and OpenAPI
+import / export carry descriptions and examples too (task 0038). `warnings` lists ignored or unsupported cURL flags.
 
 cURL notes (task 0012):
 
