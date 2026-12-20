@@ -21,6 +21,8 @@ import { SettingsNav } from "@/features/settings/settings-nav";
 import { SettingsView } from "@/features/settings/settings-view";
 import { TlsBanner } from "@/features/settings/tls-banner";
 
+import { WorkspaceSwitcher } from "@/features/workspaces/workspace-switcher";
+
 import { ActivityBar } from "./activity-bar";
 import { EmptyTab } from "./empty-tab";
 import { useStoreErrorToasts } from "./error-toasts";
@@ -103,6 +105,7 @@ function Sidebar() {
       aria-label="Sidebar"
       className="flex w-64 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground"
     >
+      {section !== "settings" && <WorkspaceSwitcher />}
       {section === "collections" ? (
         <CollectionTree />
       ) : section === "environments" ? (

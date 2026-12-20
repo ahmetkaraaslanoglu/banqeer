@@ -9,11 +9,13 @@ import { EditorPage } from "./pages/editor-page";
 import { GeneralPage } from "./pages/general-page";
 import { ImportExportPage } from "./pages/import-export-page";
 import { ShortcutsPage } from "./pages/shortcuts-page";
+import { WorkspacesPage } from "./pages/workspaces-page";
 
 const PAGES: Record<SettingsPageId, () => JSX.Element> = {
   general: GeneralPage,
   editor: EditorPage,
   appearance: AppearancePage,
+  workspaces: WorkspacesPage,
   data: DataPage,
   "import-export": ImportExportPage,
   shortcuts: ShortcutsPage,

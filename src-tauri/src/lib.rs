@@ -10,6 +10,7 @@ pub mod menu;
 pub mod models;
 pub mod state;
 pub mod variables;
+pub mod workspaces;
 
 use tauri::{Manager, RunEvent};
 
@@ -41,7 +42,7 @@ pub fn run() {
                 tauri::async_runtime::block_on(AppState::initialize(&data_dir, &cache_dir))?;
             // Set the window theme before the webview loads its page, so the
             // first paint already uses the stored theme (ADR-0013).
-            let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.db))
+            let theme = tauri::async_runtime::block_on(db::settings::get_ui(&state.settings_db))
                 .map(|settings| settings.theme)
                 .unwrap_or_else(|_| {
                     log::warn!("startup: theme could not be read, following the system");
@@ -67,6 +68,11 @@ pub fn run() {
             commands::examples::example_create,
             commands::examples::example_rename,
             commands::examples::example_delete,
+            commands::workspaces::workspace_list,
+            commands::workspaces::workspace_create,
+            commands::workspaces::workspace_rename,
+            commands::workspaces::workspace_delete,
+            commands::workspaces::workspace_switch,
             commands::collections::folder_delete,
             commands::collections::folder_duplicate,
             commands::collections::request_get,

@@ -13,3 +13,4 @@ pub mod request;
 pub mod response;
 pub mod settings;
 pub mod tab;
+pub mod workspace;

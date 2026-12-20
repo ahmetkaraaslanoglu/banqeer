@@ -20,7 +20,7 @@ pub struct DataLocation {
 /// `data_settings_get`: the stored data settings, or the defaults.
 #[tauri::command]
 pub async fn data_settings_get(state: State<'_, AppState>) -> Result<DataSettings, AppError> {
-    db::settings::get_data(&state.db).await
+    db::settings::get_data(&state.settings_db).await
 }
 
 /// `data_settings_update`: validate and persist; a lower history limit
@@ -30,9 +30,9 @@ pub async fn data_settings_update(
     state: State<'_, AppState>,
     settings: DataSettings,
 ) -> Result<DataSettings, AppError> {
-    db::settings::update_data(&state.db, &settings).await?;
+    db::settings::update_data(&state.settings_db, &settings).await?;
     if settings.history_limit > 0 {
-        db::history::prune(&state.db, i64::from(settings.history_limit)).await?;
+        db::history::prune(&state.db(), i64::from(settings.history_limit)).await?;
     }
     Ok(settings)
 }
@@ -51,11 +51,11 @@ pub fn data_location(app: AppHandle) -> Result<DataLocation, AppError> {
     })
 }
 
-/// `data_reveal`: shows the database file in the file manager, from Rust
-/// (the webview has no opener permission).
+/// `data_reveal`: shows the active workspace's database file in the file
+/// manager, from Rust (the webview has no opener permission).
 #[tauri::command]
-pub fn data_reveal(app: AppHandle) -> Result<(), AppError> {
-    let path = data_dir(&app)?.join(db::DB_FILE_NAME);
+pub async fn data_reveal(state: State<'_, AppState>) -> Result<(), AppError> {
+    let path = state.active_database_path().await;
     tauri_plugin_opener::reveal_item_in_dir(path)
         .map_err(|_| AppError::new(ErrorCode::Io, "The data folder could not be shown."))
 }
@@ -64,5 +64,5 @@ pub fn data_reveal(app: AppHandle) -> Result<(), AppError> {
 /// session; settings are kept.
 #[tauri::command]
 pub async fn data_reset(state: State<'_, AppState>) -> Result<(), AppError> {
-    db::data::reset(&state.db).await
+    db::data::reset(&state.db()).await
 }

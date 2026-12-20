@@ -76,6 +76,19 @@ impl Executions {
             .and_then(|slot| slot.handle)
     }
 
+    /// Aborts every execution in flight (before switching workspaces).
+    pub fn cancel_all(&self) {
+        let Ok(mut slots) = self.slots.lock() else {
+            return;
+        };
+        for slot in slots.values_mut() {
+            slot.cancelled = true;
+            if let Some(handle) = &slot.handle {
+                handle.abort();
+            }
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.slots.lock().map(|slots| slots.len()).unwrap_or(0)
     }
