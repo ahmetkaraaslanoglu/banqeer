@@ -27,6 +27,8 @@ const folderShape = {
   /** `null` at the top level of the collection. */
   parentFolderId: z.string().nullable(),
   name: z.string(),
+  /** Markdown; `null` when empty (ADR-0020). */
+  description: z.string().nullable().optional(),
   sortOrder,
   createdAt: z.string(),
   updatedAt: z.string(),

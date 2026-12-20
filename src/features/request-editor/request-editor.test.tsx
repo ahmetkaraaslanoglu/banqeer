@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +60,7 @@ describe("RequestEditor", () => {
   it("labels sections with counts and types", () => {
     render(<Connected />);
     const names = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(names).toEqual(["Params1", "Headers", "BodyJSON", "AuthBearer Token"]);
+    expect(names).toEqual(["Params1", "Headers", "BodyJSON", "AuthBearer Token", "Docs"]);
     expect(screen.getByRole("tablist", { name: "Request sections" })).toBeDefined();
   });
 
@@ -89,5 +90,52 @@ describe("RequestEditor", () => {
     expect(await screen.findByRole("tab", { name: "Params", selected: true })).toBeDefined();
     useTabsStore.setState({ activeTabId: "t1" });
     expect(await screen.findByRole("tab", { name: /Body/, selected: true })).toBeDefined();
+  });
+
+  it("writes a description in the Docs tab, and an empty one is left out", async () => {
+    render(<Connected />);
+    await userEvent.click(screen.getByRole("tab", { name: "Docs" }));
+    expect(screen.getByRole("radio", { name: "Write" }).getAttribute("aria-checked")).toBe("true");
+    const editor = screen.getByRole("textbox", { name: "Request description" });
+    const view = EditorView.findFromDOM(editor);
+    if (!view) throw new Error("no editor view");
+    view.dispatch({ changes: { from: 0, insert: "# Items" } });
+    expect(current()?.description).toBe("# Items");
+
+    view.dispatch({ changes: { from: 0, to: 7, insert: "" } });
+    expect(current()?.description).toBeUndefined();
+    // `undefined` is dropped when the draft is sent or stored as JSON.
+    expect(JSON.stringify(current())).not.toContain("description");
+  });
+
+  it("opens a described request in Preview, rendering markdown without raw HTML", async () => {
+    const first = useTabsStore.getState().tabs[0];
+    if (!first) throw new Error("no tab");
+    useTabsStore.setState({
+      tabs: [
+        {
+          ...first,
+          draft: {
+            ...first.draft,
+            description:
+              "## Lists items\n\n<script>alert(1)</script>\n\n[docs](https://example.com)",
+          },
+        },
+      ],
+    });
+    render(<Connected />);
+    await userEvent.click(screen.getByRole("tab", { name: "Docs" }));
+    expect(screen.getByRole("radio", { name: "Preview" }).getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: "Lists items" })).toBeDefined();
+    const view = screen.getByTestId("markdown-view");
+    expect(view.querySelector("script")).toBeNull();
+    // Links never navigate the app.
+    expect(view.querySelector("a")).toBeNull();
+    expect(screen.getByText("docs")).toBeDefined();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Write" }));
+    expect(screen.getByRole("textbox", { name: "Request description" })).toBeDefined();
   });
 });

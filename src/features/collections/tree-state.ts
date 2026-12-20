@@ -11,11 +11,14 @@ export type TreeState = {
   deleting: TreeItem | null;
   /** Item whose Move to dialog is open. */
   moving: TreeItem | null;
+  /** Collection or folder whose description dialog is open (ADR-0020). */
+  describing: TreeItem | null;
   toggle: (id: string) => void;
   expand: (...ids: string[]) => void;
   setRenaming: (id: string | null) => void;
   setDeleting: (item: TreeItem | null) => void;
   setMoving: (item: TreeItem | null) => void;
+  setDescribing: (item: TreeItem | null) => void;
 };
 
 export const useTreeState = create<TreeState>()((set, get) => ({
@@ -23,6 +26,7 @@ export const useTreeState = create<TreeState>()((set, get) => ({
   renaming: null,
   deleting: null,
   moving: null,
+  describing: null,
   toggle: (id) => {
     const expanded = new Set(get().expanded);
     if (expanded.has(id)) expanded.delete(id);
@@ -42,6 +46,9 @@ export const useTreeState = create<TreeState>()((set, get) => ({
   },
   setMoving: (moving) => {
     set({ moving });
+  },
+  setDescribing: (describing) => {
+    set({ describing });
   },
 }));
 

@@ -250,6 +250,10 @@ tree above:
   Task 0034 added `codecs/openapi.rs` (+ `openapi_tests.rs`),
   `models/openapi.rs`, `lib/ipc/commands/openapi.ts`, `schemas/openapi.ts`,
   and `features/import-export/openapi-files.ts`.
+  Task 0036 added `migrations/0002_descriptions_and_examples.sql`,
+  `components/markdown/` (`markdown-field.tsx`, `markdown-view.tsx`), and
+  `features/collections/description-dialog.tsx`, and `src-tauri/src/app_dirs.rs`
+  (development builds use `<identifier>.dev` folders).
 - `src-tauri/tests/ipc_fixtures.rs` writes `fixtures/ipc/*.json`.
 - Template files not taken: `README.md`, `.vscode/`, `public/` (Vite/Tauri
   logos), `src/App.tsx`, `src/App.css`, `src/assets/`,

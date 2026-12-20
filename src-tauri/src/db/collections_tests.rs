@@ -4,6 +4,7 @@ use sqlx::SqlitePool;
 
 use super::*;
 use crate::db::test_pool;
+use crate::models::collection::MAX_DESCRIPTION_BYTES;
 use crate::models::request::{Auth, KeyValue, RequestBody};
 
 fn draft(url: &str) -> RequestDraft {
@@ -26,6 +27,7 @@ fn draft(url: &str) -> RequestDraft {
         auth: Auth::Bearer {
             token: "{{token}}".into(),
         },
+        description: None,
     }
 }
 
@@ -732,4 +734,91 @@ async fn move_rejects_cycles_and_bad_targets_without_changes() {
         folder_names(&tree(&pool, &a.id).await.folders),
         vec!["F", "H"]
     );
+}
+
+// ---------------------------------------------------------------------------
+// Descriptions (ADR-0020)
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn request_descriptions_are_saved_normalized_and_copied() {
+    let pool = test_pool().await;
+    let collection = create_collection(&pool, "C", None).await.unwrap();
+    let mut input = save_input(None, &collection.id, None, "Get");
+    input.draft.description = Some("  # Get items\n\nReturns items.  ".into());
+    let saved = save_request(&pool, &input).await.unwrap();
+    assert_eq!(
+        saved.draft.description.as_deref(),
+        Some("# Get items\n\nReturns items.")
+    );
+    assert_eq!(get_request(&pool, &saved.id).await.unwrap(), saved);
+
+    let copy = duplicate_request(&pool, &saved.id).await.unwrap();
+    assert_eq!(copy.draft.description, saved.draft.description);
+
+    input.id = Some(saved.id.clone());
+    input.draft.description = Some("   ".into());
+    let cleared = save_request(&pool, &input).await.unwrap();
+    assert_eq!(cleared.draft.description, None);
+
+    input.draft.description = Some("x".repeat(MAX_DESCRIPTION_BYTES + 1));
+    let error = save_request(&pool, &input).await.unwrap_err();
+    assert_eq!(error.code, ErrorCode::Validation);
+    assert_eq!(
+        error.details.as_ref().unwrap()["field"],
+        "draft.description"
+    );
+}
+
+#[tokio::test]
+async fn folder_descriptions_are_set_cleared_and_copied() {
+    let pool = test_pool().await;
+    let collection = create_collection(&pool, "C", None).await.unwrap();
+    let folder = create_folder(&pool, &collection.id, None, "F")
+        .await
+        .unwrap();
+    assert_eq!(folder.description, None);
+
+    let described = set_folder_description(&pool, &folder.id, Some(" Users \n"))
+        .await
+        .unwrap();
+    assert_eq!(described.description.as_deref(), Some("Users"));
+    // Renaming keeps the description.
+    let renamed = update_folder(&pool, &folder.id, "G").await.unwrap();
+    assert_eq!(renamed.description.as_deref(), Some("Users"));
+    let in_tree = tree(&pool, &collection.id).await;
+    assert_eq!(in_tree.folders[0].description.as_deref(), Some("Users"));
+
+    let copy = duplicate_folder(&pool, &folder.id).await.unwrap();
+    assert_eq!(copy.description.as_deref(), Some("Users"));
+
+    let cleared = set_folder_description(&pool, &folder.id, None)
+        .await
+        .unwrap();
+    assert_eq!(cleared.description, None);
+
+    let error = set_folder_description(&pool, "missing", Some("x"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::NotFound);
+    let long = "x".repeat(MAX_DESCRIPTION_BYTES + 1);
+    let error = set_folder_description(&pool, &folder.id, Some(&long))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::Validation);
+}
+
+#[tokio::test]
+async fn collection_descriptions_have_a_length_limit() {
+    let pool = test_pool().await;
+    let long = "x".repeat(MAX_DESCRIPTION_BYTES + 1);
+    let error = create_collection(&pool, "C", Some(&long))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::Validation);
+    let collection = create_collection(&pool, "C", Some("About")).await.unwrap();
+    let error = update_collection(&pool, &collection.id, "C", Some(&long))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code, ErrorCode::Validation);
 }

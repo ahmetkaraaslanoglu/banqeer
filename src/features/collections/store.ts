@@ -38,6 +38,8 @@ export type CollectionsState = {
     name: string,
   ) => Promise<Folder | null>;
   updateFolder: (id: string, name: string) => Promise<Folder | null>;
+  /** Replaces a folder's markdown description (`null` clears it). */
+  setFolderDescription: (id: string, description: string | null) => Promise<Folder | null>;
   deleteFolder: (id: string) => Promise<boolean>;
   duplicateFolder: (id: string) => Promise<FolderNode | null>;
   saveRequest: (input: SaveRequestInput) => Promise<SavedRequest | null>;
@@ -136,6 +138,8 @@ export const useCollectionsStore = create<CollectionsState>()((set, get) => {
     createFolder: (collectionId, parentFolderId, name) =>
       mutate(() => ipc.createFolder(collectionId, parentFolderId, name)),
     updateFolder: (id, name) => mutate(() => ipc.updateFolder(id, name)),
+    setFolderDescription: (id, description) =>
+      mutate(() => ipc.setFolderDescription(id, description)),
     deleteFolder: (id) => succeeds(() => ipc.deleteFolder(id)),
     duplicateFolder: (id) => mutate(() => ipc.duplicateFolder(id)),
     saveRequest: (input) => mutate(() => ipc.saveRequest(input)),

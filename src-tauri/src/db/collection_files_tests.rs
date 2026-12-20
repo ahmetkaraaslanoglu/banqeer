@@ -26,6 +26,7 @@ fn draft(url: &str) -> RequestDraft {
         auth: Auth::Bearer {
             token: "{{token}}".into(),
         },
+        description: None,
     }
 }
 

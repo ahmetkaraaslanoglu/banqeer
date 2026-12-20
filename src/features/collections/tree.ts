@@ -42,3 +42,24 @@ export function locations(collections: CollectionTree[], excludeFolderId?: strin
 export function locationKey(location: Pick<Location, "collectionId" | "folderId">): string {
   return `${location.collectionId}/${location.folderId ?? ""}`;
 }
+
+function findFolderNode(folders: FolderNode[], id: string): FolderNode | undefined {
+  for (const folder of folders) {
+    if (folder.id === id) return folder;
+    const found = findFolderNode(folder.folders, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The stored description of a collection or folder in the tree. */
+export function storedDescription(collections: CollectionTree[], item: TreeItem): string {
+  if (item.kind === "collection") {
+    return collections.find((entry) => entry.id === item.id)?.description ?? "";
+  }
+  for (const collection of collections) {
+    const folder = findFolderNode(collection.folders, item.id);
+    if (folder) return folder.description ?? "";
+  }
+  return "";
+}

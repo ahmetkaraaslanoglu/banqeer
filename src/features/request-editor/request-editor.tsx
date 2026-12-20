@@ -1,6 +1,7 @@
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 
+import { MarkdownField, type MarkdownMode } from "@/components/markdown/markdown-field";
 import { useTabsStore, type Tab } from "@/features/tabs/store";
 import type { RequestDraft } from "@/lib/ipc/schemas/request";
 import { cn } from "@/lib/utils";
@@ -11,18 +12,20 @@ import { authTypeLabel, bodyTypeLabel } from "./body-types";
 import { HeadersSection } from "./headers-section";
 import { KeyValueTable } from "./key-value-table";
 
-type Section = "params" | "headers" | "body" | "auth";
+type Section = "params" | "headers" | "body" | "auth" | "docs";
 
 function countRows(rows: RequestDraft["params"]): number {
   return rows.filter((row) => row.enabled && row.key !== "").length;
 }
 
-/** Params, Headers, Body, and Auth of the tab's draft. */
+/** Params, Headers, Body, Auth, and Docs of the tab's draft. */
 export function RequestEditor({ tab }: { tab: Tab }) {
   const updateDraft = useTabsStore((state) => state.updateDraft);
   // The open section per tab, in memory only.
   const [sections, setSections] = useState<Record<string, Section>>({});
   const section = sections[tab.id] ?? "params";
+  // Write / Preview per tab; a described request opens in Preview.
+  const [docModes, setDocModes] = useState<Record<string, MarkdownMode>>({});
   const { draft } = tab;
   const update = (patch: Partial<RequestDraft>) => {
     updateDraft(tab.id, { ...draft, ...patch });
@@ -41,7 +44,9 @@ export function RequestEditor({ tab }: { tab: Tab }) {
       label: "Auth",
       badge: draft.auth.type === "none" ? null : authTypeLabel(draft.auth.type),
     },
+    { value: "docs", label: "Docs", badge: null },
   ];
+  const description = draft.description ?? "";
 
   return (
     <Tabs.Root
@@ -107,6 +112,21 @@ export function RequestEditor({ tab }: { tab: Tab }) {
           auth={draft.auth}
           onChange={(auth) => {
             update({ auth });
+          }}
+        />
+      </Tabs.Content>
+      <Tabs.Content value="docs" className="flex min-h-0 flex-1 flex-col p-3 outline-none">
+        <MarkdownField
+          label="Request description"
+          placeholder="Describe what this request does, its parameters, and what it returns. Markdown is supported."
+          value={description}
+          mode={docModes[tab.id] ?? (description.trim() === "" ? "write" : "preview")}
+          onModeChange={(mode) => {
+            setDocModes({ ...docModes, [tab.id]: mode });
+          }}
+          onChange={(text) => {
+            // An empty description is left out, like a request that never had one.
+            updateDraft(tab.id, { ...draft, description: text === "" ? undefined : text });
           }}
         />
       </Tabs.Content>

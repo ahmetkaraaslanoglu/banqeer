@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { html } from "@codemirror/lang-html";
 import { json } from "@codemirror/lang-json";
+import { markdown } from "@codemirror/lang-markdown";
 import { xml } from "@codemirror/lang-xml";
 import {
   bracketMatching,
@@ -28,7 +29,7 @@ import { foldChildren, folding as foldingExtension, unfoldEverything } from "./f
 import { themedHighlightStyle } from "./highlight";
 import { variableHighlighting, type VariableResolver } from "./variables";
 
-export type CodeLanguage = "json" | "xml" | "html" | "text";
+export type CodeLanguage = "json" | "xml" | "html" | "markdown" | "text";
 
 type CodeEditorProps = {
   value: string;
@@ -56,7 +57,7 @@ export type CodeEditorHandle = {
 };
 
 function foldingFor(enabled: boolean, language: CodeLanguage): Extension {
-  return enabled && language !== "text" ? foldingExtension() : [];
+  return enabled && language !== "text" && language !== "markdown" ? foldingExtension() : [];
 }
 
 /** The editor settings a `CodeEditor` follows (ADR-0016). */
@@ -80,6 +81,8 @@ function languageExtension(language: CodeLanguage, autoClose: boolean): Extensio
       return xml();
     case "html":
       return html();
+    case "markdown":
+      return markdown();
     case "text":
       return [];
   }

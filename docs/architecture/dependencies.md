@@ -65,6 +65,8 @@ packages, `vitest`.
 | `@codemirror/state`, `@codemirror/view`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/lang-json`, `@codemirror/lang-xml`, `@codemirror/lang-html` | Editors and highlighting | Only languages needed for bodies |
 | `sonner` | Toasts (shadcn/ui's toast component) | Added through shadcn |
 | `@fontsource-variable/dm-sans`, `@fontsource-variable/jetbrains-mono` | Bundled UI and monospace fonts (OFL-1.1 font files, MIT packaging), approved by the user in task 0014 | Font files ship with the app (offline, CSP `font-src 'self'`). Alternatives shown to the user: Inter, Geist, IBM Plex Mono, Geist Mono, system fonts |
+| `react-markdown`, `remark-gfm` | Render description previews (GitHub-flavored markdown, no raw HTML); ADR-0020, approved 2026-12-20 | `marked` + `DOMPurify` (two libraries, HTML strings); no preview |
+| `@codemirror/lang-markdown` | Markdown highlighting in the description editor; ADR-0020, approved 2026-12-20 | A plain textarea |
 
 ### Dev-only
 

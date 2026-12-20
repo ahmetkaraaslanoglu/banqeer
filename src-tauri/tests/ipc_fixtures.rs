@@ -164,6 +164,7 @@ fn write_request_draft_fixture() {
             headers: vec![row("Accept", "application/json", true)],
             body: bodies[index % bodies.len()].clone(),
             auth: auths[index % auths.len()].clone(),
+            description: None,
         });
     }
     write_fixture("request_draft", &drafts);
@@ -357,6 +358,7 @@ fn history_draft() -> RequestDraft {
         auth: Auth::Bearer {
             token: "{{token}}".to_owned(),
         },
+        description: None,
     }
 }
 
@@ -462,6 +464,7 @@ fn folder_node(id: &str, parent: Option<&str>, name: &str, sort_order: i64) -> F
         collection_id: "0193a6f2-0000-7000-8000-00000000c001".to_owned(),
         parent_folder_id: parent.map(str::to_owned),
         name: name.to_owned(),
+        description: None,
         sort_order,
         created_at: STAMP.to_owned(),
         updated_at: STAMP.to_owned(),

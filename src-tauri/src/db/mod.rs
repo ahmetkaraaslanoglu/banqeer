@@ -52,9 +52,13 @@ pub async fn open(path: &Path) -> Result<SqlitePool, AppError> {
     Ok(pool)
 }
 
-/// Runs the migrations embedded from `src-tauri/migrations/`.
+/// Runs the migrations embedded from `src-tauri/migrations/`. Migrations
+/// applied by a newer banqeer are tolerated, so going back to an older
+/// version still starts (migrations are additive, ADR-0009, ADR-0020).
 pub async fn migrate(pool: &SqlitePool) -> Result<(), AppError> {
-    sqlx::migrate!().run(pool).await?;
+    let mut migrator = sqlx::migrate!();
+    migrator.set_ignore_missing(true);
+    migrator.run(pool).await?;
     Ok(())
 }
 

@@ -13,12 +13,21 @@ use crate::db::now_sql;
 use crate::error::{AppError, ErrorCode};
 use crate::models::collection::{
     Collection, CollectionTree, Folder, FolderNode, ItemKind, MoveItemInput, RequestSummary,
-    SaveRequestInput, SavedRequest, normalize_description, normalize_name,
+    SaveRequestInput, SavedRequest, checked_description, normalize_name,
 };
 use crate::models::request::{HttpMethod, RequestDraft};
 
 type CollectionRow = (String, String, Option<String>, i64, String, String);
-pub(super) type FolderRow = (String, String, Option<String>, String, i64, String, String);
+pub(super) type FolderRow = (
+    String,
+    String,
+    Option<String>,
+    String,
+    Option<String>,
+    i64,
+    String,
+    String,
+);
 type SummaryRow = (String, String, Option<String>, String, String, i64);
 pub(super) type RequestRow = (
     String,
@@ -34,6 +43,7 @@ pub(super) type RequestRow = (
     i64,
     String,
     String,
+    Option<String>,
 );
 
 /// Suffix appended to the name of a duplicated item.
@@ -84,12 +94,22 @@ fn collection_from_row(row: CollectionRow) -> Collection {
 }
 
 pub(super) fn folder_from_row(row: FolderRow) -> Folder {
-    let (id, collection_id, parent_folder_id, name, sort_order, created_at, updated_at) = row;
+    let (
+        id,
+        collection_id,
+        parent_folder_id,
+        name,
+        description,
+        sort_order,
+        created_at,
+        updated_at,
+    ) = row;
     Folder {
         id,
         collection_id,
         parent_folder_id,
         name,
+        description,
         sort_order,
         created_at,
         updated_at,
@@ -111,6 +131,7 @@ pub(super) fn request_from_row(row: RequestRow) -> Result<SavedRequest, AppError
         sort_order,
         created_at,
         updated_at,
+        description,
     ) = row;
     Ok(SavedRequest {
         id,
@@ -125,6 +146,7 @@ pub(super) fn request_from_row(row: RequestRow) -> Result<SavedRequest, AppError
             headers: decode(&headers)?,
             body: decode(&body)?,
             auth: decode(&auth)?,
+            description,
         },
         created_at,
         updated_at,
@@ -152,7 +174,8 @@ pub(super) async fn collection_in(
 
 async fn folder_in(conn: &mut SqliteConnection, id: &str) -> Result<Folder, AppError> {
     let row: Option<FolderRow> = sqlx::query_as(concat!(
-        "SELECT id, collection_id, parent_folder_id, name, sort_order, created_at, updated_at ",
+        "SELECT id, collection_id, parent_folder_id, name, description, sort_order, created_at, \
+         updated_at ",
         "FROM folders WHERE id = ?"
     ))
     .bind(id)
@@ -164,7 +187,8 @@ async fn folder_in(conn: &mut SqliteConnection, id: &str) -> Result<Folder, AppE
 async fn request_in(conn: &mut SqliteConnection, id: &str) -> Result<SavedRequest, AppError> {
     let row: Option<RequestRow> = sqlx::query_as(concat!(
         "SELECT id, collection_id, folder_id, name, method, url, params_json, headers_json, ",
-        "body_json, auth_json, sort_order, created_at, updated_at FROM requests WHERE id = ?"
+        "body_json, auth_json, sort_order, created_at, updated_at, description FROM requests ",
+        "WHERE id = ?"
     ))
     .bind(id)
     .fetch_optional(&mut *conn)
@@ -218,7 +242,8 @@ pub(super) async fn trees_in(
     .fetch_all(&mut *conn)
     .await?;
     let folders: Vec<FolderRow> = sqlx::query_as(concat!(
-        "SELECT id, collection_id, parent_folder_id, name, sort_order, created_at, updated_at ",
+        "SELECT id, collection_id, parent_folder_id, name, description, sort_order, created_at, \
+         updated_at ",
         "FROM folders WHERE ?1 IS NULL OR collection_id = ?1 ORDER BY sort_order, id"
     ))
     .bind(only)
@@ -322,7 +347,7 @@ pub async fn create_collection(
     description: Option<&str>,
 ) -> Result<Collection, AppError> {
     let name = normalize_name(name)?;
-    let description = normalize_description(description);
+    let description = checked_description(description, "description")?;
     let id = new_id();
     let mut conn = pool.acquire().await?;
     sqlx::query(concat!(
@@ -349,7 +374,7 @@ pub async fn update_collection(
     description: Option<&str>,
 ) -> Result<Collection, AppError> {
     let name = normalize_name(name)?;
-    let description = normalize_description(description);
+    let description = checked_description(description, "description")?;
     let mut conn = pool.acquire().await?;
     let updated = sqlx::query(concat!(
         "UPDATE collections SET name = ?, description = ?, updated_at = ",
@@ -454,6 +479,29 @@ pub async fn create_folder(
     Ok(folder)
 }
 
+/// Replaces a folder's description (`None` or blank clears it).
+pub async fn set_folder_description(
+    pool: &SqlitePool,
+    id: &str,
+    description: Option<&str>,
+) -> Result<Folder, AppError> {
+    let description = checked_description(description, "description")?;
+    let mut conn = pool.acquire().await?;
+    let updated = sqlx::query(concat!(
+        "UPDATE folders SET description = ?, updated_at = ",
+        now_sql!(),
+        " WHERE id = ?"
+    ))
+    .bind(description)
+    .bind(id)
+    .execute(&mut *conn)
+    .await?;
+    if updated.rows_affected() == 0 {
+        return Err(folder_not_found());
+    }
+    folder_in(&mut conn, id).await
+}
+
 /// Renames a folder.
 pub async fn update_folder(pool: &SqlitePool, id: &str, name: &str) -> Result<Folder, AppError> {
     let name = normalize_name(name)?;
@@ -536,8 +584,9 @@ async fn copy_folder_row(
     sort_order: Option<i64>,
 ) -> Result<(), AppError> {
     sqlx::query(concat!(
-        "INSERT INTO folders (id, collection_id, parent_folder_id, name, sort_order, ",
-        "created_at, updated_at) SELECT ?, ?, ?, name || ?, COALESCE(?, sort_order), ",
+        "INSERT INTO folders (id, collection_id, parent_folder_id, name, description, ",
+        "sort_order, created_at, updated_at) SELECT ?, ?, ?, name || ?, description, ",
+        "COALESCE(?, sort_order), ",
         now_sql!(),
         ", ",
         now_sql!(),
@@ -566,9 +615,9 @@ async fn copy_request_row(
 ) -> Result<(), AppError> {
     sqlx::query(concat!(
         "INSERT INTO requests (id, collection_id, folder_id, name, method, url, params_json, ",
-        "headers_json, body_json, auth_json, sort_order, created_at, updated_at) ",
-        "SELECT ?, ?, ?, name || ?, method, url, params_json, headers_json, body_json, ",
-        "auth_json, COALESCE(?, sort_order), ",
+        "headers_json, body_json, auth_json, description, sort_order, created_at, ",
+        "updated_at) SELECT ?, ?, ?, name || ?, method, url, params_json, headers_json, ",
+        "body_json, auth_json, description, COALESCE(?, sort_order), ",
         now_sql!(),
         ", ",
         now_sql!(),
@@ -667,6 +716,7 @@ pub async fn save_request(
     let headers = encode(&draft.headers)?;
     let body = encode(&draft.body)?;
     let auth = encode(&draft.auth)?;
+    let description = checked_description(draft.description.as_deref(), "draft.description")?;
     let collection_id = input.collection_id.as_str();
     let folder_id = input.folder_id.as_deref();
 
@@ -693,7 +743,7 @@ pub async fn save_request(
             }
             sqlx::query(concat!(
                 "UPDATE requests SET name = ?, method = ?, url = ?, params_json = ?, ",
-                "headers_json = ?, body_json = ?, auth_json = ?, updated_at = ",
+                "headers_json = ?, body_json = ?, auth_json = ?, description = ?, updated_at = ",
                 now_sql!(),
                 " WHERE id = ?"
             ))
@@ -704,6 +754,7 @@ pub async fn save_request(
             .bind(headers)
             .bind(body)
             .bind(auth)
+            .bind(&description)
             .bind(id)
             .execute(&mut *tx)
             .await?;
@@ -724,8 +775,8 @@ pub async fn save_request(
             let id = new_id();
             sqlx::query(concat!(
                 "INSERT INTO requests (id, collection_id, folder_id, name, method, url, ",
-                "params_json, headers_json, body_json, auth_json, sort_order, created_at, ",
-                "updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ",
+                "params_json, headers_json, body_json, auth_json, description, sort_order, ",
+                "created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ",
                 "(SELECT COALESCE(MAX(sort_order) + 1, 0) FROM requests ",
                 "WHERE collection_id = ?2 AND folder_id IS ?3), ",
                 now_sql!(),
@@ -743,6 +794,7 @@ pub async fn save_request(
             .bind(headers)
             .bind(body)
             .bind(auth)
+            .bind(&description)
             .execute(&mut *tx)
             .await?;
             id

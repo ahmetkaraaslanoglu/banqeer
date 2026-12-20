@@ -151,6 +151,7 @@ async fn migration_creates_all_tables_and_indexes() {
             "environments",
             "folders",
             "history_entries",
+            "request_examples",
             "requests",
             "tab_session",
         ]
@@ -172,6 +173,7 @@ async fn migration_creates_all_tables_and_indexes() {
             "folders_tree_idx",
             "history_entries_created_at_idx",
             "history_entries_request_id_idx",
+            "request_examples_request_idx",
             "requests_tree_idx",
         ]
     );
@@ -182,7 +184,7 @@ async fn migration_creates_all_tables_and_indexes() {
             "SELECT COUNT(*) FROM _sqlx_migrations WHERE success = 1"
         )
         .await,
-        1
+        2
     );
 }
 
@@ -444,7 +446,7 @@ async fn migrations_on_file_database_run_once() {
     let pool = super::open(&path).await.unwrap();
     assert_eq!(
         count(&pool, "SELECT COUNT(*) FROM _sqlx_migrations").await,
-        1
+        2
     );
     assert_eq!(
         count(
@@ -592,5 +594,79 @@ fn released_migration_0001_is_frozen() {
     assert_eq!(
         hex, RELEASED_0001_SHA384,
         "0001_initial_schema.sql was edited after release; add a new migration instead"
+    );
+}
+
+/// A database created by v1.1 (`0001` only) with data upgrades to `0002`
+/// and keeps every row (ADR-0020).
+#[tokio::test]
+async fn migration_0002_upgrades_a_v1_1_database_and_keeps_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(super::DB_FILE_NAME);
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true)
+        .foreign_keys(true);
+    let old = SqlitePool::connect_with(options).await.unwrap();
+    // Apply only `0001`, as v1.1 did.
+    let mut v1_1 = sqlx::migrate!();
+    let first = v1_1
+        .iter()
+        .find(|migration| migration.version == 1)
+        .unwrap()
+        .clone();
+    v1_1.migrations = std::borrow::Cow::Owned(vec![first]);
+    v1_1.run(&old).await.unwrap();
+    insert_collection(&old, "c1").await;
+    insert_folder(&old, "f1", "c1", None).await;
+    try_insert_request(&old, "r1", "c1", Some("f1"), "GET")
+        .await
+        .unwrap();
+    old.close().await;
+
+    let pool = super::open(&path).await.unwrap();
+    assert_eq!(
+        count(&pool, "SELECT COUNT(*) FROM _sqlx_migrations").await,
+        2
+    );
+    assert_eq!(count(&pool, "SELECT COUNT(*) FROM collections").await, 1);
+    assert_eq!(count(&pool, "SELECT COUNT(*) FROM folders").await, 1);
+    assert_eq!(count(&pool, "SELECT COUNT(*) FROM requests").await, 1);
+    let descriptions: (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT (SELECT description FROM requests WHERE id = 'r1'), \
+         (SELECT description FROM folders WHERE id = 'f1')",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(descriptions, (None, None));
+    assert_eq!(
+        count(&pool, "SELECT COUNT(*) FROM request_examples").await,
+        0
+    );
+}
+
+/// An older banqeer opening a database migrated by a newer one still starts
+/// (unknown applied migrations are ignored).
+#[tokio::test]
+async fn migrations_from_a_newer_version_are_tolerated() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(super::DB_FILE_NAME);
+    super::open(&path).await.unwrap().close().await;
+
+    let pool = super::open(&path).await.unwrap();
+    sqlx::query(
+        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) \
+         VALUES (9999, 'from a newer version', TRUE, x'00', 0)",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    pool.close().await;
+
+    let reopened = super::open(&path).await.unwrap();
+    assert_eq!(
+        count(&reopened, "SELECT COUNT(*) FROM _sqlx_migrations").await,
+        3
     );
 }

@@ -79,6 +79,17 @@ pub async fn folder_update(
     db::collections::update_folder(&state.db, &id, &name).await
 }
 
+/// `folder_set_description`: replace a folder's markdown description
+/// (`null` or blank clears it; ADR-0020).
+#[tauri::command]
+pub async fn folder_set_description(
+    state: State<'_, AppState>,
+    id: String,
+    description: Option<String>,
+) -> Result<Folder, AppError> {
+    db::collections::set_folder_description(&state.db, &id, description.as_deref()).await
+}
+
 /// `folder_delete`: delete a folder with its contents.
 #[tauri::command]
 pub async fn folder_delete(state: State<'_, AppState>, id: String) -> Result<(), AppError> {
